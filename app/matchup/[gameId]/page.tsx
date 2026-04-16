@@ -1,0 +1,155 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import {
+  fetchGameById,
+  fetchAllTeamBattingStats,
+  fetchAllTeamPitchingStats,
+  fetchStandings,
+  fetchTeamStartingPitchers,
+} from '@/lib/mlb-api'
+import { buildTeamMetrics } from '@/lib/metrics'
+import { HOME_FIELD_ADVANTAGE_RUNS } from '@/lib/constants'
+
+interface Props {
+  params: Promise<{ gameId: string }>
+}
+
+const th: React.CSSProperties = { padding: '4px 8px', fontSize: '11px', background: '#e8e8e8', borderBottom: '1px solid #999', textAlign: 'center' }
+const td: React.CSSProperties = { padding: '4px 8px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #ddd' }
+
+// Baseball convention: 66.667 innings displays as "66.2" (66 innings + 2 outs)
+function formatIP(ip: number): string {
+  const whole = Math.floor(ip)
+  const outs = Math.round((ip - whole) * 3)
+  return `${whole}.${outs}`
+}
+
+export default async function MatchupPage({ params }: Props) {
+  const { gameId: gameIdStr } = await params
+  const gameId = parseInt(gameIdStr, 10)
+  if (isNaN(gameId)) notFound()
+
+  const [game, allBatting, allPitching, standings] = await Promise.all([
+    fetchGameById(gameId),
+    fetchAllTeamBattingStats(),
+    fetchAllTeamPitchingStats(),
+    fetchStandings(),
+  ])
+
+  if (!game) notFound()
+
+  const homeBatting = allBatting.find(b => b.teamId === game.homeTeamId)
+  const awayBatting = allBatting.find(b => b.teamId === game.awayTeamId)
+  const homePitching = allPitching.find(p => p.teamId === game.homeTeamId)
+  const awayPitching = allPitching.find(p => p.teamId === game.awayTeamId)
+
+  if (!homeBatting || !awayBatting || !homePitching || !awayPitching) notFound()
+
+  const homeRecord = standings[game.homeTeamId] ?? { wins: 0, losses: 0 }
+  const awayRecord = standings[game.awayTeamId] ?? { wins: 0, losses: 0 }
+
+  // buildTeamMetrics is synchronous — call it directly, then fetch starters in parallel
+  const homeMetrics = buildTeamMetrics(homeBatting, homePitching, homeRecord.wins, homeRecord.losses, homePitching.earnedRunAverage)
+  const awayMetrics = buildTeamMetrics(awayBatting, awayPitching, awayRecord.wins, awayRecord.losses, awayPitching.earnedRunAverage)
+
+  const [homeStarters, awayStarters] = await Promise.all([
+    fetchTeamStartingPitchers(game.homeTeamId),
+    fetchTeamStartingPitchers(game.awayTeamId),
+  ])
+
+  const projRd = (homeMetrics.netAdjRPerGame + HOME_FIELD_ADVANTAGE_RUNS) - awayMetrics.netAdjRPerGame
+  const favored = projRd >= 0
+    ? `${game.homeTeamAbbreviation} favored by +${projRd.toFixed(2)} R`
+    : `${game.awayTeamAbbreviation} favored by +${Math.abs(projRd).toFixed(2)} R`
+
+  // Get top starter by WAR for each team
+  const homeStarter = [...homeStarters].sort((a, b) => b.war - a.war)[0]
+  const awayStarter = [...awayStarters].sort((a, b) => b.war - a.war)[0]
+
+  return (
+    <div style={{ fontFamily: 'Arial, sans-serif' }}>
+      <h2 style={{ fontSize: '14px', fontWeight: 700, margin: '10px 0 2px' }}>
+        <Link href={`/teams/${game.awayTeamAbbreviation}`} style={{ color: '#00c', textDecoration: 'none' }}>{game.awayTeamName}</Link>
+        {' vs '}
+        <Link href={`/teams/${game.homeTeamAbbreviation}`} style={{ color: '#00c', textDecoration: 'none' }}>{game.homeTeamName}</Link>
+      </h2>
+      <p style={{ fontSize: '11px', color: '#888', margin: '0 0 12px' }}>
+        {game.gameDate} · {game.gameTime}
+      </p>
+
+      {/* Head-to-head table */}
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '12px' }}>
+        <thead>
+          <tr>
+            <th style={{ ...th, textAlign: 'left' }}></th>
+            <th style={th}>Net AdjR/G</th>
+            <th style={th}>Off WAR/G</th>
+            <th style={th}>Pit WAR/G</th>
+            <th style={th}>W-L</th>
+            <th style={th}>Proj RD</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            { m: awayMetrics, abbrev: game.awayTeamAbbreviation, proj: -projRd },
+            { m: homeMetrics, abbrev: game.homeTeamAbbreviation, proj: projRd },
+          ].map(({ m, abbrev, proj }, i) => (
+            <tr key={m.teamId} style={{ background: i % 2 === 1 ? '#f5f5f5' : '#fff' }}>
+              <td style={{ ...td, textAlign: 'left', fontWeight: 700 }}>
+                <Link href={`/teams/${abbrev}`} style={{ color: '#00c', textDecoration: 'none' }}>
+                  {m.teamName}
+                </Link>
+                {i === 1 && <span style={{ fontSize: '10px', color: '#888', marginLeft: '4px' }}>(home)</span>}
+              </td>
+              <td style={{ ...td, fontWeight: 700, color: m.netAdjRPerGame >= 0 ? '#006600' : '#cc0000' }}>
+                {(m.netAdjRPerGame >= 0 ? '+' : '')}{m.netAdjRPerGame.toFixed(2)}
+              </td>
+              <td style={td}>{m.offWarPerGame.toFixed(2)}</td>
+              <td style={td}>{m.pitWarPerGame.toFixed(2)}</td>
+              <td style={td}>{m.wins}-{m.losses}</td>
+              <td style={{ ...td, fontWeight: 700, color: proj >= 0 ? '#006600' : '#cc0000' }}>
+                {(proj >= 0 ? '+' : '')}{proj.toFixed(2)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <p style={{ fontSize: '12px', fontWeight: 700, marginBottom: '12px' }}>{favored}</p>
+
+      {/* Probable starters */}
+      <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#444', marginBottom: '4px' }}>
+        Probable Starters (top WAR this season)
+      </div>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+        <thead>
+          <tr>
+            <th style={{ ...th, textAlign: 'left' }}>Pitcher</th>
+            <th style={th}>Team</th>
+            <th style={th}>WAR</th>
+            <th style={th}>FIP</th>
+            <th style={th}>IP</th>
+            <th style={th}>K/9</th>
+            <th style={th}>BB/9</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            { starter: awayStarter, abbrev: game.awayTeamAbbreviation },
+            { starter: homeStarter, abbrev: game.homeTeamAbbreviation },
+          ].filter(s => s.starter).map(({ starter: s, abbrev }, i) => (
+            <tr key={s!.pitcherId} style={{ background: i % 2 === 1 ? '#f5f5f5' : '#fff' }}>
+              <td style={{ ...td, textAlign: 'left' }}>{s!.pitcherName}</td>
+              <td style={td}>{abbrev}</td>
+              <td style={{ ...td, fontWeight: 700, color: s!.war >= 1 ? '#006600' : '#444' }}>{s!.war.toFixed(1)}</td>
+              <td style={td}>{s!.fip.toFixed(2)}</td>
+              <td style={td}>{formatIP(s!.inningsPitched)}</td>
+              <td style={td}>{s!.strikeoutsPer9.toFixed(1)}</td>
+              <td style={td}>{s!.walksPer9.toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
