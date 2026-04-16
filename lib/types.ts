@@ -67,6 +67,19 @@ export interface ProbablePitcher {
   pitcherId: number
 }
 
+// Line score for a completed or live game
+export interface Linescore {
+  innings: Array<{
+    num: number
+    home: { runs?: number; hits?: number; errors?: number }
+    away: { runs?: number; hits?: number; errors?: number }
+  }>
+  homeTotal: { runs: number; hits: number; errors: number }
+  awayTotal: { runs: number; hits: number; errors: number }
+  currentInning?: number
+  inningState?: string   // 'Top' | 'Middle' | 'Bottom' | 'End'
+}
+
 // Per-pitcher FIP stats for starting rotation display
 export interface StarterStats {
   pitcherId: number

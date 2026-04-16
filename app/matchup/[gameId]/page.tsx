@@ -6,7 +6,9 @@ import {
   fetchAllTeamPitchingStats,
   fetchStandings,
   fetchProbablePitchers,
+  fetchLinescore,
 } from '@/lib/mlb-api'
+import type { Linescore } from '@/lib/types'
 import { buildTeamMetrics } from '@/lib/metrics'
 import { HOME_FIELD_ADVANTAGE_RUNS } from '@/lib/constants'
 
@@ -22,6 +24,67 @@ function formatIP(ip: number): string {
   const whole = Math.floor(ip)
   const outs = Math.round((ip - whole) * 3)
   return `${whole}.${outs}`
+}
+
+function LinescoreTable({ linescore, awayAbbrev, homeAbbrev }: {
+  linescore: Linescore
+  awayAbbrev: string
+  homeAbbrev: string
+}) {
+  const cell: React.CSSProperties = {
+    padding: '3px 6px', fontSize: '12px', textAlign: 'center',
+    borderBottom: '1px solid #ddd', minWidth: '22px',
+  }
+  const hdr: React.CSSProperties = {
+    ...cell, fontSize: '10px', background: '#e8e8e8',
+    borderBottom: '1px solid #999', color: '#555',
+  }
+  const totalCell: React.CSSProperties = {
+    ...cell, fontWeight: 700, borderLeft: '2px solid #bbb',
+  }
+  const totalHdr: React.CSSProperties = {
+    ...hdr, fontWeight: 700, borderLeft: '2px solid #bbb',
+  }
+  const teamCell: React.CSSProperties = {
+    ...cell, textAlign: 'left', fontWeight: 700, paddingLeft: '8px',
+    minWidth: '40px',
+  }
+
+  return (
+    <div style={{ marginBottom: '16px', overflowX: 'auto' }}>
+      <table style={{ borderCollapse: 'collapse', fontSize: '12px' }}>
+        <thead>
+          <tr>
+            <th style={{ ...hdr, textAlign: 'left', paddingLeft: '8px' }}></th>
+            {linescore.innings.map(inn => (
+              <th key={inn.num} style={hdr}>{inn.num}</th>
+            ))}
+            <th style={totalHdr}>R</th>
+            <th style={totalHdr}>H</th>
+            <th style={totalHdr}>E</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            { label: awayAbbrev, side: 'away' as const, total: linescore.awayTotal },
+            { label: homeAbbrev, side: 'home' as const, total: linescore.homeTotal },
+          ].map(({ label, side, total }, i) => (
+            <tr key={label} style={{ background: i % 2 === 0 ? '#fff' : '#f9f9f9' }}>
+              <td style={teamCell}>{label}</td>
+              {linescore.innings.map(inn => (
+                <td key={inn.num} style={cell}>
+                  {inn[side].runs !== undefined ? inn[side].runs : <span style={{ color: '#ccc' }}>–</span>}
+                </td>
+              ))}
+              <td style={totalCell}>{total.runs}</td>
+              <td style={totalCell}>{total.hits}</td>
+              <td style={totalCell}>{total.errors}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 
 export default async function MatchupPage({ params }: Props) {
@@ -48,11 +111,15 @@ export default async function MatchupPage({ params }: Props) {
   const homeRecord = standings[game.homeTeamId] ?? { wins: 0, losses: 0 }
   const awayRecord = standings[game.awayTeamId] ?? { wins: 0, losses: 0 }
 
-  // buildTeamMetrics is synchronous — call it directly, then fetch probable pitchers in parallel
+  // buildTeamMetrics is synchronous — call it directly, then fetch probable pitchers + linescore in parallel
   const homeMetrics = buildTeamMetrics(homeBatting, homePitching, homeRecord.wins, homeRecord.losses, homePitching.earnedRunAverage)
   const awayMetrics = buildTeamMetrics(awayBatting, awayPitching, awayRecord.wins, awayRecord.losses, awayPitching.earnedRunAverage)
 
-  const probablePitchers = await fetchProbablePitchers(gameId)
+  const isStarted = game.status === 'Final' || game.status === 'Live'
+  const [probablePitchers, linescore] = await Promise.all([
+    fetchProbablePitchers(gameId),
+    isStarted ? fetchLinescore(gameId) : Promise.resolve(null),
+  ])
   const homeStarter = probablePitchers.home
   const awayStarter = probablePitchers.away
 
@@ -69,8 +136,11 @@ export default async function MatchupPage({ params }: Props) {
         <Link href={`/teams/${game.homeTeamAbbreviation}`} style={{ color: '#00c', textDecoration: 'none' }}>{game.homeTeamName}</Link>
       </h2>
       <p style={{ fontSize: '11px', color: '#888', margin: '0 0 12px' }}>
-        {game.gameDate} · {game.gameTime}
+        {game.gameDate} · {game.status === 'Final' ? 'Final' : game.status === 'Live' ? `Live — ${linescore?.inningState ?? ''} ${linescore?.currentInning ?? ''}` : game.gameTime}
       </p>
+
+      {/* Line score for live / completed games */}
+      {linescore && <LinescoreTable linescore={linescore} awayAbbrev={game.awayTeamAbbreviation} homeAbbrev={game.homeTeamAbbreviation} />}
 
       {/* Head-to-head table */}
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '12px' }}>

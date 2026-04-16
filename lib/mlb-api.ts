@@ -3,6 +3,7 @@ import type {
   TeamPitchingStats,
   ScheduleGame,
   StarterStats,
+  Linescore,
 } from './types'
 import { FIP_CONSTANT, REPLACEMENT_FIP, RUNS_PER_WIN } from './constants'
 
@@ -304,5 +305,27 @@ export async function fetchGameById(gameId: number): Promise<ScheduleGame | null
     awayTeamId: awayId,
     awayTeamName: game.teams.away.team.name,
     awayTeamAbbreviation: ID_TO_ABBREV[awayId] ?? '',
+  }
+}
+
+// Fetch line score (inning-by-inning breakdown) for a live or completed game
+export async function fetchLinescore(gameId: number): Promise<Linescore | null> {
+  const res = await fetch(
+    `${BASE_URL}/game/${gameId}/linescore`,
+    { next: { revalidate: 60 } }
+  )
+  const data = await res.json()
+  if (!data.innings) return null
+  return {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    innings: data.innings.map((inn: any) => ({
+      num: inn.num,
+      home: { runs: inn.home?.runs, hits: inn.home?.hits, errors: inn.home?.errors },
+      away: { runs: inn.away?.runs, hits: inn.away?.hits, errors: inn.away?.errors },
+    })),
+    homeTotal: data.teams?.home ?? { runs: 0, hits: 0, errors: 0 },
+    awayTotal: data.teams?.away ?? { runs: 0, hits: 0, errors: 0 },
+    currentInning: data.currentInning,
+    inningState: data.inningState,
   }
 }
