@@ -47,7 +47,7 @@ export function parseTeamBattingStats(apiTeam: any): TeamBattingStats | null {
     hitByPitch: stat.hitByPitch ?? 0,
     sacFlies: stat.sacFlies ?? 0,
     strikeouts: stat.strikeOuts ?? 0,
-    runsScoredPerGame: parseFloat(stat.runsScoredPerGame ?? '0'),
+    runsScoredPerGame: stat.gamesPlayed > 0 ? stat.runs / stat.gamesPlayed : 0,
   }
 }
 
@@ -65,7 +65,7 @@ export function parseTeamPitchingStats(apiTeam: any): TeamPitchingStats | null {
     walksAllowed: stat.baseOnBalls ?? 0,
     hitByPitchAllowed: stat.hitByPitch ?? 0,
     strikeoutsRecorded: stat.strikeOuts ?? 0,
-    earnedRunAverage: parseFloat(stat.era ?? '0'),
+    earnedRunAverage: stat.gamesPlayed > 0 ? stat.runs / stat.gamesPlayed : 0,
   }
 }
 

@@ -8,6 +8,7 @@ describe('parseTeamBattingStats', () => {
         splits: [{
           stat: {
             gamesPlayed: 42,
+            runs: 202,
             plateAppearances: 1520,
             atBats: 1340,
             hits: 362,
@@ -19,7 +20,6 @@ describe('parseTeamBattingStats', () => {
             hitByPitch: 22,
             sacFlies: 18,
             strikeOuts: 310,
-            runsScoredPerGame: '4.81',
           }
         }]
       }],
@@ -43,7 +43,7 @@ describe('parseTeamBattingStats', () => {
     expect(result.sacFlies).toBe(18)
     expect(result.doubles).toBe(72)
     expect(result.triples).toBe(8)
-    expect(result.runsScoredPerGame).toBe(4.81)
+    expect(result.runsScoredPerGame).toBeCloseTo(202 / 42, 2)
   })
 
   it('returns null when stats array is empty', () => {
@@ -59,12 +59,12 @@ describe('parseTeamPitchingStats', () => {
         splits: [{
           stat: {
             gamesPlayed: 42,
+            runs: 161,
             inningsPitched: '371.2',
             homeRuns: 48,
             baseOnBalls: 138,
             hitByPitch: 18,
             strikeOuts: 412,
-            era: '3.84',
           }
         }]
       }],
@@ -81,7 +81,7 @@ describe('parseTeamPitchingStats', () => {
     expect(result.walksAllowed).toBe(138)
     expect(result.hitByPitchAllowed).toBe(18)
     expect(result.strikeoutsRecorded).toBe(412)
-    expect(result.earnedRunAverage).toBe(3.84)
+    expect(result.earnedRunAverage).toBeCloseTo(161 / 42, 2)
   })
 
   it('returns null when stats array is empty', () => {
