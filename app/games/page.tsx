@@ -15,11 +15,39 @@ const cardStyle: React.CSSProperties = {
   fontSize: '12px',
 }
 
-export default async function GamesPage() {
+// Shift a YYYY-MM-DD date string by +/- days without timezone issues
+function shiftDate(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const dt = new Date(y, m - 1, d + days)
+  return [
+    dt.getFullYear(),
+    String(dt.getMonth() + 1).padStart(2, '0'),
+    String(dt.getDate()).padStart(2, '0'),
+  ].join('-')
+}
+
+// Format YYYY-MM-DD as "Thu Apr 16, 2026"
+function formatDateLabel(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
+  })
+}
+
+interface Props {
+  searchParams: Promise<{ date?: string }>
+}
+
+export default async function GamesPage({ searchParams }: Props) {
+  const { date: dateParam } = await searchParams
   const today = new Date().toISOString().slice(0, 10)
+  const date = dateParam ?? today
+  const prevDay = shiftDate(date, -1)
+  const nextDay = shiftDate(date, +1)
+  const isToday = date === today
 
   const [games, allBatting, allPitching, standings] = await Promise.all([
-    fetchScheduleForDate(today),
+    fetchScheduleForDate(date),
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
     fetchStandings(),
@@ -36,15 +64,49 @@ export default async function GamesPage() {
     metricsMap.set(batting.teamId, m)
   }
 
+  // Sort by combined team quality — best matchups first
+  const sortedGames = [...games].sort((a, b) => {
+    const aScore = (metricsMap.get(a.homeTeamId)?.netAdjRPerGame ?? 0) +
+                   (metricsMap.get(a.awayTeamId)?.netAdjRPerGame ?? 0)
+    const bScore = (metricsMap.get(b.homeTeamId)?.netAdjRPerGame ?? 0) +
+                   (metricsMap.get(b.awayTeamId)?.netAdjRPerGame ?? 0)
+    return bScore - aScore
+  })
+
   return (
     <div style={{ fontFamily: 'Arial, sans-serif' }}>
-      <h2 style={{ fontSize: '14px', fontWeight: 700, margin: '10px 0 8px' }}>
-        Today&apos;s Games — {today}
-      </h2>
-      {games.length === 0 && (
-        <p style={{ fontSize: '12px', color: '#888' }}>No games scheduled today.</p>
+      {/* Date navigation */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '10px 0 12px' }}>
+        <Link
+          href={`/games?date=${prevDay}`}
+          style={{ fontSize: '12px', color: '#00c', textDecoration: 'none', padding: '3px 8px', border: '1px solid #ddd' }}
+        >
+          ← Prev
+        </Link>
+        <h2 style={{ fontSize: '14px', fontWeight: 700, margin: 0 }}>
+          {isToday ? 'Today — ' : ''}{formatDateLabel(date)}
+        </h2>
+        <Link
+          href={`/games?date=${nextDay}`}
+          style={{ fontSize: '12px', color: '#00c', textDecoration: 'none', padding: '3px 8px', border: '1px solid #ddd' }}
+        >
+          Next →
+        </Link>
+        {!isToday && (
+          <Link
+            href="/games"
+            style={{ fontSize: '11px', color: '#888', textDecoration: 'none' }}
+          >
+            Back to today
+          </Link>
+        )}
+      </div>
+
+      {sortedGames.length === 0 && (
+        <p style={{ fontSize: '12px', color: '#888' }}>No games scheduled for this date.</p>
       )}
-      {games.map((game) => {
+
+      {sortedGames.map((game, rank) => {
         const home = metricsMap.get(game.homeTeamId)
         const away = metricsMap.get(game.awayTeamId)
         const homeAdj = (home?.netAdjRPerGame ?? 0) + HOME_FIELD_ADVANTAGE_RUNS
@@ -56,7 +118,11 @@ export default async function GamesPage() {
 
         return (
           <div key={game.gameId} style={cardStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+            {/* Game rank badge */}
+            <div style={{ fontSize: '10px', color: '#aaa', width: '16px', textAlign: 'center', flexShrink: 0 }}>
+              {rank + 1}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: 1, marginLeft: '8px' }}>
               <div style={{ textAlign: 'center', minWidth: '56px' }}>
                 <Link href={`/teams/${game.awayTeamAbbreviation}`} style={{ fontWeight: 700, color: '#00c', textDecoration: 'none' }}>
                   {game.awayTeamAbbreviation}
