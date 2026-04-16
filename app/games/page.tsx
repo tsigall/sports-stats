@@ -4,6 +4,17 @@ import { buildTeamMetrics } from '@/lib/metrics'
 import { HOME_FIELD_ADVANTAGE_RUNS } from '@/lib/constants'
 import type { TeamMetrics } from '@/lib/types'
 
+const cardStyle: React.CSSProperties = {
+  border: '1px solid #ddd',
+  padding: '10px 12px',
+  marginBottom: '6px',
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  fontFamily: 'Arial, sans-serif',
+  fontSize: '12px',
+}
+
 export default async function GamesPage() {
   const today = new Date().toISOString().slice(0, 10)
 
@@ -15,6 +26,7 @@ export default async function GamesPage() {
   ])
 
   // Build metrics map: teamId -> TeamMetrics
+  // (a team may be absent if the API returned no stats for it yet this season)
   const metricsMap = new Map<number, TeamMetrics>()
   for (const batting of allBatting) {
     const pitching = allPitching.find(p => p.teamId === batting.teamId)
@@ -22,17 +34,6 @@ export default async function GamesPage() {
     const record = standings[batting.teamId] ?? { wins: 0, losses: 0 }
     const m = buildTeamMetrics(batting, pitching, record.wins, record.losses, pitching.earnedRunAverage)
     metricsMap.set(batting.teamId, m)
-  }
-
-  const cardStyle: React.CSSProperties = {
-    border: '1px solid #ddd',
-    padding: '10px 12px',
-    marginBottom: '6px',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    fontFamily: 'Arial, sans-serif',
-    fontSize: '12px',
   }
 
   return (
@@ -76,7 +77,7 @@ export default async function GamesPage() {
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: '11px', color: '#888' }}>Projected</div>
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#006600' }}>{favored}</div>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: '#444' }}>{favored}</div>
               <Link href={`/matchup/${game.gameId}`} style={{ fontSize: '11px', color: '#00c', textDecoration: 'none' }}>
                 Full Matchup →
               </Link>
