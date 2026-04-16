@@ -4,6 +4,13 @@ interface Props {
   starters: StarterStats[]
 }
 
+// Baseball convention: 66.667 innings displays as "66.2" (66 innings + 2 outs)
+function formatIP(ip: number): string {
+  const whole = Math.floor(ip)
+  const outs = Math.round((ip - whole) * 3)
+  return `${whole}.${outs}`
+}
+
 const th: React.CSSProperties = { padding: '4px 8px', fontSize: '11px', background: '#e8e8e8', borderBottom: '1px solid #999', textAlign: 'center' }
 const td: React.CSSProperties = { padding: '3px 8px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #ddd' }
 
@@ -34,7 +41,7 @@ export default function StarterTable({ starters }: Props) {
               {s.war.toFixed(1)}
             </td>
             <td style={td}>{s.fip.toFixed(2)}</td>
-            <td style={td}>{s.inningsPitched.toFixed(1)}</td>
+            <td style={td}>{formatIP(s.inningsPitched)}</td>
             <td style={td}>{s.strikeoutsPer9.toFixed(1)}</td>
             <td style={td}>{s.walksPer9.toFixed(1)}</td>
           </tr>
