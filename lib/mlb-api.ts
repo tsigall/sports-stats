@@ -1,0 +1,253 @@
+import type {
+  TeamBattingStats,
+  TeamPitchingStats,
+  ScheduleGame,
+  StarterStats,
+} from './types'
+import { FIP_CONSTANT, REPLACEMENT_FIP, RUNS_PER_WIN } from './constants'
+
+const BASE_URL = 'https://statsapi.mlb.com/api/v1'
+const SEASON = '2025'
+
+// MLB API team IDs for all 30 teams
+export const TEAM_IDS: Record<string, number> = {
+  ARI: 109, ATL: 144, BAL: 110, BOS: 111, CHC: 112,
+  CWS: 145, CIN: 113, CLE: 114, COL: 115, DET: 116,
+  HOU: 117, KC:  118, LAA: 108, LAD: 119, MIA: 146,
+  MIL: 158, MIN: 142, NYM: 121, NYY: 147, OAK: 133,
+  PHI: 143, PIT: 134, SDP: 135, SF:  137, SEA: 136,
+  STL: 138, TB:  139, TEX: 140, TOR: 141, WSH: 120,
+}
+
+// Convert MLB API innings pitched string "241.2" to decimal 241.667
+export function parseInningsPitched(ip: string): number {
+  const [whole, thirds] = ip.split('.').map(Number)
+  return whole + (thirds || 0) / 3
+}
+
+// Parse team batting stats from MLB API team stats response
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function parseTeamBattingStats(apiTeam: any): TeamBattingStats {
+  const stat = apiTeam.stats[0].splits[0].stat
+  return {
+    teamId: apiTeam.id,
+    teamName: apiTeam.name,
+    abbreviation: apiTeam.abbreviation,
+    gamesPlayed: stat.gamesPlayed,
+    plateAppearances: stat.plateAppearances,
+    atBats: stat.atBats,
+    hits: stat.hits,
+    doubles: stat.doubles,
+    triples: stat.triples,
+    homeRuns: stat.homeRuns,
+    walks: stat.baseOnBalls,
+    intentionalWalks: stat.intentionalWalks,
+    hitByPitch: stat.hitByPitch,
+    sacFlies: stat.sacFlies,
+    strikeouts: stat.strikeOuts,
+    runsScoredPerGame: parseFloat(stat.runsScoredPerGame),
+  }
+}
+
+// Parse team pitching stats from MLB API team stats response
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function parseTeamPitchingStats(apiTeam: any): TeamPitchingStats {
+  const stat = apiTeam.stats[0].splits[0].stat
+  return {
+    teamId: apiTeam.id,
+    gamesPlayed: stat.gamesPlayed,
+    inningsPitched: parseInningsPitched(stat.inningsPitched),
+    homeRunsAllowed: stat.homeRuns,
+    walksAllowed: stat.baseOnBalls,
+    hitByPitchAllowed: stat.hitByPitch,
+    strikeoutsRecorded: stat.strikeOuts,
+    earnedRunAverage: parseFloat(stat.era),
+  }
+}
+
+// Parse schedule API response into ScheduleGame[]
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function parseSchedule(apiResponse: any): ScheduleGame[] {
+  const games: ScheduleGame[] = []
+  for (const date of apiResponse.dates ?? []) {
+    for (const game of date.games ?? []) {
+      const gameDate = game.gameDate?.slice(0, 10) ?? ''
+      const timeUtc = new Date(game.gameDate)
+      const gameTime = timeUtc.toLocaleTimeString('en-US', {
+        timeZone: 'America/New_York',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      }) + ' ET'
+
+      games.push({
+        gameId: game.gamePk,
+        gameDate,
+        gameTime,
+        status: game.status?.abstractGameState ?? 'Unknown',
+        homeTeamId: game.teams.home.team.id,
+        homeTeamName: game.teams.home.team.name,
+        homeTeamAbbreviation: game.teams.home.team.abbreviation,
+        awayTeamId: game.teams.away.team.id,
+        awayTeamName: game.teams.away.team.name,
+        awayTeamAbbreviation: game.teams.away.team.abbreviation,
+        homeScore: game.teams.home.score,
+        awayScore: game.teams.away.score,
+      })
+    }
+  }
+  return games
+}
+
+// Fetch all 30 teams with batting stats for the current season
+export async function fetchAllTeamBattingStats(): Promise<TeamBattingStats[]> {
+  const teamIds = Object.values(TEAM_IDS)
+  const results = await Promise.all(
+    teamIds.map(async (id) => {
+      const [statsRes, teamRes] = await Promise.all([
+        fetch(`${BASE_URL}/teams/${id}/stats?season=${SEASON}&group=hitting&gameType=R`, { next: { revalidate: 3600 } }),
+        fetch(`${BASE_URL}/teams/${id}`, { next: { revalidate: 86400 } }),
+      ])
+      const [data, teamData] = await Promise.all([statsRes.json(), teamRes.json()])
+      return parseTeamBattingStats({
+        ...data,
+        id,
+        name: teamData.teams[0].name,
+        abbreviation: teamData.teams[0].abbreviation,
+      })
+    })
+  )
+  return results
+}
+
+// Fetch all 30 teams with pitching stats for the current season
+export async function fetchAllTeamPitchingStats(): Promise<TeamPitchingStats[]> {
+  const teamIds = Object.values(TEAM_IDS)
+  const results = await Promise.all(
+    teamIds.map(async (id) => {
+      const res = await fetch(
+        `${BASE_URL}/teams/${id}/stats?season=${SEASON}&group=pitching&gameType=R`,
+        { next: { revalidate: 3600 } }
+      )
+      const data = await res.json()
+      return parseTeamPitchingStats({ ...data, id })
+    })
+  )
+  return results
+}
+
+// Returns map of teamId -> { wins, losses }
+export async function fetchStandings(): Promise<Record<number, { wins: number; losses: number }>> {
+  const res = await fetch(
+    `${BASE_URL}/standings?leagueId=103,104&season=${SEASON}&standingsType=regularSeason`,
+    { next: { revalidate: 3600 } }
+  )
+  const data = await res.json()
+  const result: Record<number, { wins: number; losses: number }> = {}
+  for (const record of data.records ?? []) {
+    for (const teamRecord of record.teamRecords ?? []) {
+      result[teamRecord.team.id] = {
+        wins: teamRecord.wins,
+        losses: teamRecord.losses,
+      }
+    }
+  }
+  return result
+}
+
+// Fetch schedule for a given date (YYYY-MM-DD)
+export async function fetchScheduleForDate(date: string): Promise<ScheduleGame[]> {
+  const res = await fetch(
+    `${BASE_URL}/schedule?sportId=1&date=${date}&hydrate=probablePitcher`,
+    { next: { revalidate: 1800 } }
+  )
+  const data = await res.json()
+  return parseSchedule(data)
+}
+
+// Fetch upcoming schedule for a team from today through end of season
+export async function fetchTeamSchedule(teamId: number): Promise<ScheduleGame[]> {
+  const today = new Date().toISOString().slice(0, 10)
+  const endOfSeason = `${SEASON}-10-05`
+  const res = await fetch(
+    `${BASE_URL}/schedule?sportId=1&teamId=${teamId}&startDate=${today}&endDate=${endOfSeason}&gameType=R`,
+    { next: { revalidate: 3600 } }
+  )
+  const data = await res.json()
+  return parseSchedule(data)
+}
+
+// Fetch starting pitchers for a team (pitchers with >= 3 starts this season)
+export async function fetchTeamStartingPitchers(teamId: number): Promise<StarterStats[]> {
+  const rosterRes = await fetch(
+    `${BASE_URL}/teams/${teamId}/roster?rosterType=active&season=${SEASON}`,
+    { next: { revalidate: 3600 } }
+  )
+  const rosterData = await rosterRes.json()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pitchers = (rosterData.roster ?? []).filter((p: any) => p.position?.abbreviation === 'P')
+
+  const starterStats: StarterStats[] = []
+  await Promise.all(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    pitchers.map(async (p: any) => {
+      const statsRes = await fetch(
+        `${BASE_URL}/people/${p.person.id}/stats?stats=season&season=${SEASON}&group=pitching`,
+        { next: { revalidate: 3600 } }
+      )
+      const statsData = await statsRes.json()
+      const stat = statsData.stats?.[0]?.splits?.[0]?.stat
+      if (!stat) return
+      const gamesStarted: number = stat.gamesStarted ?? 0
+      if (gamesStarted < 3) return
+      const ip = parseInningsPitched(stat.inningsPitched ?? '0.0')
+      if (ip < 5) return
+
+      const fip = ip > 0
+        ? (13 * (stat.homeRuns ?? 0) + 3 * ((stat.baseOnBalls ?? 0) + (stat.hitByPitch ?? 0)) - 2 * (stat.strikeOuts ?? 0)) / ip + FIP_CONSTANT
+        : REPLACEMENT_FIP
+      const war = Math.max(0, ((REPLACEMENT_FIP - fip) / 9) * ip / RUNS_PER_WIN)
+
+      starterStats.push({
+        pitcherId: p.person.id,
+        pitcherName: p.person.fullName,
+        teamId,
+        war: Math.round(war * 10) / 10,
+        fip: Math.round(fip * 100) / 100,
+        inningsPitched: Math.round(ip * 3) / 3,
+        strikeoutsPer9: ip > 0 ? Math.round((stat.strikeOuts / ip) * 9 * 10) / 10 : 0,
+        walksPer9: ip > 0 ? Math.round((stat.baseOnBalls / ip) * 9 * 10) / 10 : 0,
+      })
+    })
+  )
+  return starterStats
+}
+
+// Fetch a single game's basic info by game ID
+export async function fetchGameById(gameId: number): Promise<ScheduleGame | null> {
+  const res = await fetch(
+    `${BASE_URL}/game/${gameId}/feed/live?fields=gameData,teams,status,datetime`,
+    { next: { revalidate: 1800 } }
+  )
+  const data = await res.json()
+  const gd = data.gameData
+  if (!gd) return null
+
+  const gameDate = gd.datetime?.officialDate ?? ''
+  const timeString = gd.datetime?.time && gd.datetime?.ampm
+    ? `${gd.datetime.time} ${gd.datetime.ampm} ET`
+    : 'TBD'
+
+  return {
+    gameId,
+    gameDate,
+    gameTime: timeString,
+    status: gd.status?.abstractGameState ?? 'Unknown',
+    homeTeamId: gd.teams?.home?.id,
+    homeTeamName: gd.teams?.home?.name,
+    homeTeamAbbreviation: gd.teams?.home?.abbreviation,
+    awayTeamId: gd.teams?.away?.id,
+    awayTeamName: gd.teams?.away?.name,
+    awayTeamAbbreviation: gd.teams?.away?.abbreviation,
+  }
+}
