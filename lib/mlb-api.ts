@@ -7,7 +7,7 @@ import type {
 import { FIP_CONSTANT, REPLACEMENT_FIP, RUNS_PER_WIN } from './constants'
 
 const BASE_URL = 'https://statsapi.mlb.com/api/v1'
-const SEASON = '2025'
+const SEASON = '2026'
 
 // MLB API team IDs for all 30 teams
 export const TEAM_IDS: Record<string, number> = {
