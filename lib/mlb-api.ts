@@ -4,8 +4,12 @@ import type {
   ScheduleGame,
   StarterStats,
   Linescore,
+  BatterStats,
+  BoxscoreLineup,
+  BatterLineupEntry,
 } from './types'
 import { FIP_CONSTANT, REPLACEMENT_FIP, RUNS_PER_WIN } from './constants'
+import { calculateWoba, calculateOffensiveWarForPlayer } from './metrics'
 
 const BASE_URL = 'https://statsapi.mlb.com/api/v1'
 const SEASON = '2026'
@@ -215,11 +219,14 @@ async function fetchPitcherStats(pitcherId: number, pitcherName: string, teamId:
     inningsPitched: Math.round(ip * 3) / 3,
     strikeoutsPer9: ip > 0 ? Math.round((stat.strikeOuts / ip) * 9 * 10) / 10 : 0,
     walksPer9: ip > 0 ? Math.round((stat.baseOnBalls / ip) * 9 * 10) / 10 : 0,
+    gamesStarted: stat.gamesStarted ?? 0,
+    gamesPlayed: stat.gamesPlayed ?? 0,
   }
 }
 
-// Fetch starting pitchers for a team (GS >= 2, IP >= 3 to catch full rotation early in season)
-export async function fetchTeamStartingPitchers(teamId: number): Promise<StarterStats[]> {
+// Fetch every pitcher on a team's active roster with computed FIP/WAR and
+// gamesStarted/gamesPlayed. Callers split into rotation vs. bullpen at the page level.
+export async function fetchTeamPitchers(teamId: number): Promise<StarterStats[]> {
   const rosterRes = await fetch(
     `${BASE_URL}/teams/${teamId}/roster?rosterType=active&season=${SEASON}`,
     { next: { revalidate: 3600 } }
@@ -230,23 +237,121 @@ export async function fetchTeamStartingPitchers(teamId: number): Promise<Starter
 
   const results = await Promise.all(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    pitchers.map(async (p: any): Promise<StarterStats | null> => {
-      const statsRes = await fetch(
-        `${BASE_URL}/people/${p.person.id}/stats?stats=season&season=${SEASON}&group=pitching`,
-        { next: { revalidate: 3600 } }
-      )
-      const statsData = await statsRes.json()
-      const stat = statsData.stats?.[0]?.splits?.[0]?.stat
-      if (!stat) return null
-      const gamesStarted: number = stat.gamesStarted ?? 0
-      if (gamesStarted < 2) return null
-      const ip = parseInningsPitched(stat.inningsPitched ?? '0.0')
-      if (ip < 3) return null
-
-      return fetchPitcherStats(p.person.id, p.person.fullName, teamId)
-    })
+    pitchers.map((p: any) => fetchPitcherStats(p.person.id, p.person.fullName, teamId))
   )
   return results.filter((r): r is StarterStats => r !== null)
+}
+
+// Fetch one batter's season hitting stats; compute wOBA and per-player oWAR locally.
+// homeAbbrev is used for park-factor adjustment.
+async function fetchBatterStats(
+  batterId: number,
+  batterName: string,
+  teamId: number,
+  position: string,
+  homeAbbrev: string,
+): Promise<BatterStats | null> {
+  const res = await fetch(
+    `${BASE_URL}/people/${batterId}/stats?stats=season&season=${SEASON}&group=hitting`,
+    { next: { revalidate: 3600 } }
+  )
+  const data = await res.json()
+  const stat = data.stats?.[0]?.splits?.[0]?.stat
+  if (!stat) return null
+
+  const pa = stat.plateAppearances ?? 0
+  const ab = stat.atBats ?? 0
+  const walks = stat.baseOnBalls ?? 0
+  const intentionalWalks = stat.intentionalWalks ?? 0
+  const hbp = stat.hitByPitch ?? 0
+  const hits = stat.hits ?? 0
+  const doubles = stat.doubles ?? 0
+  const triples = stat.triples ?? 0
+  const homeRuns = stat.homeRuns ?? 0
+  const sacFlies = stat.sacFlies ?? 0
+  const nonIbbWalks = walks - intentionalWalks
+  const singles = hits - doubles - triples - homeRuns
+
+  const woba = calculateWoba(
+    nonIbbWalks, hbp, singles, doubles, triples, homeRuns,
+    ab, nonIbbWalks, sacFlies, hbp,
+  )
+  const oWar = calculateOffensiveWarForPlayer(woba, pa, homeAbbrev)
+
+  // MLB API returns avg/obp/slg/ops as strings like ".287"; parseFloat handles both.
+  const parseRate = (v: unknown) => {
+    if (typeof v === 'number') return v
+    if (typeof v === 'string') return parseFloat(v) || 0
+    return 0
+  }
+
+  return {
+    batterId,
+    batterName,
+    teamId,
+    position,
+    plateAppearances: pa,
+    atBats: ab,
+    homeRuns,
+    rbi: stat.rbi ?? 0,
+    walks,
+    strikeouts: stat.strikeOuts ?? 0,
+    gamesPlayed: stat.gamesPlayed ?? 0,
+    avg: parseRate(stat.avg),
+    obp: parseRate(stat.obp),
+    slg: parseRate(stat.slg),
+    ops: parseRate(stat.ops),
+    woba: Math.round(woba * 1000) / 1000,
+    oWar: Math.round(oWar * 10) / 10,
+  }
+}
+
+// Fetch every non-pitcher on a team's active roster with season batting stats.
+export async function fetchTeamBatters(teamId: number, homeAbbrev: string): Promise<BatterStats[]> {
+  const rosterRes = await fetch(
+    `${BASE_URL}/teams/${teamId}/roster?rosterType=active&season=${SEASON}`,
+    { next: { revalidate: 3600 } }
+  )
+  const rosterData = await rosterRes.json()
+  const positionPlayers = (rosterData.roster ?? []).filter(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (p: any) => p.position?.abbreviation && p.position.abbreviation !== 'P'
+  )
+
+  const results = await Promise.all(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    positionPlayers.map((p: any) =>
+      fetchBatterStats(p.person.id, p.person.fullName, teamId, p.position.abbreviation, homeAbbrev)
+    )
+  )
+  return results.filter((r): r is BatterStats => r !== null)
+}
+
+// Fetch announced batting order from the live boxscore for a game.
+// MLB posts lineups ~2 hours before first pitch; before that, returns posted:false.
+export async function fetchGameLineups(gameId: number): Promise<BoxscoreLineup> {
+  const res = await fetch(
+    `${BASE_URL}/game/${gameId}/boxscore`,
+    { next: { revalidate: 600 } }
+  )
+  const data = await res.json()
+
+  const readSide = (side: 'home' | 'away'): BatterLineupEntry[] => {
+    const team = data.teams?.[side]
+    if (!team) return []
+    const order: number[] = team.battingOrder ?? []
+    if (!Array.isArray(order) || order.length === 0) return []
+    const players = team.players ?? {}
+    return order.map((playerId, i) => {
+      const player = players[`ID${playerId}`]
+      const position = player?.position?.abbreviation ?? ''
+      return { batterId: playerId, position, battingOrder: i + 1 }
+    })
+  }
+
+  const home = readSide('home')
+  const away = readSide('away')
+  return { home, away, posted: home.length >= 9 || away.length >= 9 }
 }
 
 // Fetch the announced probable pitchers for a specific game with their season stats

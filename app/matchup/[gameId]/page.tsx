@@ -7,10 +7,17 @@ import {
   fetchStandings,
   fetchProbablePitchers,
   fetchLinescore,
+  fetchGameLineups,
+  fetchTeamBatters,
 } from '@/lib/mlb-api'
-import type { Linescore } from '@/lib/types'
+import type { Linescore, BatterStats } from '@/lib/types'
 import { buildTeamMetrics } from '@/lib/metrics'
 import { HOME_FIELD_ADVANTAGE_RUNS } from '@/lib/constants'
+import BatterTable from '@/components/BatterTable'
+
+// Matchup page makes ~30+ parallel player API calls in the worst case.
+// Give Vercel a larger timeout budget to be safe.
+export const maxDuration = 30
 
 interface Props {
   params: Promise<{ gameId: string }>
@@ -116,12 +123,43 @@ export default async function MatchupPage({ params }: Props) {
   const awayMetrics = buildTeamMetrics(awayBatting, awayPitching, awayRecord.wins, awayRecord.losses, awayPitching.earnedRunAverage)
 
   const isStarted = game.status === 'Final' || game.status === 'Live'
-  const [probablePitchers, linescore] = await Promise.all([
+  const [probablePitchers, linescore, lineups, homeBatters, awayBatters] = await Promise.all([
     fetchProbablePitchers(gameId),
     isStarted ? fetchLinescore(gameId) : Promise.resolve(null),
+    fetchGameLineups(gameId),
+    fetchTeamBatters(game.homeTeamId, game.homeTeamAbbreviation),
+    fetchTeamBatters(game.awayTeamId, game.awayTeamAbbreviation),
   ])
   const homeStarter = probablePitchers.home
   const awayStarter = probablePitchers.away
+
+  // Build each team's displayed lineup.
+  // Prefer the actual posted order from /boxscore; otherwise fall back to top-9-by-PA
+  // using the same sort rule as the team page.
+  function buildLineup(
+    lineupEntries: typeof lineups.home,
+    batters: BatterStats[],
+  ): { players: BatterStats[]; posted: boolean } {
+    const byId = new Map(batters.map(b => [b.batterId, b]))
+    if (lineupEntries.length >= 9) {
+      const resolved: BatterStats[] = []
+      for (const entry of lineupEntries.slice(0, 9)) {
+        const stats = byId.get(entry.batterId)
+        if (stats) {
+          // Override position with the lineup's defensive assignment for this game.
+          resolved.push({ ...stats, position: entry.position || stats.position })
+        }
+      }
+      if (resolved.length === 9) return { players: resolved, posted: true }
+    }
+    const topNine = [...batters]
+      .sort((a, b) => b.plateAppearances - a.plateAppearances || b.gamesPlayed - a.gamesPlayed)
+      .slice(0, 9)
+    return { players: topNine, posted: false }
+  }
+
+  const awayLineup = buildLineup(lineups.away, awayBatters)
+  const homeLineup = buildLineup(lineups.home, homeBatters)
 
   const projRd = (homeMetrics.netAdjRPerGame + HOME_FIELD_ADVANTAGE_RUNS) - awayMetrics.netAdjRPerGame
   const favored = projRd >= 0
@@ -220,6 +258,24 @@ export default async function MatchupPage({ params }: Props) {
           </tbody>
         </table>
       )}
+
+      {/* Lineups — actual posted order when available, top-9-by-PA otherwise */}
+      {[
+        { abbrev: game.awayTeamAbbreviation, name: game.awayTeamName, lineup: awayLineup },
+        { abbrev: game.homeTeamAbbreviation, name: game.homeTeamName, lineup: homeLineup },
+      ].map(({ abbrev, name, lineup }) => (
+        <div key={abbrev} style={{ marginTop: '16px' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#444', marginBottom: '2px' }}>
+            {abbrev} Lineup
+          </div>
+          <div style={{ fontSize: '10px', color: '#888', marginBottom: '4px' }}>
+            {lineup.posted
+              ? `Posted lineup for ${name}`
+              : 'Likely — top 9 by PA (lineup not yet posted)'}
+          </div>
+          <BatterTable batters={lineup.players} variant="lineup" />
+        </div>
+      ))}
     </div>
   )
 }

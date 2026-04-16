@@ -5,11 +5,13 @@ import {
   fetchAllTeamPitchingStats,
   fetchStandings,
   fetchTeamSchedule,
-  fetchTeamStartingPitchers,
+  fetchTeamPitchers,
+  fetchTeamBatters,
   TEAM_IDS,
 } from '@/lib/mlb-api'
 import { buildTeamMetrics } from '@/lib/metrics'
 import StarterTable from '@/components/StarterTable'
+import BatterTable from '@/components/BatterTable'
 import type { TeamMetrics } from '@/lib/types'
 
 interface Props {
@@ -27,13 +29,27 @@ export default async function TeamPage({ params }: Props) {
   const teamId = TEAM_IDS[teamAbbrev]
   if (!teamId) notFound()
 
-  const [allBatting, allPitching, standings, schedule, starters] = await Promise.all([
+  const [allBatting, allPitching, standings, schedule, pitchers, batters] = await Promise.all([
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
     fetchStandings(),
     fetchTeamSchedule(teamId),
-    fetchTeamStartingPitchers(teamId),
+    fetchTeamPitchers(teamId),
+    fetchTeamBatters(teamId, teamAbbrev),
   ])
+
+  // Split pitchers: rotation = GS>=2 && IP>=3; bullpen = everyone else who pitched.
+  const rotation = pitchers.filter(p => (p.gamesStarted ?? 0) >= 2 && p.inningsPitched >= 3)
+  const bullpen = pitchers.filter(
+    p => !((p.gamesStarted ?? 0) >= 2 && p.inningsPitched >= 3) && (p.gamesPlayed ?? 0) >= 1
+  )
+
+  // Split batters: top 9 by PA (tiebreak on GP) = regulars, rest = bench.
+  const sortedBatters = [...batters].sort(
+    (a, b) => b.plateAppearances - a.plateAppearances || b.gamesPlayed - a.gamesPlayed
+  )
+  const regulars = sortedBatters.slice(0, 9)
+  const bench = sortedBatters.slice(9)
 
   const batting = allBatting.find(b => b.teamId === teamId)
   const pitching = allPitching.find(p => p.teamId === teamId)
@@ -82,11 +98,29 @@ export default async function TeamPage({ params }: Props) {
         </div>
       </div>
 
-      {/* Starting rotation */}
+      {/* Regulars (top 9 by PA) */}
       <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#444', marginBottom: '4px' }}>
+        Regulars
+      </div>
+      <BatterTable batters={regulars} variant="regulars" />
+
+      {/* Bench (remaining active position players) */}
+      <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#444', margin: '16px 0 4px' }}>
+        Bench
+      </div>
+      <BatterTable batters={bench} variant="bench" />
+
+      {/* Starting rotation (GS>=2, IP>=3) */}
+      <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#444', margin: '16px 0 4px' }}>
         Starting Rotation
       </div>
-      <StarterTable starters={starters} />
+      <StarterTable starters={rotation} />
+
+      {/* Bullpen (every other pitcher who has appeared) */}
+      <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#444', margin: '16px 0 4px' }}>
+        Bullpen
+      </div>
+      <StarterTable starters={bullpen} />
 
       {/* Upcoming schedule */}
       <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#444', margin: '16px 0 4px' }}>

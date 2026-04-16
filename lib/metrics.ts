@@ -42,6 +42,17 @@ export function calculateWoba(
   return numerator / denominator
 }
 
+// Runs above average from wOBA. Pure helper shared by team and per-player WAR.
+// wRAA = ((wOBA - lgwOBA) / wOBAScale) * PA
+export function calculateWraa(
+  woba: number,
+  plateAppearances: number,
+  lgwOBA: number,
+  wOBAScale: number,
+): number {
+  return ((woba - lgwOBA) / wOBAScale) * plateAppearances
+}
+
 // Calculate batting runs above average per game, park-adjusted.
 // Uses FanGraphs fWAR methodology:
 //   wRAA = ((wOBA - lgwOBA) / wOBAScale) * PA   [runs above average]
@@ -70,11 +81,26 @@ export function calculateBattingRunsPerGame(
   const { lgwOBA, wOBAScale } = LINEAR_WEIGHTS
   const parkFactor = calculateParkFactor(homeAbbreviation)
 
-  const wraa = ((woba - lgwOBA) / wOBAScale) * batting.plateAppearances
+  const wraa = calculateWraa(woba, batting.plateAppearances, lgwOBA, wOBAScale)
   const parkAdjustedWraa = wraa / parkFactor
 
   if (batting.gamesPlayed === 0) return 0
   return parkAdjustedWraa / batting.gamesPlayed / RUNS_PER_WIN
+}
+
+// Per-player offensive WAR — season total (not per-game).
+// Matches FanGraphs convention so users read "oWAR: 2.3" as a full-season figure.
+// Same core formula as the team function, but no /gamesPlayed division.
+export function calculateOffensiveWarForPlayer(
+  woba: number,
+  plateAppearances: number,
+  homeAbbreviation: string,
+): number {
+  const { lgwOBA, wOBAScale } = LINEAR_WEIGHTS
+  const parkFactor = calculateParkFactor(homeAbbreviation)
+  const wraa = calculateWraa(woba, plateAppearances, lgwOBA, wOBAScale)
+  const parkAdjustedWraa = wraa / parkFactor
+  return parkAdjustedWraa / RUNS_PER_WIN
 }
 
 // Calculate team FIP for the season

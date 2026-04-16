@@ -90,4 +90,44 @@ export interface StarterStats {
   inningsPitched: number
   strikeoutsPer9: number
   walksPer9: number
+  // Optional fields used by callers that split rotation vs. bullpen.
+  // Populated by fetchTeamPitchers; absent from fetchProbablePitchers output.
+  gamesStarted?: number
+  gamesPlayed?: number
+}
+
+// Per-batter season stats for lineup / regulars / bench display
+export interface BatterStats {
+  batterId: number
+  batterName: string
+  teamId: number
+  position: string              // "SS", "CF", "DH", etc.
+  plateAppearances: number
+  atBats: number
+  homeRuns: number
+  rbi: number
+  walks: number
+  strikeouts: number
+  gamesPlayed: number           // for PA tiebreak + early-season sanity
+  avg: number                   // from API — don't recompute
+  obp: number
+  slg: number
+  ops: number
+  woba: number                  // computed locally from counting stats
+  oWar: number                  // computed locally — season total, not per-game
+}
+
+// Entry in a game's announced batting order
+export interface BatterLineupEntry {
+  batterId: number
+  position: string
+  battingOrder: number          // 1..9
+}
+
+// Boxscore-derived lineups for a specific game. `posted` is true when
+// either side has a populated 9-deep batting order (usually ~2hrs pre-game).
+export interface BoxscoreLineup {
+  home: BatterLineupEntry[]
+  away: BatterLineupEntry[]
+  posted: boolean
 }

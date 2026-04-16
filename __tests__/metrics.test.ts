@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import {
   calculateWoba,
+  calculateWraa,
   calculateBattingRunsPerGame,
+  calculateOffensiveWarForPlayer,
   calculateFipWarPerGame,
   calculateNetAdjRPerGame,
   calculateParkFactor,
   calculateTeamFip,
   buildTeamMetrics,
 } from '../lib/metrics'
+import { LINEAR_WEIGHTS } from '../lib/constants'
 import type { TeamBattingStats, TeamPitchingStats } from '../lib/types'
 
 const mockBatting: TeamBattingStats = {
@@ -169,6 +172,55 @@ describe('buildTeamMetrics', () => {
     expect(typeof result.netAdjRPerGame).toBe('number')
     expect(result.netAdjRPerGame).toBeCloseTo(result.offWarPerGame + result.pitWarPerGame, 2)
     expect(typeof result.actualRdPerGame).toBe('number')
+  })
+})
+
+describe('calculateWraa', () => {
+  const { lgwOBA, wOBAScale } = LINEAR_WEIGHTS
+
+  it('returns 0 when wOBA equals league average', () => {
+    expect(calculateWraa(lgwOBA, 600, lgwOBA, wOBAScale)).toBe(0)
+  })
+
+  it('returns positive runs for an elite hitter', () => {
+    const wraa = calculateWraa(0.420, 600, lgwOBA, wOBAScale)
+    expect(wraa).toBeGreaterThan(40)  // ~57 runs above average
+    expect(wraa).toBeLessThan(80)
+  })
+
+  it('returns negative runs for a below-average hitter', () => {
+    const wraa = calculateWraa(0.270, 500, lgwOBA, wOBAScale)
+    expect(wraa).toBeLessThan(0)
+  })
+
+  it('scales linearly with plate appearances', () => {
+    const short = calculateWraa(0.380, 300, lgwOBA, wOBAScale)
+    const full = calculateWraa(0.380, 600, lgwOBA, wOBAScale)
+    expect(full).toBeCloseTo(short * 2, 5)
+  })
+})
+
+describe('calculateOffensiveWarForPlayer', () => {
+  it('returns 0 for a league-average hitter', () => {
+    expect(calculateOffensiveWarForPlayer(LINEAR_WEIGHTS.lgwOBA, 600, 'NYY')).toBeCloseTo(0, 5)
+  })
+
+  it('returns ~5 oWAR for a .400 wOBA hitter with 600 PA in a neutral park', () => {
+    // Rough FanGraphs-style expectation: ((0.400-0.310)/1.157)*600 ~= 46.7 runs
+    // divided by ~9.5 runs/win ~= 4.9 oWAR
+    const oWar = calculateOffensiveWarForPlayer(0.400, 600, 'LAA') // LAA park factor = 1.00
+    expect(oWar).toBeGreaterThan(4)
+    expect(oWar).toBeLessThan(6)
+  })
+
+  it('shrinks oWAR in a hitter-friendly park (Coors) vs. a neutral one', () => {
+    const neutral = calculateOffensiveWarForPlayer(0.400, 600, 'LAA')
+    const coors = calculateOffensiveWarForPlayer(0.400, 600, 'COL')
+    expect(coors).toBeLessThan(neutral)
+  })
+
+  it('returns negative oWAR for a sub-replacement hitter', () => {
+    expect(calculateOffensiveWarForPlayer(0.270, 400, 'NYY')).toBeLessThan(0)
   })
 })
 
