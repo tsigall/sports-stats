@@ -69,13 +69,18 @@ export function parseTeamPitchingStats(apiTeam: any): TeamPitchingStats | null {
   }
 }
 
+// Reverse lookup: teamId -> abbreviation (schedule API doesn't return abbreviation)
+const ID_TO_ABBREV: Record<number, string> = Object.fromEntries(
+  Object.entries(TEAM_IDS).map(([abbrev, id]) => [id, abbrev])
+)
+
 // Parse schedule API response into ScheduleGame[]
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function parseSchedule(apiResponse: any): ScheduleGame[] {
   const games: ScheduleGame[] = []
   for (const date of apiResponse.dates ?? []) {
     for (const game of date.games ?? []) {
-      const gameDate = game.gameDate?.slice(0, 10) ?? ''
+      const gameDate = game.officialDate ?? game.gameDate?.slice(0, 10) ?? ''
       const timeUtc = new Date(game.gameDate)
       const gameTime = timeUtc.toLocaleTimeString('en-US', {
         timeZone: 'America/New_York',
@@ -84,17 +89,20 @@ export function parseSchedule(apiResponse: any): ScheduleGame[] {
         hour12: true,
       }) + ' ET'
 
+      const homeId = game.teams.home.team.id
+      const awayId = game.teams.away.team.id
+
       games.push({
         gameId: game.gamePk,
         gameDate,
         gameTime,
         status: game.status?.abstractGameState ?? 'Unknown',
-        homeTeamId: game.teams.home.team.id,
+        homeTeamId: homeId,
         homeTeamName: game.teams.home.team.name,
-        homeTeamAbbreviation: game.teams.home.team.abbreviation,
-        awayTeamId: game.teams.away.team.id,
+        homeTeamAbbreviation: ID_TO_ABBREV[homeId] ?? '',
+        awayTeamId: awayId,
         awayTeamName: game.teams.away.team.name,
-        awayTeamAbbreviation: game.teams.away.team.abbreviation,
+        awayTeamAbbreviation: ID_TO_ABBREV[awayId] ?? '',
         homeScore: game.teams.home.score,
         awayScore: game.teams.away.score,
       })

@@ -146,12 +146,12 @@ describe('calculateFipWarPerGame', () => {
 })
 
 describe('calculateNetAdjRPerGame', () => {
-  it('returns offWarPerGame minus pitWarPerGame', () => {
-    expect(calculateNetAdjRPerGame(0.5, 0.3)).toBeCloseTo(0.2, 5)
+  it('returns offWarPerGame plus pitWarPerGame', () => {
+    expect(calculateNetAdjRPerGame(0.5, 0.3)).toBeCloseTo(0.8, 5)
   })
 
-  it('can be negative for a bad team', () => {
-    expect(calculateNetAdjRPerGame(0.1, 0.4)).toBeCloseTo(-0.3, 5)
+  it('can be negative for a team with well-below-average offense', () => {
+    expect(calculateNetAdjRPerGame(-0.5, 0.3)).toBeCloseTo(-0.2, 5)
   })
 })
 
@@ -167,7 +167,7 @@ describe('buildTeamMetrics', () => {
     expect(typeof result.offWarPerGame).toBe('number')
     expect(typeof result.pitWarPerGame).toBe('number')
     expect(typeof result.netAdjRPerGame).toBe('number')
-    expect(result.netAdjRPerGame).toBeCloseTo(result.offWarPerGame - result.pitWarPerGame, 2)
+    expect(result.netAdjRPerGame).toBeCloseTo(result.offWarPerGame + result.pitWarPerGame, 2)
     expect(typeof result.actualRdPerGame).toBe('number')
   })
 })
@@ -183,8 +183,8 @@ describe('edge cases', () => {
     expect(calculateFipWarPerGame(zeroPitching, 'LAD')).toBe(0)
   })
 
-  it('buildTeamMetrics netAdjRPerGame equals offWarPerGame minus pitWarPerGame', () => {
+  it('buildTeamMetrics netAdjRPerGame equals offWarPerGame plus pitWarPerGame', () => {
     const result = buildTeamMetrics(mockBatting, mockPitching, 28, 14, 3.84)
-    expect(result.netAdjRPerGame).toBeCloseTo(result.offWarPerGame - result.pitWarPerGame, 5)
+    expect(result.netAdjRPerGame).toBeCloseTo(result.offWarPerGame + result.pitWarPerGame, 5)
   })
 })
