@@ -109,7 +109,7 @@ export async function fetchAllTeamBattingStats(): Promise<TeamBattingStats[]> {
   const results = await Promise.all(
     teamIds.map(async (id) => {
       const [statsRes, teamRes] = await Promise.all([
-        fetch(`${BASE_URL}/teams/${id}/stats?season=${SEASON}&group=hitting`, { next: { revalidate: 3600 } }),
+        fetch(`${BASE_URL}/teams/${id}/stats?stats=season&season=${SEASON}&group=hitting`, { next: { revalidate: 3600 } }),
         fetch(`${BASE_URL}/teams/${id}`, { next: { revalidate: 86400 } }),
       ])
       const [data, teamData] = await Promise.all([statsRes.json(), teamRes.json()])
@@ -130,7 +130,7 @@ export async function fetchAllTeamPitchingStats(): Promise<TeamPitchingStats[]> 
   const results = await Promise.all(
     teamIds.map(async (id) => {
       const res = await fetch(
-        `${BASE_URL}/teams/${id}/stats?season=${SEASON}&group=pitching`,
+        `${BASE_URL}/teams/${id}/stats?stats=season&season=${SEASON}&group=pitching`,
         { next: { revalidate: 3600 } }
       )
       const data = await res.json()
