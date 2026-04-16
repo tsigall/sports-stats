@@ -30,6 +30,7 @@ describe('parseTeamBattingStats', () => {
 
     const result = parseTeamBattingStats(mockApiResponse)
 
+    if (!result) throw new Error('Expected non-null result')
     expect(result.teamId).toBe(119)
     expect(result.teamName).toBe('Los Angeles Dodgers')
     expect(result.abbreviation).toBe('LAD')
@@ -43,6 +44,11 @@ describe('parseTeamBattingStats', () => {
     expect(result.doubles).toBe(72)
     expect(result.triples).toBe(8)
     expect(result.runsScoredPerGame).toBe(4.81)
+  })
+
+  it('returns null when stats array is empty', () => {
+    const mockEmpty = { stats: [], id: 119, name: 'Test', abbreviation: 'TST' }
+    expect(parseTeamBattingStats(mockEmpty)).toBeNull()
   })
 })
 
@@ -67,6 +73,7 @@ describe('parseTeamPitchingStats', () => {
 
     const result = parseTeamPitchingStats(mockApiResponse)
 
+    if (!result) throw new Error('Expected non-null result')
     expect(result.teamId).toBe(119)
     expect(result.gamesPlayed).toBe(42)
     expect(result.inningsPitched).toBeCloseTo(371.667, 2)
@@ -75,6 +82,11 @@ describe('parseTeamPitchingStats', () => {
     expect(result.hitByPitchAllowed).toBe(18)
     expect(result.strikeoutsRecorded).toBe(412)
     expect(result.earnedRunAverage).toBe(3.84)
+  })
+
+  it('returns null when stats array is empty', () => {
+    const mockEmpty = { stats: [], id: 119 }
+    expect(parseTeamPitchingStats(mockEmpty)).toBeNull()
   })
 })
 

@@ -26,42 +26,46 @@ export function parseInningsPitched(ip: string): number {
 }
 
 // Parse team batting stats from MLB API team stats response
+// Returns null if the API response has no stats (e.g. early season, no games played)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function parseTeamBattingStats(apiTeam: any): TeamBattingStats {
-  const stat = apiTeam.stats[0].splits[0].stat
+export function parseTeamBattingStats(apiTeam: any): TeamBattingStats | null {
+  const stat = apiTeam.stats?.[0]?.splits?.[0]?.stat
+  if (!stat) return null
   return {
     teamId: apiTeam.id,
     teamName: apiTeam.name,
     abbreviation: apiTeam.abbreviation,
-    gamesPlayed: stat.gamesPlayed,
-    plateAppearances: stat.plateAppearances,
-    atBats: stat.atBats,
-    hits: stat.hits,
-    doubles: stat.doubles,
-    triples: stat.triples,
-    homeRuns: stat.homeRuns,
-    walks: stat.baseOnBalls,
-    intentionalWalks: stat.intentionalWalks,
-    hitByPitch: stat.hitByPitch,
-    sacFlies: stat.sacFlies,
-    strikeouts: stat.strikeOuts,
-    runsScoredPerGame: parseFloat(stat.runsScoredPerGame),
+    gamesPlayed: stat.gamesPlayed ?? 0,
+    plateAppearances: stat.plateAppearances ?? 0,
+    atBats: stat.atBats ?? 0,
+    hits: stat.hits ?? 0,
+    doubles: stat.doubles ?? 0,
+    triples: stat.triples ?? 0,
+    homeRuns: stat.homeRuns ?? 0,
+    walks: stat.baseOnBalls ?? 0,
+    intentionalWalks: stat.intentionalWalks ?? 0,
+    hitByPitch: stat.hitByPitch ?? 0,
+    sacFlies: stat.sacFlies ?? 0,
+    strikeouts: stat.strikeOuts ?? 0,
+    runsScoredPerGame: parseFloat(stat.runsScoredPerGame ?? '0'),
   }
 }
 
 // Parse team pitching stats from MLB API team stats response
+// Returns null if the API response has no stats
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function parseTeamPitchingStats(apiTeam: any): TeamPitchingStats {
-  const stat = apiTeam.stats[0].splits[0].stat
+export function parseTeamPitchingStats(apiTeam: any): TeamPitchingStats | null {
+  const stat = apiTeam.stats?.[0]?.splits?.[0]?.stat
+  if (!stat) return null
   return {
     teamId: apiTeam.id,
-    gamesPlayed: stat.gamesPlayed,
-    inningsPitched: parseInningsPitched(stat.inningsPitched),
-    homeRunsAllowed: stat.homeRuns,
-    walksAllowed: stat.baseOnBalls,
-    hitByPitchAllowed: stat.hitByPitch,
-    strikeoutsRecorded: stat.strikeOuts,
-    earnedRunAverage: parseFloat(stat.era),
+    gamesPlayed: stat.gamesPlayed ?? 0,
+    inningsPitched: parseInningsPitched(stat.inningsPitched ?? '0.0'),
+    homeRunsAllowed: stat.homeRuns ?? 0,
+    walksAllowed: stat.baseOnBalls ?? 0,
+    hitByPitchAllowed: stat.hitByPitch ?? 0,
+    strikeoutsRecorded: stat.strikeOuts ?? 0,
+    earnedRunAverage: parseFloat(stat.era ?? '0'),
   }
 }
 
@@ -117,7 +121,7 @@ export async function fetchAllTeamBattingStats(): Promise<TeamBattingStats[]> {
       })
     })
   )
-  return results
+  return results.filter((r): r is TeamBattingStats => r !== null)
 }
 
 // Fetch all 30 teams with pitching stats for the current season
@@ -133,7 +137,7 @@ export async function fetchAllTeamPitchingStats(): Promise<TeamPitchingStats[]> 
       return parseTeamPitchingStats({ ...data, id })
     })
   )
-  return results
+  return results.filter((r): r is TeamPitchingStats => r !== null)
 }
 
 // Returns map of teamId -> { wins, losses }
@@ -187,28 +191,27 @@ export async function fetchTeamStartingPitchers(teamId: number): Promise<Starter
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pitchers = (rosterData.roster ?? []).filter((p: any) => p.position?.abbreviation === 'P')
 
-  const starterStats: StarterStats[] = []
-  await Promise.all(
+  const results = await Promise.all(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    pitchers.map(async (p: any) => {
+    pitchers.map(async (p: any): Promise<StarterStats | null> => {
       const statsRes = await fetch(
         `${BASE_URL}/people/${p.person.id}/stats?stats=season&season=${SEASON}&group=pitching`,
         { next: { revalidate: 3600 } }
       )
       const statsData = await statsRes.json()
       const stat = statsData.stats?.[0]?.splits?.[0]?.stat
-      if (!stat) return
+      if (!stat) return null
       const gamesStarted: number = stat.gamesStarted ?? 0
-      if (gamesStarted < 3) return
+      if (gamesStarted < 3) return null
       const ip = parseInningsPitched(stat.inningsPitched ?? '0.0')
-      if (ip < 5) return
+      if (ip < 5) return null
 
       const fip = ip > 0
         ? (13 * (stat.homeRuns ?? 0) + 3 * ((stat.baseOnBalls ?? 0) + (stat.hitByPitch ?? 0)) - 2 * (stat.strikeOuts ?? 0)) / ip + FIP_CONSTANT
         : REPLACEMENT_FIP
       const war = Math.max(0, ((REPLACEMENT_FIP - fip) / 9) * ip / RUNS_PER_WIN)
 
-      starterStats.push({
+      return {
         pitcherId: p.person.id,
         pitcherName: p.person.fullName,
         teamId,
@@ -217,10 +220,10 @@ export async function fetchTeamStartingPitchers(teamId: number): Promise<Starter
         inningsPitched: Math.round(ip * 3) / 3,
         strikeoutsPer9: ip > 0 ? Math.round((stat.strikeOuts / ip) * 9 * 10) / 10 : 0,
         walksPer9: ip > 0 ? Math.round((stat.baseOnBalls / ip) * 9 * 10) / 10 : 0,
-      })
+      }
     })
   )
-  return starterStats
+  return results.filter((r): r is StarterStats => r !== null)
 }
 
 // Fetch a single game's basic info by game ID
