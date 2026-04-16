@@ -90,6 +90,7 @@ export default async function MatchupPage({ params }: Props) {
           </tr>
         </thead>
         <tbody>
+          {/* proj = run differential from each team's perspective; home includes +HFA */}
           {[
             { m: awayMetrics, abbrev: game.awayTeamAbbreviation, proj: -projRd },
             { m: homeMetrics, abbrev: game.homeTeamAbbreviation, proj: projRd },
