@@ -1,0 +1,144 @@
+import type { TeamBattingStats, TeamPitchingStats, TeamMetrics } from './types'
+import {
+  LINEAR_WEIGHTS,
+  PARK_FACTORS,
+  FIP_CONSTANT,
+  REPLACEMENT_FIP,
+  RUNS_PER_WIN,
+} from './constants'
+
+// Convert park factor integer (100 = neutral) to decimal multiplier
+export function calculateParkFactor(abbreviation: string): number {
+  const pf = PARK_FACTORS[abbreviation]
+  if (!pf) return 1.0
+  return pf / 100
+}
+
+// Calculate wOBA from counting stats
+// wOBA = (wBB*BB + wHBP*HBP + w1B*1B + w2B*2B + w3B*3B + wHR*HR)
+//        / (AB + non-IBB walks + SF + HBP)
+export function calculateWoba(
+  nonIbbWalks: number,
+  hbp: number,
+  singles: number,
+  doubles: number,
+  triples: number,
+  homeRuns: number,
+  atBats: number,
+  nonIbbWalksForDenominator: number,
+  sacFlies: number,
+  hbpForDenominator: number,
+): number {
+  const { wBB, wHBP, w1B, w2B, w3B, wHR } = LINEAR_WEIGHTS
+  const numerator =
+    wBB * nonIbbWalks +
+    wHBP * hbp +
+    w1B * singles +
+    w2B * doubles +
+    w3B * triples +
+    wHR * homeRuns
+  const denominator = atBats + nonIbbWalksForDenominator + sacFlies + hbpForDenominator
+  if (denominator === 0) return 0
+  return numerator / denominator
+}
+
+// Calculate batting runs above average per game, park-adjusted.
+// Uses FanGraphs fWAR methodology:
+//   wRAA = ((wOBA - lgwOBA) / wOBAScale) * PA   [runs above average]
+//   Park-adjust by dividing by park factor (hitter park inflates raw offense)
+//   Convert to per-game WAR: / gamesPlayed / RUNS_PER_WIN
+export function calculateBattingRunsPerGame(
+  batting: TeamBattingStats,
+  homeAbbreviation: string,
+): number {
+  const nonIbbWalks = batting.walks - batting.intentionalWalks
+  const singles = batting.hits - batting.doubles - batting.triples - batting.homeRuns
+
+  const woba = calculateWoba(
+    nonIbbWalks,
+    batting.hitByPitch,
+    singles,
+    batting.doubles,
+    batting.triples,
+    batting.homeRuns,
+    batting.atBats,
+    nonIbbWalks,
+    batting.sacFlies,
+    batting.hitByPitch,
+  )
+
+  const { lgwOBA, wOBAScale } = LINEAR_WEIGHTS
+  const parkFactor = calculateParkFactor(homeAbbreviation)
+
+  const wraa = ((woba - lgwOBA) / wOBAScale) * batting.plateAppearances
+  const parkAdjustedWraa = wraa / parkFactor
+
+  if (batting.gamesPlayed === 0) return 0
+  return parkAdjustedWraa / batting.gamesPlayed / RUNS_PER_WIN
+}
+
+// Calculate team FIP for the season
+// FIP = (13*HR + 3*(BB+HBP) - 2*K) / IP + FIP_CONSTANT
+// FanGraphs fWAR pitching methodology
+export function calculateTeamFip(pitching: TeamPitchingStats): number {
+  const { inningsPitched: ip, homeRunsAllowed: hr, walksAllowed: bb,
+          hitByPitchAllowed: hbp, strikeoutsRecorded: k } = pitching
+  if (ip === 0) return REPLACEMENT_FIP
+  return (13 * hr + 3 * (bb + hbp) - 2 * k) / ip + FIP_CONSTANT
+}
+
+// Calculate FIP-based pitching WAR per game, park-adjusted.
+// FanGraphs fWAR pitching methodology:
+//   WAR = ((REPLACEMENT_FIP - parkAdjFIP) / 9) * IP / RUNS_PER_WIN
+//   Park-adjust: divide FIP by park factor (hitter's park inflates pitcher's FIP)
+export function calculateFipWarPerGame(
+  pitching: TeamPitchingStats,
+  homeAbbreviation: string,
+): number {
+  const fip = calculateTeamFip(pitching)
+  const parkFactor = calculateParkFactor(homeAbbreviation)
+  const parkAdjustedFip = fip / parkFactor
+
+  const warSeason = Math.max(
+    0,
+    ((REPLACEMENT_FIP - parkAdjustedFip) / 9) * pitching.inningsPitched / RUNS_PER_WIN
+  )
+
+  if (pitching.gamesPlayed === 0) return 0
+  return warSeason / pitching.gamesPlayed
+}
+
+// Net adjusted runs per game: the headline metric (analogous to KenPom's AdjEM)
+// Positive = team creates more adjusted runs than it allows
+export function calculateNetAdjRPerGame(
+  offWarPerGame: number,
+  pitWarPerGame: number,
+): number {
+  return offWarPerGame - pitWarPerGame
+}
+
+// Build a complete TeamMetrics object from batting + pitching stats
+export function buildTeamMetrics(
+  batting: TeamBattingStats,
+  pitching: TeamPitchingStats,
+  wins: number,
+  losses: number,
+  actualRunsAllowedPerGame: number,
+): TeamMetrics {
+  const offWarPerGame = calculateBattingRunsPerGame(batting, batting.abbreviation)
+  const pitWarPerGame = calculateFipWarPerGame(pitching, batting.abbreviation)
+  const netAdjRPerGame = calculateNetAdjRPerGame(offWarPerGame, pitWarPerGame)
+
+  return {
+    teamId: batting.teamId,
+    teamName: batting.teamName,
+    abbreviation: batting.abbreviation,
+    wins,
+    losses,
+    gamesPlayed: batting.gamesPlayed,
+    offWarPerGame: Math.round(offWarPerGame * 1000) / 1000,
+    pitWarPerGame: Math.round(pitWarPerGame * 1000) / 1000,
+    netAdjRPerGame: Math.round(netAdjRPerGame * 1000) / 1000,
+    actualRdPerGame: Math.round((batting.runsScoredPerGame - actualRunsAllowedPerGame) * 100) / 100,
+  }
+}

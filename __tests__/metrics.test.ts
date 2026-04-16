@@ -1,0 +1,150 @@
+import { describe, it, expect } from 'vitest'
+import {
+  calculateWoba,
+  calculateBattingRunsPerGame,
+  calculateFipWarPerGame,
+  calculateNetAdjRPerGame,
+  calculateParkFactor,
+  calculateTeamFip,
+  buildTeamMetrics,
+} from '../lib/metrics'
+import type { TeamBattingStats, TeamPitchingStats } from '../lib/types'
+
+const mockBatting: TeamBattingStats = {
+  teamId: 119,
+  teamName: 'Los Angeles Dodgers',
+  abbreviation: 'LAD',
+  gamesPlayed: 42,
+  plateAppearances: 1520,
+  atBats: 1340,
+  hits: 362,
+  doubles: 72,
+  triples: 8,
+  homeRuns: 58,
+  walks: 148,
+  intentionalWalks: 12,
+  hitByPitch: 22,
+  sacFlies: 18,
+  strikeouts: 310,
+  runsScoredPerGame: 4.81,
+}
+
+const mockPitching: TeamPitchingStats = {
+  teamId: 119,
+  gamesPlayed: 42,
+  inningsPitched: 371.667,
+  homeRunsAllowed: 48,
+  walksAllowed: 138,
+  hitByPitchAllowed: 18,
+  strikeoutsRecorded: 412,
+  earnedRunAverage: 3.84,
+}
+
+describe('calculateParkFactor', () => {
+  it('returns 1.0 for unknown abbreviation (neutral park)', () => {
+    expect(calculateParkFactor('XYZ')).toBe(1.0)
+  })
+
+  it('returns >1 for Coors Field (COL)', () => {
+    expect(calculateParkFactor('COL')).toBeGreaterThan(1.0)
+  })
+
+  it('returns <1 for pitcher-friendly parks (SDP)', () => {
+    expect(calculateParkFactor('SDP')).toBeLessThan(1.0)
+  })
+})
+
+describe('calculateWoba', () => {
+  it('returns a value between 0.250 and 0.420 for a typical good team', () => {
+    const singles = mockBatting.hits - mockBatting.doubles - mockBatting.triples - mockBatting.homeRuns
+    const nonIbbWalks = mockBatting.walks - mockBatting.intentionalWalks
+    const woba = calculateWoba(
+      nonIbbWalks,
+      mockBatting.hitByPitch,
+      singles,
+      mockBatting.doubles,
+      mockBatting.triples,
+      mockBatting.homeRuns,
+      mockBatting.atBats,
+      nonIbbWalks,
+      mockBatting.sacFlies,
+      mockBatting.hitByPitch,
+    )
+    expect(woba).toBeGreaterThan(0.250)
+    expect(woba).toBeLessThan(0.420)
+  })
+
+  it('returns 0 when denominator is 0', () => {
+    expect(calculateWoba(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)).toBe(0)
+  })
+})
+
+describe('calculateBattingRunsPerGame', () => {
+  it('returns a positive value for a good offense', () => {
+    const result = calculateBattingRunsPerGame(mockBatting, 'LAD')
+    expect(result).toBeGreaterThan(0)
+  })
+
+  it('park-adjusts so Coors Field reduces apparent offensive value', () => {
+    const atLAD = calculateBattingRunsPerGame(mockBatting, 'LAD')
+    const atCOL = calculateBattingRunsPerGame(mockBatting, 'COL')
+    // COL park factor > LAD park factor → offense looks less impressive when park-adjusted
+    expect(atCOL).toBeLessThan(atLAD)
+  })
+})
+
+describe('calculateTeamFip', () => {
+  it('returns a reasonable FIP for a good pitching staff', () => {
+    const fip = calculateTeamFip(mockPitching)
+    expect(fip).toBeGreaterThan(2.0)
+    expect(fip).toBeLessThan(5.0)
+  })
+})
+
+describe('calculateFipWarPerGame', () => {
+  it('returns a positive value for a good pitching staff', () => {
+    const result = calculateFipWarPerGame(mockPitching, 'LAD')
+    expect(result).toBeGreaterThan(0)
+    expect(result).toBeLessThan(1.0)
+  })
+
+  it('returns a lower value for a bad pitching staff', () => {
+    const badPitching: TeamPitchingStats = {
+      ...mockPitching,
+      homeRunsAllowed: 90,
+      walksAllowed: 200,
+      strikeoutsRecorded: 280,
+      earnedRunAverage: 5.50,
+    }
+    const good = calculateFipWarPerGame(mockPitching, 'LAD')
+    const bad = calculateFipWarPerGame(badPitching, 'LAD')
+    expect(bad).toBeLessThan(good)
+  })
+})
+
+describe('calculateNetAdjRPerGame', () => {
+  it('returns offWarPerGame minus pitWarPerGame', () => {
+    expect(calculateNetAdjRPerGame(0.5, 0.3)).toBeCloseTo(0.2, 5)
+  })
+
+  it('can be negative for a bad team', () => {
+    expect(calculateNetAdjRPerGame(0.1, 0.4)).toBeCloseTo(-0.3, 5)
+  })
+})
+
+describe('buildTeamMetrics', () => {
+  it('builds a complete TeamMetrics object', () => {
+    const result = buildTeamMetrics(mockBatting, mockPitching, 28, 14, 3.84)
+    expect(result.teamId).toBe(119)
+    expect(result.teamName).toBe('Los Angeles Dodgers')
+    expect(result.abbreviation).toBe('LAD')
+    expect(result.wins).toBe(28)
+    expect(result.losses).toBe(14)
+    expect(result.gamesPlayed).toBe(42)
+    expect(typeof result.offWarPerGame).toBe('number')
+    expect(typeof result.pitWarPerGame).toBe('number')
+    expect(typeof result.netAdjRPerGame).toBe('number')
+    expect(result.netAdjRPerGame).toBeCloseTo(result.offWarPerGame - result.pitWarPerGame, 2)
+    expect(typeof result.actualRdPerGame).toBe('number')
+  })
+})
