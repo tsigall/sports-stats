@@ -1,0 +1,13 @@
+{"type":"server-started","port":57402,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:57402","screen_dir":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/content","state_dir":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/state"}
+{"type":"screen-added","file":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/content/welcome.html"}
+{"type":"screen-added","file":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/content/waiting-1.html"}
+{"type":"screen-added","file":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/content/site-structure.html"}
+{"source":"user-event","type":"click","text":"1\n    \n      Team Rankings\n      All 30 MLB teams sorted by AdjRD and other stats. Sortable columns. The KenPom homepage equivalent.","choice":"rankings","id":null,"timestamp":1776301140563}
+{"source":"user-event","type":"click","text":"2\n    \n      Team Page\n      Click into any team to see their full stat breakdown — offense, pitching, recent form, schedule history.","choice":"team-page","id":null,"timestamp":1776301141578}
+{"source":"user-event","type":"click","text":"3\n    \n      Matchup / Game Page\n      Head-to-head comparison for any game — predicted run differential, each team's strengths and weaknesses side by side.","choice":"matchup","id":null,"timestamp":1776301142094}
+{"source":"user-event","type":"click","text":"4\n    \n      Today's Games\n      A daily view of all games on the schedule with quick matchup previews and AdjRD for each team.","choice":"schedule","id":null,"timestamp":1776301142744}
+{"type":"screen-added","file":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/content/visual-style.html"}
+{"type":"screen-added","file":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/content/waiting-2.html"}
+{"type":"screen-added","file":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/content/architecture.html"}
+{"type":"screen-added","file":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/content/page-designs.html"}
+{"type":"screen-added","file":"/Users/tsigall/repositories/sports-stats/.superpowers/brainstorm/22749-1776300225/content/theme-kenpom.html"}

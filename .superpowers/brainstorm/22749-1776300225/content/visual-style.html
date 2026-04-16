@@ -1,0 +1,75 @@
+<h2>Visual Style Direction</h2>
+<p class="subtitle">Which aesthetic feels right for an MLB analytics site?</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="utility" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f8f9fa;padding:16px;font-family:monospace;">
+      <div style="background:#fff;border:1px solid #ddd;border-radius:4px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;border-bottom:2px solid #333;padding-bottom:6px;margin-bottom:8px;font-weight:bold;font-size:12px;color:#333;">
+          <span>TEAM</span><span>AdjRD</span><span>W-L</span><span>OFF</span><span>DEF</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:#111;">
+          <span>LAD</span><span style="color:#2a7a2a;font-weight:bold;">+1.84</span><span>28-14</span><span>5.4</span><span>3.6</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:#444;">
+          <span>ATL</span><span style="color:#2a7a2a;font-weight:bold;">+1.51</span><span>26-16</span><span>5.1</span><span>3.6</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:#444;">
+          <span>NYY</span><span style="color:#2a7a2a;">+1.22</span><span>25-17</span><span>4.9</span><span>3.7</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — Utilitarian (KenPom-style)</h3>
+      <p>Dense white/light gray background, tight data tables, minimal decoration. Function first. Looks like a serious analytics tool.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="dark" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#0f1923;padding:16px;border-radius:4px;">
+      <div style="background:#1a2840;border-radius:6px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #2a4060;padding-bottom:6px;margin-bottom:8px;font-size:11px;color:#6a8aaa;letter-spacing:1px;text-transform:uppercase;">
+          <span>Team</span><span>AdjRD</span><span>W-L</span><span>OFF</span><span>DEF</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:#e8f0f8;">
+          <span>LAD</span><span style="color:#4adf7a;font-weight:bold;">+1.84</span><span>28-14</span><span>5.4</span><span>3.6</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:#a0b8d0;">
+          <span>ATL</span><span style="color:#4adf7a;">+1.51</span><span>26-16</span><span>5.1</span><span>3.6</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:#a0b8d0;">
+          <span>NYY</span><span style="color:#4adf7a;">+1.22</span><span>25-17</span><span>4.9</span><span>3.7</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Dark Mode Analytics</h3>
+      <p>Dark navy/slate background, glowing accent colors. Feels modern and sleek — like a Bloomberg terminal or a sports betting dashboard.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="baseball" onclick="toggleSelect(this)">
+    <div class="card-image" style="background:#f5f0e8;padding:16px;border-radius:4px;">
+      <div style="background:#fff;border:1px solid #d4c5a0;border-radius:4px;padding:12px;border-top:4px solid #c8102e;">
+        <div style="font-size:11px;color:#8b6914;font-weight:bold;letter-spacing:1px;margin-bottom:8px;">2025 MLB STANDINGS</div>
+        <div style="display:flex;justify-content:space-between;border-bottom:1px solid #e0d5c0;padding-bottom:6px;margin-bottom:8px;font-size:11px;color:#666;">
+          <span>TEAM</span><span>AdjRD</span><span>W-L</span><span>OFF</span><span>DEF</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:#222;">
+          <span style="font-weight:bold;">LAD</span><span style="color:#c8102e;font-weight:bold;">+1.84</span><span>28-14</span><span>5.4</span><span>3.6</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;color:#444;">
+          <span>ATL</span><span style="color:#c8102e;">+1.51</span><span>26-16</span><span>5.1</span><span>3.6</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C — Baseball Editorial</h3>
+      <p>Warm cream/tan tones, red accents, newspaper-style typography. Feels classic and baseball-specific — like The Athletic meets a stat sheet.</p>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:16px;">Pick one, then confirm in the terminal.</p>
