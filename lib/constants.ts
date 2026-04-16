@@ -1,0 +1,61 @@
+// 2024 MLB park factors (runs, 100 = neutral, >100 = hitter-friendly)
+// Source: FanGraphs Park Factors. Update each April with new-season values.
+export const PARK_FACTORS: Record<string, number> = {
+  COL: 115,
+  CIN: 109,
+  TEX: 107,
+  BOS: 106,
+  PHI: 105,
+  BAL: 105,
+  ATL: 104,
+  MIL: 104,
+  NYY: 103,
+  ARI: 103,
+  MIA: 103,
+  SEA: 103,
+  MIN: 102,
+  HOU: 101,
+  KC:  101,
+  LAA: 100,
+  NYM: 100,
+  CHC: 100,
+  TOR: 100,
+  CLE:  99,
+  DET:  99,
+  OAK:  99,
+  PIT:  99,
+  STL:  98,
+  TB:   98,
+  WSH:  97,
+  CWS:  97,
+  SF:   96,
+  LAD:  96,
+  SDP:  95,
+}
+
+// 2024 linear weights for wOBA calculation
+// Source: FanGraphs guts page. Update each April.
+export const LINEAR_WEIGHTS = {
+  wBB:       0.690,
+  wHBP:      0.720,
+  w1B:       0.870,
+  w2B:       1.217,
+  w3B:       1.529,
+  wHR:       1.940,
+  wOBAScale: 1.157,   // converts wOBA to runs above average
+  lgwOBA:    0.310,   // league average wOBA
+}
+
+// FIP constant: normalizes FIP to ERA scale for the current season
+// Derived as: lgERA - (13*lgHR + 3*(lgBB+lgHBP) - 2*lgK) / lgIP * 9
+// Using 2024 approximation; recalculate mid-season if run environment shifts significantly
+export const FIP_CONSTANT = 3.10
+
+// Replacement-level FIP for pitchers (roughly the FIP of a AAAA/replacement arm)
+export const REPLACEMENT_FIP = 5.00
+
+// Runs per win conversion (~9.5 in current era)
+export const RUNS_PER_WIN = 9.5
+
+// Home field advantage in run differential
+export const HOME_FIELD_ADVANTAGE_RUNS = 0.10
