@@ -77,6 +77,24 @@ describe('calculateWoba', () => {
   it('returns 0 when denominator is 0', () => {
     expect(calculateWoba(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)).toBe(0)
   })
+
+  it('returns approximately 0.341 for the mock Dodgers batting data', () => {
+    const singles = mockBatting.hits - mockBatting.doubles - mockBatting.triples - mockBatting.homeRuns
+    const nonIbbWalks = mockBatting.walks - mockBatting.intentionalWalks
+    const woba = calculateWoba(
+      nonIbbWalks,
+      mockBatting.hitByPitch,
+      singles,
+      mockBatting.doubles,
+      mockBatting.triples,
+      mockBatting.homeRuns,
+      mockBatting.atBats,
+      nonIbbWalks,
+      mockBatting.sacFlies,
+      mockBatting.hitByPitch,
+    )
+    expect(woba).toBeCloseTo(0.341, 2)
+  })
 })
 
 describe('calculateBattingRunsPerGame', () => {
@@ -98,6 +116,11 @@ describe('calculateTeamFip', () => {
     const fip = calculateTeamFip(mockPitching)
     expect(fip).toBeGreaterThan(2.0)
     expect(fip).toBeLessThan(5.0)
+  })
+
+  it('returns approximately 3.82 for the mock pitching data', () => {
+    const fip = calculateTeamFip(mockPitching)
+    expect(fip).toBeCloseTo(3.82, 1)
   })
 })
 
@@ -146,5 +169,22 @@ describe('buildTeamMetrics', () => {
     expect(typeof result.netAdjRPerGame).toBe('number')
     expect(result.netAdjRPerGame).toBeCloseTo(result.offWarPerGame - result.pitWarPerGame, 2)
     expect(typeof result.actualRdPerGame).toBe('number')
+  })
+})
+
+describe('edge cases', () => {
+  it('calculateBattingRunsPerGame returns 0 when gamesPlayed is 0', () => {
+    const zeroBatting: TeamBattingStats = { ...mockBatting, gamesPlayed: 0 }
+    expect(calculateBattingRunsPerGame(zeroBatting, 'LAD')).toBe(0)
+  })
+
+  it('calculateFipWarPerGame returns 0 when gamesPlayed is 0', () => {
+    const zeroPitching: TeamPitchingStats = { ...mockPitching, gamesPlayed: 0 }
+    expect(calculateFipWarPerGame(zeroPitching, 'LAD')).toBe(0)
+  })
+
+  it('buildTeamMetrics netAdjRPerGame equals offWarPerGame minus pitWarPerGame', () => {
+    const result = buildTeamMetrics(mockBatting, mockPitching, 28, 14, 3.84)
+    expect(result.netAdjRPerGame).toBeCloseTo(result.offWarPerGame - result.pitWarPerGame, 5)
   })
 })
