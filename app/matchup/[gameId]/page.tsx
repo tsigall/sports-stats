@@ -5,7 +5,7 @@ import {
   fetchAllTeamBattingStats,
   fetchAllTeamPitchingStats,
   fetchStandings,
-  fetchTeamStartingPitchers,
+  fetchProbablePitchers,
 } from '@/lib/mlb-api'
 import { buildTeamMetrics } from '@/lib/metrics'
 import { HOME_FIELD_ADVANTAGE_RUNS } from '@/lib/constants'
@@ -48,23 +48,18 @@ export default async function MatchupPage({ params }: Props) {
   const homeRecord = standings[game.homeTeamId] ?? { wins: 0, losses: 0 }
   const awayRecord = standings[game.awayTeamId] ?? { wins: 0, losses: 0 }
 
-  // buildTeamMetrics is synchronous — call it directly, then fetch starters in parallel
+  // buildTeamMetrics is synchronous — call it directly, then fetch probable pitchers in parallel
   const homeMetrics = buildTeamMetrics(homeBatting, homePitching, homeRecord.wins, homeRecord.losses, homePitching.earnedRunAverage)
   const awayMetrics = buildTeamMetrics(awayBatting, awayPitching, awayRecord.wins, awayRecord.losses, awayPitching.earnedRunAverage)
 
-  const [homeStarters, awayStarters] = await Promise.all([
-    fetchTeamStartingPitchers(game.homeTeamId),
-    fetchTeamStartingPitchers(game.awayTeamId),
-  ])
+  const probablePitchers = await fetchProbablePitchers(gameId)
+  const homeStarter = probablePitchers.home
+  const awayStarter = probablePitchers.away
 
   const projRd = (homeMetrics.netAdjRPerGame + HOME_FIELD_ADVANTAGE_RUNS) - awayMetrics.netAdjRPerGame
   const favored = projRd >= 0
     ? `${game.homeTeamAbbreviation} favored by +${projRd.toFixed(2)} R`
     : `${game.awayTeamAbbreviation} favored by +${Math.abs(projRd).toFixed(2)} R`
-
-  // Get top starter by WAR for each team
-  const homeStarter = [...homeStarters].sort((a, b) => b.war - a.war)[0]
-  const awayStarter = [...awayStarters].sort((a, b) => b.war - a.war)[0]
 
   return (
     <div style={{ fontFamily: 'Arial, sans-serif' }}>
@@ -120,37 +115,41 @@ export default async function MatchupPage({ params }: Props) {
 
       {/* Probable starters */}
       <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#444', marginBottom: '4px' }}>
-        Probable Starters (top WAR this season)
+        Probable Starters
       </div>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-        <thead>
-          <tr>
-            <th style={{ ...th, textAlign: 'left' }}>Pitcher</th>
-            <th style={th}>Team</th>
-            <th style={th}>WAR</th>
-            <th style={th}>FIP</th>
-            <th style={th}>IP</th>
-            <th style={th}>K/9</th>
-            <th style={th}>BB/9</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[
-            { starter: awayStarter, abbrev: game.awayTeamAbbreviation },
-            { starter: homeStarter, abbrev: game.homeTeamAbbreviation },
-          ].filter(s => s.starter).map(({ starter: s, abbrev }, i) => (
-            <tr key={s!.pitcherId} style={{ background: i % 2 === 1 ? '#f5f5f5' : '#fff' }}>
-              <td style={{ ...td, textAlign: 'left' }}>{s!.pitcherName}</td>
-              <td style={td}>{abbrev}</td>
-              <td style={{ ...td, fontWeight: 700, color: s!.war >= 1 ? '#006600' : '#444' }}>{s!.war.toFixed(1)}</td>
-              <td style={td}>{s!.fip.toFixed(2)}</td>
-              <td style={td}>{formatIP(s!.inningsPitched)}</td>
-              <td style={td}>{s!.strikeoutsPer9.toFixed(1)}</td>
-              <td style={td}>{s!.walksPer9.toFixed(1)}</td>
+      {!homeStarter && !awayStarter ? (
+        <p style={{ fontSize: '12px', color: '#888' }}>No probable pitchers announced yet.</p>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+          <thead>
+            <tr>
+              <th style={{ ...th, textAlign: 'left' }}>Pitcher</th>
+              <th style={th}>Team</th>
+              <th style={th}>WAR</th>
+              <th style={th}>FIP</th>
+              <th style={th}>IP</th>
+              <th style={th}>K/9</th>
+              <th style={th}>BB/9</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {[
+              { starter: awayStarter, abbrev: game.awayTeamAbbreviation },
+              { starter: homeStarter, abbrev: game.homeTeamAbbreviation },
+            ].map(({ starter: s, abbrev }, i) => (
+              <tr key={abbrev} style={{ background: i % 2 === 1 ? '#f5f5f5' : '#fff' }}>
+                <td style={{ ...td, textAlign: 'left' }}>{s ? s.pitcherName : <span style={{ color: '#888' }}>TBD</span>}</td>
+                <td style={td}>{abbrev}</td>
+                <td style={{ ...td, fontWeight: 700, color: s && s.war >= 1 ? '#006600' : '#444' }}>{s ? s.war.toFixed(1) : '—'}</td>
+                <td style={td}>{s ? s.fip.toFixed(2) : '—'}</td>
+                <td style={td}>{s ? formatIP(s.inningsPitched) : '—'}</td>
+                <td style={td}>{s ? s.strikeoutsPer9.toFixed(1) : '—'}</td>
+                <td style={td}>{s ? s.walksPer9.toFixed(1) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   )
 }
