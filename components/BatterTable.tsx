@@ -60,7 +60,7 @@ export default function BatterTable({ batters, variant }: Props) {
             <td>{fmtRate(b.slg)}</td>
             <td>{fmtRate(b.ops)}</td>
             <td>{fmtRate(b.woba)}</td>
-            <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''} style={{ fontWeight: 700 }}>
+            <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
               {b.oWar.toFixed(1)}
             </td>
           </tr>

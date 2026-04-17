@@ -33,7 +33,7 @@ export default function StarterTable({ starters }: Props) {
         {sorted.map((s, i) => (
           <tr key={s.pitcherId} className={i % 2 === 1 ? 'row-alt' : ''}>
             <td className="td-left td-primary">{s.pitcherName}</td>
-            <td className={s.war >= 1 ? 'td-metric-pos' : s.war < 0.3 ? 'td-metric-neg' : ''} style={{ fontWeight: 700 }}>
+            <td className={s.war >= 1 ? 'td-metric-pos' : s.war < 0.3 ? 'td-metric-neg' : ''}>
               {s.war.toFixed(1)}
             </td>
             <td>{s.fip.toFixed(2)}</td>
