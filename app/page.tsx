@@ -20,12 +20,10 @@ export default async function RankingsPage() {
 
   return (
     <div>
-      <h2 style={{ fontSize: '14px', fontWeight: 700, margin: '10px 0 4px', fontFamily: 'Arial, sans-serif' }}>
-        2026 MLB Team Rankings
-      </h2>
-      <p style={{ fontSize: '11px', color: '#666', margin: '0 0 8px', fontFamily: 'Arial, sans-serif' }}>
-        Sort by any column header. Click a team name for full breakdown.
-      </p>
+      <div className="page-heading-row">
+        <h2 className="page-heading">2026 MLB Team Rankings</h2>
+        <span className="page-heading-hint">Sort by any column</span>
+      </div>
       <SortableTable teams={teams} />
     </div>
   )

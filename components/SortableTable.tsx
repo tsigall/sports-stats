@@ -17,23 +17,8 @@ const HEADERS: { key: SortKey; label: string }[] = [
   { key: 'actualRdPerGame', label: 'RD/G' },
 ]
 
-const th: React.CSSProperties = {
-  padding: '4px 8px', fontSize: '11px', textAlign: 'center',
-  background: '#e8e8e8', borderBottom: '1px solid #999', cursor: 'pointer',
-  whiteSpace: 'nowrap',
-}
-const td: React.CSSProperties = { padding: '3px 8px', fontSize: '12px', textAlign: 'center', borderBottom: '1px solid #ddd' }
-
 function fmtSigned(n: number): string {
   return (n >= 0 ? '+' : '') + n.toFixed(2)
-}
-
-function metricColor(n: number): string {
-  if (n > 0.5) return '#006600'
-  if (n > 0)   return '#226622'
-  if (n < -0.5) return '#cc0000'
-  if (n < 0)   return '#882222'
-  return '#444'
 }
 
 export default function SortableTable({ teams }: Props) {
@@ -42,16 +27,21 @@ export default function SortableTable({ teams }: Props) {
   const sorted = [...teams].sort((a, b) => b[sortKey] - a[sortKey])
 
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', fontFamily: 'Arial, sans-serif' }}>
+    <table className="data-table">
       <thead>
         <tr>
-          <th style={{ ...th, textAlign: 'center', width: '28px' }}>#</th>
-          <th style={{ ...th, textAlign: 'left' }}>Team</th>
-          <th style={{ ...th, cursor: 'pointer' }} onClick={() => setSortKey('wins')}>W-L</th>
+          <th className="th-left" style={{ width: '28px' }}>#</th>
+          <th className="th-left">Team</th>
+          <th
+            className={`th-sortable${sortKey === 'wins' ? ' th-active' : ''}`}
+            onClick={() => setSortKey('wins')}
+          >
+            W-L
+          </th>
           {HEADERS.map(h => (
             <th
               key={h.key}
-              style={{ ...th, fontWeight: sortKey === h.key ? 800 : 400, textDecoration: sortKey === h.key ? 'underline' : 'none' }}
+              className={`th-sortable${sortKey === h.key ? ' th-active' : ''}`}
               onClick={() => setSortKey(h.key)}
             >
               {h.label}
@@ -61,20 +51,20 @@ export default function SortableTable({ teams }: Props) {
       </thead>
       <tbody>
         {sorted.map((team, i) => (
-          <tr key={team.teamId} style={{ background: i % 2 === 1 ? '#f5f5f5' : '#fff' }}>
-            <td style={{ ...td, color: '#666', fontSize: '11px' }}>{i + 1}</td>
-            <td style={{ ...td, textAlign: 'left' }}>
-              <Link href={`/teams/${team.abbreviation}`} style={{ color: '#00c', textDecoration: 'none' }}>
+          <tr key={team.teamId} className={i % 2 === 1 ? 'row-alt' : ''}>
+            <td className="td-muted">{i + 1}</td>
+            <td className="td-left">
+              <Link href={`/teams/${team.abbreviation}`} className="table-link">
                 {team.teamName}
               </Link>
             </td>
-            <td style={td}>{team.wins}-{team.losses}</td>
-            <td style={{ ...td, fontWeight: 700, color: metricColor(team.netAdjRPerGame) }}>
+            <td>{team.wins}-{team.losses}</td>
+            <td className={team.netAdjRPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
               {fmtSigned(team.netAdjRPerGame)}
             </td>
-            <td style={td}>{team.offWarPerGame.toFixed(2)}</td>
-            <td style={td}>{team.pitWarPerGame.toFixed(2)}</td>
-            <td style={td}>{fmtSigned(team.actualRdPerGame)}</td>
+            <td>{team.offWarPerGame.toFixed(2)}</td>
+            <td>{team.pitWarPerGame.toFixed(2)}</td>
+            <td>{fmtSigned(team.actualRdPerGame)}</td>
           </tr>
         ))}
       </tbody>
