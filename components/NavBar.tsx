@@ -30,6 +30,9 @@ export default function NavBar() {
       <Link href="/games" className="nav-link">
         Today&apos;s Games
       </Link>
+      <Link href="/divisions" className="nav-link">
+        Divisions
+      </Link>
     </nav>
   )
 }

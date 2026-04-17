@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import type { TeamMetrics } from '@/lib/types'
 
@@ -10,41 +10,59 @@ interface Props {
   teams: TeamMetrics[]
 }
 
-const HEADERS: { key: SortKey; label: string }[] = [
-  { key: 'netAdjRPerGame', label: 'Net AdjR/G' },
-  { key: 'offWarPerGame',  label: 'Off WAR/G' },
+const METRICS: { key: Exclude<SortKey, 'wins'>; label: string; divide?: boolean }[] = [
+  { key: 'netAdjRPerGame', label: 'Net AdjR/G', divide: true },
+  { key: 'offWarPerGame',  label: 'Off WAR/G',  divide: true },
   { key: 'pitWarPerGame',  label: 'Pit WAR/G' },
-  { key: 'actualRdPerGame', label: 'RD/G' },
+  { key: 'actualRdPerGame', label: 'RD/G',      divide: true },
 ]
 
 function fmtSigned(n: number): string {
   return (n >= 0 ? '+' : '') + n.toFixed(2)
 }
 
+function computeRanks(teams: TeamMetrics[], key: SortKey): Map<number, number> {
+  const sorted = [...teams].sort((a, b) => b[key] - a[key])
+  const ranks = new Map<number, number>()
+  sorted.forEach((t, i) => ranks.set(t.teamId, i + 1))
+  return ranks
+}
+
 export default function SortableTable({ teams }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('netAdjRPerGame')
 
-  const sorted = [...teams].sort((a, b) => b[sortKey] - a[sortKey])
+  const sorted = useMemo(
+    () => [...teams].sort((a, b) => b[sortKey] - a[sortKey]),
+    [teams, sortKey]
+  )
+
+  const ranks = useMemo(() => {
+    const result: Record<string, Map<number, number>> = {}
+    for (const m of METRICS) result[m.key] = computeRanks(teams, m.key)
+    result['wins'] = computeRanks(teams, 'wins')
+    return result
+  }, [teams])
 
   return (
     <table className="data-table">
       <thead>
         <tr>
-          <th style={{ width: '28px' }}>#</th>
+          <th style={{ width: '24px' }}>#</th>
           <th className="th-left">Team</th>
           <th
-            className={`th-sortable${sortKey === 'wins' ? ' th-active' : ''}`}
+            className={`th-sortable th-divide${sortKey === 'wins' ? ' th-active' : ''}`}
             onClick={() => setSortKey('wins')}
           >
             W-L
           </th>
-          {HEADERS.map(h => (
+          {METRICS.map(m => (
             <th
-              key={h.key}
-              className={`th-sortable${sortKey === h.key ? ' th-active' : ''}`}
-              onClick={() => setSortKey(h.key)}
+              key={m.key}
+              colSpan={2}
+              className={`th-sortable${m.divide ? ' th-divide' : ''}${sortKey === m.key ? ' th-active' : ''}`}
+              onClick={() => setSortKey(m.key)}
             >
-              {h.label}
+              {m.label}
             </th>
           ))}
         </tr>
@@ -53,18 +71,22 @@ export default function SortableTable({ teams }: Props) {
         {sorted.map((team, i) => (
           <tr key={team.teamId} className={i % 2 === 1 ? 'row-alt' : ''}>
             <td className="td-muted">{i + 1}</td>
-            <td className="td-left">
+            <td className="td-left td-primary">
               <Link href={`/teams/${team.abbreviation}`} className="table-link">
                 {team.teamName}
               </Link>
             </td>
-            <td>{team.wins}-{team.losses}</td>
-            <td className={team.netAdjRPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
-              {fmtSigned(team.netAdjRPerGame)}
-            </td>
-            <td>{team.offWarPerGame.toFixed(2)}</td>
-            <td>{team.pitWarPerGame.toFixed(2)}</td>
-            <td>{fmtSigned(team.actualRdPerGame)}</td>
+            <td className="td-divide">{team.wins}-{team.losses}</td>
+            {METRICS.map(m => (
+              <>
+                <td key={m.key} className={m.divide ? 'td-divide' : ''}>
+                  {fmtSigned(team[m.key])}
+                </td>
+                <td key={`${m.key}-rank`} className="rank-badge">
+                  {ranks[m.key].get(team.teamId)}
+                </td>
+              </>
+            ))}
           </tr>
         ))}
       </tbody>

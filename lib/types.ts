@@ -117,6 +117,14 @@ export interface BatterStats {
   oWar: number                  // computed locally — season total, not per-game
 }
 
+// Division standings record from MLB API
+export interface StandingRecord {
+  wins: number
+  losses: number
+  divisionName: string   // e.g. "American League East"
+  gamesBack: string      // e.g. "2.0" or "-" for division leader
+}
+
 // Entry in a game's announced batting order
 export interface BatterLineupEntry {
   batterId: number

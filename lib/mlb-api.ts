@@ -7,6 +7,7 @@ import type {
   BatterStats,
   BoxscoreLineup,
   BatterLineupEntry,
+  StandingRecord,
 } from './types'
 import { FIP_CONSTANT, REPLACEMENT_FIP, RUNS_PER_WIN } from './constants'
 import { calculateWoba, calculateOffensiveWarForPlayer } from './metrics'
@@ -166,6 +167,38 @@ export async function fetchStandings(): Promise<Record<number, { wins: number; l
       result[teamRecord.team.id] = {
         wins: teamRecord.wins,
         losses: teamRecord.losses,
+      }
+    }
+  }
+  return result
+}
+
+const DIVISION_NAMES: Record<number, string> = {
+  200: 'American League West',
+  201: 'American League East',
+  202: 'American League Central',
+  203: 'National League West',
+  204: 'National League East',
+  205: 'National League Central',
+}
+
+// Returns map of teamId -> StandingRecord (wins, losses, division name, games back)
+export async function fetchStandingsWithDivisions(): Promise<Record<number, StandingRecord>> {
+  const res = await fetch(
+    `${BASE_URL}/standings?leagueId=103,104&season=${SEASON}&standingsType=regularSeason`,
+    { next: { revalidate: 3600 } }
+  )
+  const data = await res.json()
+  const result: Record<number, StandingRecord> = {}
+  for (const record of data.records ?? []) {
+    const divisionId: number = record.division?.id ?? 0
+    const divisionName: string = DIVISION_NAMES[divisionId] ?? ''
+    for (const teamRecord of record.teamRecords ?? []) {
+      result[teamRecord.team.id] = {
+        wins: teamRecord.wins,
+        losses: teamRecord.losses,
+        divisionName,
+        gamesBack: teamRecord.divisionGamesBack ?? '-',
       }
     }
   }
