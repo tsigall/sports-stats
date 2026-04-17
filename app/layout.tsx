@@ -1,3 +1,4 @@
+// app/layout.tsx
 import type { Metadata } from 'next'
 import './globals.css'
 import NavBar from '@/components/NavBar'
@@ -14,12 +15,20 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, fontFamily: 'Arial, sans-serif', background: '#fff', color: '#000' }}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="site-body">
         <NavBar />
-        <main style={{ padding: '0 12px', maxWidth: '960px', margin: '0 auto' }}>
+        <main className="site-main">
           {children}
         </main>
-        <footer style={{ borderTop: '1px solid #ddd', padding: '8px 12px', fontSize: '10px', color: '#888', marginTop: '24px', maxWidth: '960px', margin: '24px auto 0' }}>
+        <footer className="site-footer">
           Net AdjR/G = (Offensive WAR × 10 − Pitching WAR × 10) / G, park-adjusted.
           Pitching WAR uses FIP. Data: MLB Stats API.
         </footer>

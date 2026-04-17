@@ -1,1 +1,253 @@
 @import "tailwindcss";
+
+:root {
+  --color-header-bg: #1e2330;
+  --color-accent: #c8962a;
+  --color-body-bg: #ffffff;
+  --color-text-primary: #1e2330;
+  --color-text-secondary: #555555;
+  --color-text-muted: #999999;
+  --color-border: #efefef;
+  --color-row-alt: #fafafa;
+  --color-metric-pos: #2a7a2a;
+  --color-metric-neg: #cc0000;
+  --font-serif: 'EB Garamond', Georgia, serif;
+  --font-sans: 'Inter', Arial, sans-serif;
+}
+
+/* Layout */
+.site-body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--color-body-bg);
+  color: var(--color-text-primary);
+}
+
+.site-main {
+  padding: 0 12px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.site-footer {
+  border-top: 1px solid var(--color-border);
+  padding: 8px 12px;
+  font-size: 10px;
+  color: var(--color-text-muted);
+  margin-top: 24px;
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
+  font-family: var(--font-sans);
+}
+
+/* Page headings */
+.page-heading {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  margin: 14px 0 4px;
+}
+
+.page-heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.page-heading-hint {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Section labels (Regulars, Bullpen, etc.) */
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  margin: 16px 0 6px;
+}
+
+.section-label:first-child {
+  margin-top: 0;
+}
+
+/* Shared table styles */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: var(--font-sans);
+}
+
+.data-table th {
+  padding: 6px 8px;
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-text-muted);
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 2px solid var(--color-text-primary);
+  background: transparent;
+}
+
+.data-table th.th-left {
+  text-align: left;
+}
+
+.data-table th.th-active {
+  color: var(--color-accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.data-table th.th-sortable {
+  cursor: pointer;
+}
+
+.data-table td {
+  padding: 9px 8px;
+  font-size: 12px;
+  text-align: center;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.data-table td.td-left {
+  text-align: left;
+}
+
+.data-table td.td-muted {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.data-table td.td-primary {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.data-table td.td-metric-pos {
+  color: var(--color-metric-pos);
+  font-weight: 600;
+}
+
+.data-table td.td-metric-neg {
+  color: var(--color-metric-neg);
+  font-weight: 600;
+}
+
+.data-table tr.row-alt {
+  background: var(--color-row-alt);
+}
+
+/* Table links */
+.table-link {
+  color: var(--color-text-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.table-link:hover {
+  text-decoration: underline;
+}
+
+.table-link-action {
+  color: var(--color-accent);
+  text-decoration: none;
+  font-size: 11px;
+  white-space: nowrap;
+  display: inline-block;
+  padding: 4px 6px;
+}
+
+.table-link-action:hover {
+  text-decoration: underline;
+}
+
+/* Stat summary boxes (team page) */
+.stat-boxes {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.stat-box {
+  border: 1px solid var(--color-border);
+  padding: 10px;
+  text-align: center;
+  flex: 1;
+}
+
+.stat-box-label {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-family: var(--font-sans);
+}
+
+.stat-box-value {
+  font-size: 26px;
+  font-weight: 800;
+  font-family: var(--font-sans);
+}
+
+.stat-box-sub {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+}
+
+/* Nav links */
+.nav-link {
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: none;
+  font-size: 13px;
+  font-family: var(--font-sans);
+  padding: 10px 4px;
+  display: inline-block;
+}
+
+.nav-link:hover {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Date navigation */
+.date-nav-link {
+  font-size: 12px;
+  color: var(--color-text-primary);
+  text-decoration: none;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  display: inline-block;
+}
+
+.date-nav-link:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.date-nav-today {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  padding: 6px 4px;
+  display: inline-block;
+}
+
+.date-nav-today:hover {
+  color: var(--color-text-secondary);
+}
