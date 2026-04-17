@@ -5,16 +5,16 @@ import Link from 'next/link'
 
 export interface GameRow {
   gameId: number
-  gameTime: string
-  status: string
+  gameTime: string        // "7:10 PM ET" — used for display; rows arrive pre-sorted by time
+  status: string          // 'Preview' | 'Live' | 'Final'
   homeAbbrev: string
   awayAbbrev: string
   homeScore?: number
   awayScore?: number
-  homeNet: number
+  homeNet: number         // netAdjRPerGame (0 if unknown)
   awayNet: number
-  qualityScore: number
-  projFavored: string
+  qualityScore: number    // homeNet + awayNet
+  projFavored: string     // e.g. "LAD +0.12" — blank for completed games
 }
 
 type SortKey = 'time' | 'quality'
