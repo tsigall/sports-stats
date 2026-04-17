@@ -30,7 +30,7 @@ export default function SortableTable({ teams }: Props) {
     <table className="data-table">
       <thead>
         <tr>
-          <th className="th-left" style={{ width: '28px' }}>#</th>
+          <th style={{ width: '28px' }}>#</th>
           <th className="th-left">Team</th>
           <th
             className={`th-sortable${sortKey === 'wins' ? ' th-active' : ''}`}
