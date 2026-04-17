@@ -10,6 +10,9 @@ export default function NavBar() {
       gap: '20px',
       alignItems: 'center',
       height: '48px',
+      position: 'sticky',
+      top: 0,
+      zIndex: 10,
     }}>
       <Link href="/" style={{
         fontFamily: 'var(--font-serif)',
