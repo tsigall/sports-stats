@@ -229,7 +229,7 @@ export default async function MatchupPage({ params }: Props) {
               <tr key={abbrev} className={i % 2 === 1 ? 'row-alt' : ''}>
                 <td className="td-left td-primary">{s ? s.pitcherName : <span style={{ color: 'var(--color-text-muted)' }}>TBD</span>}</td>
                 <td>{abbrev}</td>
-                <td className={s && s.war >= 1 ? 'td-metric-pos' : ''}>
+                <td className={s && s.war >= 1 ? 'td-metric-pos' : s && s.war < 0.3 ? 'td-metric-neg' : ''}>
                   {s ? s.war.toFixed(1) : '—'}
                 </td>
                 <td>{s ? s.fip.toFixed(2) : '—'}</td>
