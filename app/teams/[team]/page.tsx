@@ -18,7 +18,6 @@ interface Props {
   params: Promise<{ team: string }>
 }
 
-
 export default async function TeamPage({ params }: Props) {
   const { team: abbrev } = await params
   const teamAbbrev = abbrev.toUpperCase()
