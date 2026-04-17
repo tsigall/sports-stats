@@ -77,32 +77,26 @@ export default async function GamesPage({ searchParams }: Props) {
     }
   })
 
-  const navLink: React.CSSProperties = {
-    fontSize: '12px', color: '#00c', textDecoration: 'none',
-    padding: '3px 8px', border: '1px solid #ddd',
-  }
-
   return (
-    <div style={{ fontFamily: 'Arial, sans-serif' }}>
-      {/* Date navigation */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '10px 0 12px' }}>
-        <Link href={`/games?date=${prevDay}`} style={navLink}>← Prev</Link>
-        <h2 style={{ fontSize: '14px', fontWeight: 700, margin: 0 }}>
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '14px 0 12px' }}>
+        <Link href={`/games?date=${prevDay}`} className="date-nav-link">← Prev</Link>
+        <h2 className="page-heading" style={{ margin: 0 }}>
           {isToday ? 'Today — ' : ''}{formatDateLabel(date)}
         </h2>
-        <Link href={`/games?date=${nextDay}`} style={navLink}>Next →</Link>
+        <Link href={`/games?date=${nextDay}`} className="date-nav-link">Next →</Link>
         {!isToday && (
-          <Link href="/games" style={{ fontSize: '11px', color: '#888', textDecoration: 'none' }}>
+          <Link href="/games" className="date-nav-today">
             Back to today
           </Link>
         )}
       </div>
 
       {rows.length === 0 ? (
-        <p style={{ fontSize: '12px', color: '#888' }}>No games scheduled for this date.</p>
+        <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No games scheduled for this date.</p>
       ) : (
         <>
-          <p style={{ fontSize: '11px', color: '#888', margin: '0 0 8px' }}>
+          <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: '0 0 8px' }}>
             Click <strong>Quality ↕</strong> to sort by best matchup. Click again to return to time order.
           </p>
           <GamesTable rows={rows} />

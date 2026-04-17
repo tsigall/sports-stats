@@ -5,16 +5,16 @@ import Link from 'next/link'
 
 export interface GameRow {
   gameId: number
-  gameTime: string        // "7:10 PM ET" — used for display; rows arrive pre-sorted by time
-  status: string          // 'Preview' | 'Live' | 'Final'
+  gameTime: string
+  status: string
   homeAbbrev: string
   awayAbbrev: string
   homeScore?: number
   awayScore?: number
-  homeNet: number         // netAdjRPerGame (0 if unknown)
+  homeNet: number
   awayNet: number
-  qualityScore: number    // homeNet + awayNet
-  projFavored: string     // e.g. "LAD +0.12" — blank for completed games
+  qualityScore: number
+  projFavored: string
 }
 
 type SortKey = 'time' | 'quality'
@@ -23,53 +23,31 @@ function fmtNet(n: number): string {
   return (n >= 0 ? '+' : '') + n.toFixed(2)
 }
 
-const th: React.CSSProperties = {
-  padding: '4px 8px',
-  fontSize: '11px',
-  background: '#e8e8e8',
-  borderBottom: '1px solid #999',
-  textAlign: 'center',
-  whiteSpace: 'nowrap',
-}
-const td: React.CSSProperties = {
-  padding: '5px 8px',
-  fontSize: '12px',
-  textAlign: 'center',
-  borderBottom: '1px solid #eee',
-}
-
 export default function GamesTable({ rows }: { rows: GameRow[] }) {
   const [sort, setSort] = useState<SortKey>('time')
 
-  // Time sort = preserve original API order; quality sort = highest combined net first
   const displayed = sort === 'quality'
     ? [...rows].sort((a, b) => b.qualityScore - a.qualityScore)
     : rows
 
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+    <table className="data-table">
       <thead>
         <tr>
-          <th style={{ ...th, textAlign: 'left' }}>Away</th>
-          <th style={th}>Net AdjR/G</th>
-          <th style={th}>Time / Score</th>
-          <th style={{ ...th, textAlign: 'left' }}>Home</th>
-          <th style={th}>Net AdjR/G</th>
+          <th className="th-left">Away</th>
+          <th>Net AdjR/G</th>
+          <th>Time / Score</th>
+          <th className="th-left">Home</th>
+          <th>Net AdjR/G</th>
           <th
-            style={{
-              ...th,
-              cursor: 'pointer',
-              userSelect: 'none',
-              color: sort === 'quality' ? '#006600' : '#333',
-              textDecoration: sort === 'quality' ? 'underline' : 'none',
-            }}
+            className={`th-sortable${sort === 'quality' ? ' th-active' : ''}`}
             onClick={() => setSort(s => s === 'quality' ? 'time' : 'quality')}
             title="Click to sort by game quality"
           >
             Quality {sort === 'quality' ? '▼' : '↕'}
           </th>
-          <th style={th}>Projected</th>
-          <th style={th}></th>
+          <th>Projected</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -80,51 +58,51 @@ export default function GamesTable({ rows }: { rows: GameRow[] }) {
 
           const scoreCell = isFinal ? (
             <div>
-              <div style={{ fontSize: '10px', color: '#666', marginBottom: '1px' }}>Final</div>
+              <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginBottom: '1px' }}>Final</div>
               <div style={{ fontWeight: 700 }}>
-                <span style={{ opacity: awayWon ? 1 : 0.6 }}>{row.awayScore}</span>
-                <span style={{ color: '#aaa', margin: '0 3px' }}>–</span>
-                <span style={{ opacity: awayWon ? 0.6 : 1 }}>{row.homeScore}</span>
+                <span style={{ opacity: awayWon ? 1 : 0.5 }}>{row.awayScore}</span>
+                <span style={{ color: '#ccc', margin: '0 3px' }}>–</span>
+                <span style={{ opacity: awayWon ? 0.5 : 1 }}>{row.homeScore}</span>
               </div>
             </div>
           ) : isLive ? (
             <div>
-              <div style={{ fontSize: '10px', color: '#c00', fontWeight: 700, marginBottom: '1px' }}>● Live</div>
+              <div style={{ fontSize: '10px', color: 'var(--color-metric-neg)', fontWeight: 700, marginBottom: '1px' }}>● Live</div>
               <div style={{ fontWeight: 700 }}>{row.awayScore} – {row.homeScore}</div>
             </div>
           ) : (
-            <span style={{ color: '#555' }}>{row.gameTime}</span>
+            <span style={{ color: 'var(--color-text-secondary)' }}>{row.gameTime}</span>
           )
 
           return (
-            <tr key={row.gameId} style={{ background: i % 2 === 0 ? '#fff' : '#f9f9f9' }}>
-              <td style={{ ...td, textAlign: 'left' }}>
-                <Link href={`/teams/${row.awayAbbrev}`} style={{ fontWeight: 700, color: '#00c', textDecoration: 'none' }}>
+            <tr key={row.gameId} className={i % 2 === 0 ? '' : 'row-alt'}>
+              <td className="td-left">
+                <Link href={`/teams/${row.awayAbbrev}`} className="table-link" style={{ fontWeight: 600 }}>
                   {row.awayAbbrev}
                 </Link>
               </td>
-              <td style={{ ...td, color: row.awayNet >= 0 ? '#006600' : '#cc0000' }}>
+              <td className={row.awayNet >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
                 {fmtNet(row.awayNet)}
               </td>
-              <td style={{ ...td, minWidth: '90px' }}>{scoreCell}</td>
-              <td style={{ ...td, textAlign: 'left' }}>
-                <Link href={`/teams/${row.homeAbbrev}`} style={{ fontWeight: 700, color: '#00c', textDecoration: 'none' }}>
+              <td style={{ minWidth: '90px' }}>{scoreCell}</td>
+              <td className="td-left">
+                <Link href={`/teams/${row.homeAbbrev}`} className="table-link" style={{ fontWeight: 600 }}>
                   {row.homeAbbrev}
                 </Link>
               </td>
-              <td style={{ ...td, color: row.homeNet >= 0 ? '#006600' : '#cc0000' }}>
+              <td className={row.homeNet >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
                 {fmtNet(row.homeNet)}
               </td>
-              <td style={{ ...td, fontWeight: 700, color: row.qualityScore >= 0 ? '#006600' : '#cc0000' }}>
+              <td className={row.qualityScore >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
                 {fmtNet(row.qualityScore)}
               </td>
-              <td style={{ ...td, color: '#444' }}>
+              <td style={{ color: 'var(--color-text-secondary)' }}>
                 {isFinal || isLive ? '—' : row.projFavored}
               </td>
-              <td style={td}>
+              <td>
                 <Link
                   href={`/matchup/${row.gameId}`}
-                  style={{ color: '#00c', textDecoration: 'none', fontSize: '11px', whiteSpace: 'nowrap' }}
+                  className="table-link-action"
                 >
                   {isFinal ? 'Box Score →' : 'Matchup →'}
                 </Link>
