@@ -2,16 +2,31 @@ import Link from 'next/link'
 
 export default function NavBar() {
   return (
-    <div style={{ borderBottom: '1px solid #ccc', padding: '6px 12px', fontFamily: 'Arial, sans-serif', fontSize: '13px', display: 'flex', gap: '20px', alignItems: 'center', background: '#fff' }}>
-      <Link href="/" style={{ fontWeight: 700, color: '#000', textDecoration: 'none' }}>
+    <nav style={{
+      background: 'var(--color-header-bg)',
+      borderBottom: '3px solid var(--color-accent)',
+      padding: '0 16px',
+      display: 'flex',
+      gap: '20px',
+      alignItems: 'center',
+      height: '48px',
+    }}>
+      <Link href="/" style={{
+        fontFamily: 'var(--font-serif)',
+        fontWeight: 500,
+        fontSize: '17px',
+        color: '#ffffff',
+        textDecoration: 'none',
+        letterSpacing: '0.3px',
+      }}>
         MLB Stats
       </Link>
-      <Link href="/" style={{ color: '#00c', textDecoration: 'none', fontSize: '12px' }}>
+      <Link href="/" className="nav-link">
         Rankings
       </Link>
-      <Link href="/games" style={{ color: '#00c', textDecoration: 'none', fontSize: '12px' }}>
+      <Link href="/games" className="nav-link">
         Today&apos;s Games
       </Link>
-    </div>
+    </nav>
   )
 }
