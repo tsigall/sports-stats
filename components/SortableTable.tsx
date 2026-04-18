@@ -72,7 +72,7 @@ export default function SortableTable({ teams, divisionMap }: Props) {
       <thead>
         <tr>
           <th colSpan={3} style={{ borderBottom: 'none' }} />
-          <th colSpan={2} className="th-divide" style={groupHeaderStyle}>Record</th>
+          <th colSpan={3} className="th-divide" style={groupHeaderStyle}>Record</th>
           <th colSpan={2} className="th-divide" style={groupHeaderStyle}>Performance</th>
           <th colSpan={2} style={groupHeaderStyle} />
           <th colSpan={2} style={groupHeaderStyle} />
@@ -88,6 +88,7 @@ export default function SortableTable({ teams, divisionMap }: Props) {
             <button className={`sort-link-btn${sortKey === 'losses' ? ' active' : ''}`} onClick={(e) => { e.stopPropagation(); handleSort('losses') }}>L</button>
           </th>
           <th className={thClass('pythWins')} title="Pythagorean expected W-L based on run differential" onClick={() => handleSort('pythWins')}>xW-xL</th>
+          <th className={thClass('netAdjRPerGame')} title="Projected W-L from WAR: 47 wins (replacement level) + Net AdjR pace" onClick={() => handleSort('netAdjRPerGame')}>Proj W-L</th>
           {METRICS.map(m => (
             <th
               key={m.key}
@@ -113,6 +114,7 @@ export default function SortableTable({ teams, divisionMap }: Props) {
             <td className="td-muted">{divisionMap[team.teamId] ?? ''}</td>
             <td className="td-divide">{team.wins}-{team.losses}</td>
             <td className="td-muted">{team.pythWins.toFixed(1)}-{(team.gamesPlayed - team.pythWins).toFixed(1)}</td>
+            <td className="td-muted">{(() => { const w = Math.min(162, Math.max(0, Math.round(47 + team.netAdjRPerGame))); return `${w}-${162 - w}` })()}</td>
             {METRICS.map(m => (
               <>
                 <td key={m.key} className={`td-metric-value${m.divide ? ' td-divide' : ''}`}>{fmtSigned(team[m.key])}</td>
