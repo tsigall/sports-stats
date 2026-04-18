@@ -27,14 +27,6 @@ const NL_DIVS = ['NL East', 'NL Central', 'NL West']
 
 const DIVISION_ORDER = ['AL East', 'AL Central', 'AL West', 'NL East', 'NL Central', 'NL West']
 
-const OTHER_DIVISIONS: Record<string, string[]> = {
-  'AL East':    ['AL Central', 'AL West'],
-  'AL Central': ['AL East',    'AL West'],
-  'AL West':    ['AL East',    'AL Central'],
-  'NL East':    ['NL Central', 'NL West'],
-  'NL Central': ['NL East',    'NL West'],
-  'NL West':    ['NL East',    'NL Central'],
-}
 
 interface TeamRow extends TeamMetrics {
   gamesBack: string
@@ -309,40 +301,62 @@ export default async function DivisionPage({ params }: Props) {
         </tbody>
       </table>
 
-      {/* Other divisions in this league */}
-      <div className="section-label" style={{ marginTop: '24px' }}>Other {league} Divisions</div>
-      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-        {(OTHER_DIVISIONS[divLabel] ?? []).map(otherLabel => {
-          const otherSlug = Object.entries(SLUG_TO_LABEL).find(([, v]) => v === otherLabel)?.[0]
-          const otherTeams = divisionMap[otherLabel] ?? []
-          return (
-            <div key={otherLabel} style={{ flex: '1', minWidth: '220px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '4px' }}>
-                <span style={{ fontWeight: 600, fontSize: '12px' }}>{otherLabel}</span>
-                <Link href={`/divisions/${otherSlug}`} style={{ fontSize: '11px', color: 'var(--color-accent)', textDecoration: 'none' }}>Full →</Link>
-              </div>
-              <table className="data-table">
-                <tbody>
-                  {otherTeams.map((team, i) => {
-                    const status = playoffStatus.get(team.teamId)
-                    return (
-                      <tr key={team.teamId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                        <td className="td-left td-primary" style={{ fontSize: '12px' }}>
-                          <Link href={`/teams/${team.abbreviation.toLowerCase()}`} className="table-link">{team.teamName}</Link>
-                          {status === 'div' && <span style={{ marginLeft: '4px', fontSize: '9px', color: 'var(--color-accent)', fontWeight: 700 }}>DIV</span>}
-                          {status === 'wc'  && <span style={{ marginLeft: '4px', fontSize: '9px', color: 'var(--color-metric-pos)', fontWeight: 700 }}>WC</span>}
-                        </td>
-                        <td style={{ fontSize: '12px' }}>{team.wins}-{team.losses}</td>
-                        <td className={`${team.netAdjRPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}`} style={{ fontSize: '12px' }}>{fmt(team.netAdjRPerGame)}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )
-        })}
-      </div>
+      {/* All-division comparison */}
+      {(() => {
+        const divStats = DIVISION_ORDER.map(label => {
+          const teams = divisionMap[label] ?? []
+          const slug = Object.entries(SLUG_TO_LABEL).find(([, v]) => v === label)?.[0] ?? ''
+          const totalW = teams.reduce((s, t) => s + t.wins, 0)
+          const totalL = teams.reduce((s, t) => s + t.losses, 0)
+          const avgNet = teams.length ? teams.reduce((s, t) => s + t.netAdjRPerGame, 0) / teams.length : 0
+          const leader = teams[0]
+          const divLeague = AL_DIVS.includes(label) ? 'AL' : 'NL'
+          return { label, slug, totalW, totalL, avgNet, leader, divLeague }
+        }).sort((a, b) => b.avgNet - a.avgNet)
+
+        return (
+          <>
+            <div className="section-label" style={{ marginTop: '28px' }}>Division Rankings</div>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '24px' }}></th>
+                  <th className="th-left">Division</th>
+                  <th>Lg</th>
+                  <th title="Combined record across all 5 teams">W-L</th>
+                  <th title="Average Net AdjR (pace) across all teams in division">Avg Net AdjR</th>
+                  <th className="th-left" title="Division leader">Leader</th>
+                  <th title="Leader's Net AdjR (pace)">Net AdjR</th>
+                </tr>
+              </thead>
+              <tbody>
+                {divStats.map(({ label, slug, totalW, totalL, avgNet, leader, divLeague }, i) => {
+                  const isCurrent = label === divLabel
+                  return (
+                    <tr key={label} className={`${i % 2 === 1 ? 'row-odd' : 'row-even'}${isCurrent ? ' playoff-row' : ''}`}>
+                      <td className="td-muted">{i + 1}</td>
+                      <td className="td-left td-primary" style={isCurrent ? { fontWeight: 700 } : {}}>
+                        <Link href={`/divisions/${slug}`} className="table-link">{label}</Link>
+                      </td>
+                      <td className="td-muted">{divLeague}</td>
+                      <td>{totalW}-{totalL}</td>
+                      <td className={avgNet >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>{fmt(avgNet)}</td>
+                      <td className="td-left td-muted">
+                        {leader
+                          ? <Link href={`/teams/${leader.abbreviation.toLowerCase()}`} className="table-link">{leader.teamName}</Link>
+                          : '—'}
+                      </td>
+                      <td className={leader && leader.netAdjRPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
+                        {leader ? fmt(leader.netAdjRPerGame) : '—'}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </>
+        )
+      })()}
     </div>
   )
 }
