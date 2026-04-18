@@ -107,7 +107,7 @@ export default function SortableTable({ teams, divisionMap }: Props) {
             <td className="td-muted">{i + 1}</td>
             <td className="td-left td-primary">
               <Link href={`/teams/${team.abbreviation}`} className="table-link">
-                {team.teamName}
+                {team.nickname}
               </Link>
             </td>
             <td className="td-muted">{divisionMap[team.teamId] ?? ''}</td>

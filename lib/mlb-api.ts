@@ -40,6 +40,7 @@ export function parseTeamBattingStats(apiTeam: any): TeamBattingStats | null {
   return {
     teamId: apiTeam.id,
     teamName: apiTeam.name,
+    nickname: apiTeam.nickname ?? apiTeam.name,
     abbreviation: apiTeam.abbreviation,
     gamesPlayed: stat.gamesPlayed ?? 0,
     plateAppearances: stat.plateAppearances ?? 0,
@@ -131,6 +132,7 @@ export async function fetchAllTeamBattingStats(): Promise<TeamBattingStats[]> {
         ...data,
         id,
         name: teamData.teams[0].name,
+        nickname: teamData.teams[0].teamName,
         abbreviation: teamData.teams[0].abbreviation,
       })
     })

@@ -2,6 +2,7 @@
 export interface TeamBattingStats {
   teamId: number
   teamName: string
+  nickname: string
   abbreviation: string
   gamesPlayed: number
   plateAppearances: number
@@ -33,6 +34,7 @@ export interface TeamPitchingStats {
 export interface TeamMetrics {
   teamId: number
   teamName: string
+  nickname: string
   abbreviation: string
   wins: number
   losses: number

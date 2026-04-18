@@ -168,6 +168,7 @@ export function buildTeamMetrics(
   return {
     teamId: batting.teamId,
     teamName: batting.teamName,
+    nickname: batting.nickname,
     abbreviation: batting.abbreviation,
     wins,
     losses,

@@ -16,6 +16,7 @@ import type { TeamBattingStats, TeamPitchingStats } from '../lib/types'
 const mockBatting: TeamBattingStats = {
   teamId: 119,
   teamName: 'Los Angeles Dodgers',
+  nickname: 'Dodgers',
   abbreviation: 'LAD',
   gamesPlayed: 42,
   plateAppearances: 1520,
