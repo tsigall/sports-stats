@@ -72,7 +72,7 @@ export default async function GamesPage({ searchParams }: Props) {
       awayScore: game.awayScore,
       homeNet,
       awayNet,
-      qualityScore: homeNet + awayNet,
+      qualityScore: (homeNet + awayNet) / 2 - 0.5 * Math.abs(homeNet - awayNet),
       projFavored,
     }
   })
@@ -97,7 +97,7 @@ export default async function GamesPage({ searchParams }: Props) {
       ) : (
         <>
           <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: '0 0 8px' }}>
-            Click <strong>Quality ↕</strong> to sort by best matchup. Click again to return to time order.
+            Click <strong>Quality ↕</strong> to sort by best matchup — rewards two strong teams, penalizes mismatches.
           </p>
           <GamesTable rows={rows} />
         </>

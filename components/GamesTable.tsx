@@ -93,8 +93,8 @@ export default function GamesTable({ rows }: { rows: GameRow[] }) {
               <td className={row.homeNet >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
                 {fmtNet(row.homeNet)}
               </td>
-              <td className={row.qualityScore >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
-                {fmtNet(row.qualityScore)}
+              <td style={{ color: 'var(--color-text-secondary)' }}>
+                {row.qualityScore.toFixed(1)}
               </td>
               <td style={{ color: 'var(--color-text-secondary)' }}>
                 {isFinal || isLive ? '—' : row.projFavored}
