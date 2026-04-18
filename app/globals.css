@@ -295,19 +295,20 @@
 }
 
 /* Rank badge — small rank shown next to metric values, inherits row color */
-.rank-badge {
-  font-size: 10px;
-  text-align: right;
-  padding: 3px 5px 3px 1px;
-  min-width: 14px;
-  width: 14px;
+/* Must be .data-table td.rank-badge to win specificity over .data-table td */
+.data-table td.rank-badge {
+  font-size: 9px;
+  text-align: left;
+  padding: 3px 6px 3px 0;
+  min-width: 12px;
+  width: 12px;
   border-bottom: 1px solid var(--color-border);
   white-space: nowrap;
 }
 
-/* Metric value cell (left of rank-badge pair) */
-.td-metric-value {
-  padding: 3px 2px 3px 6px;
+/* Metric value cell (left of rank-badge pair) — tight right padding so rank hugs value */
+.data-table td.td-metric-value {
+  padding: 3px 1px 3px 6px;
   white-space: nowrap;
 }
 
