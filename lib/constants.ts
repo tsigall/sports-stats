@@ -57,5 +57,5 @@ export const REPLACEMENT_FIP = 5.00
 // Runs per win conversion (~9.5 in current era)
 export const RUNS_PER_WIN = 9.5
 
-// Home field advantage in run differential
-export const HOME_FIELD_ADVANTAGE_RUNS = 0.10
+// Home field advantage scaled to 162-game pace (matches netAdjRPerGame scale)
+export const HOME_FIELD_ADVANTAGE_RUNS = 16.2

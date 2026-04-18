@@ -28,8 +28,7 @@ export default function RootLayout({
           {children}
         </main>
         <footer className="site-footer">
-          Net AdjR/G = (Offensive WAR × 10 − Pitching WAR × 10) / G, park-adjusted.
-          Pitching WAR uses FIP. Data: MLB Stats API.
+          Net AdjR (pace) = projected 162-game WAR pace, park-adjusted. Pitching WAR uses FIP. Data: MLB Stats API.
         </footer>
       </body>
     </html>

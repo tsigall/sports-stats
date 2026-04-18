@@ -152,9 +152,9 @@ export function buildTeamMetrics(
   losses: number,
   actualRunsAllowedPerGame: number,
 ): TeamMetrics {
-  const offWarPerGame = Math.round(calculateBattingRunsPerGame(batting, batting.abbreviation) * 1000) / 1000
-  const pitWarPerGame = Math.round(calculateFipWarPerGame(pitching, batting.abbreviation) * 1000) / 1000
-  const netAdjRPerGame = Math.round((offWarPerGame + pitWarPerGame) * 1000) / 1000
+  const offWarPerGame = Math.round(calculateBattingRunsPerGame(batting, batting.abbreviation) * 162 * 10) / 10
+  const pitWarPerGame = Math.round(calculateFipWarPerGame(pitching, batting.abbreviation) * 162 * 10) / 10
+  const netAdjRPerGame = Math.round((offWarPerGame + pitWarPerGame) * 10) / 10
 
   return {
     teamId: batting.teamId,

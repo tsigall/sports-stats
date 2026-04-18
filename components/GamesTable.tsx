@@ -35,10 +35,10 @@ export default function GamesTable({ rows }: { rows: GameRow[] }) {
       <thead>
         <tr>
           <th className="th-left">Away</th>
-          <th>Net AdjR/G</th>
+          <th>Net AdjR (pace)</th>
           <th>Time / Score</th>
           <th className="th-left">Home</th>
-          <th>Net AdjR/G</th>
+          <th>Net AdjR (pace)</th>
           <th
             className={`th-sortable${sort === 'quality' ? ' th-active' : ''}`}
             onClick={() => setSort(s => s === 'quality' ? 'time' : 'quality')}

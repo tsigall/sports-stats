@@ -75,19 +75,19 @@ export default async function TeamPage({ params }: Props) {
       {/* Stat summary boxes */}
       <div className="stat-boxes">
         <div className="stat-box">
-          <div className="stat-box-label">Net AdjR/G</div>
+          <div className="stat-box-label">Net AdjR (pace)</div>
           <div className="stat-box-value" style={{ color: metrics.netAdjRPerGame >= 0 ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)' }}>
             {(metrics.netAdjRPerGame >= 0 ? '+' : '')}{metrics.netAdjRPerGame.toFixed(2)}
           </div>
           <div className="stat-box-sub">Rank: #{rank}</div>
         </div>
         <div className="stat-box">
-          <div className="stat-box-label">Off WAR/G</div>
+          <div className="stat-box-label">Off WAR (pace)</div>
           <div className="stat-box-value">{metrics.offWarPerGame.toFixed(2)}</div>
           <div className="stat-box-sub">W-L: {metrics.wins}-{metrics.losses}</div>
         </div>
         <div className="stat-box">
-          <div className="stat-box-label">Pit WAR/G</div>
+          <div className="stat-box-label">Pit WAR (pace)</div>
           <div className="stat-box-value">{metrics.pitWarPerGame.toFixed(2)}</div>
           <div className="stat-box-sub">RD/G: {(metrics.actualRdPerGame >= 0 ? '+' : '')}{metrics.actualRdPerGame.toFixed(2)}</div>
         </div>

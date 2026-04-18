@@ -66,9 +66,9 @@ export default async function DivisionsPage() {
                   <th>W</th>
                   <th>L</th>
                   <th>GB</th>
-                  <th>Net AdjR/G</th>
-                  <th>Off WAR/G</th>
-                  <th>Pit WAR/G</th>
+                  <th>Net AdjR (pace)</th>
+                  <th>Off WAR (pace)</th>
+                  <th>Pit WAR (pace)</th>
                   <th>RD/G</th>
                 </tr>
               </thead>
@@ -83,10 +83,10 @@ export default async function DivisionsPage() {
                     <td>{team.wins}</td>
                     <td>{team.losses}</td>
                     <td>{team.gamesBack}</td>
-                    <td className={metricClass(team.netAdjRPerGame)}>{fmt(team.netAdjRPerGame)}</td>
-                    <td className={metricClass(team.offWarPerGame)}>{fmt(team.offWarPerGame)}</td>
-                    <td className={metricClass(team.pitWarPerGame)}>{fmt(team.pitWarPerGame)}</td>
-                    <td className={metricClass(team.actualRdPerGame)}>{fmt(team.actualRdPerGame)}</td>
+                    <td className="">{fmt(team.netAdjRPerGame)}</td>
+                    <td className="">{fmt(team.offWarPerGame)}</td>
+                    <td className="">{fmt(team.pitWarPerGame)}</td>
+                    <td className="">{fmt(team.actualRdPerGame)}</td>
                   </tr>
                 ))}
               </tbody>

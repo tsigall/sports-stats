@@ -168,11 +168,11 @@ export default async function MatchupPage({ params }: Props) {
         <thead>
           <tr>
             <th className="th-left"></th>
-            <th>Net AdjR/G</th>
-            <th>Off WAR/G</th>
-            <th>Pit WAR/G</th>
+            <th>Net AdjR (pace)</th>
+            <th>Off WAR (pace)</th>
+            <th>Pit WAR (pace)</th>
             <th>W-L</th>
-            <th>Proj RD</th>
+            <th>Proj Adv</th>
           </tr>
         </thead>
         <tbody>

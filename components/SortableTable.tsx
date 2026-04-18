@@ -11,10 +11,10 @@ interface Props {
 }
 
 const METRICS: { key: Exclude<SortKey, 'wins'>; label: string; divide?: boolean }[] = [
-  { key: 'netAdjRPerGame', label: 'Net AdjR/G', divide: true },
-  { key: 'offWarPerGame',  label: 'Off WAR/G',  divide: true },
-  { key: 'pitWarPerGame',  label: 'Pit WAR/G' },
-  { key: 'actualRdPerGame', label: 'RD/G',      divide: true },
+  { key: 'netAdjRPerGame', label: 'Net AdjR (pace)', divide: true },
+  { key: 'offWarPerGame',  label: 'Off WAR (pace)',  divide: true },
+  { key: 'pitWarPerGame',  label: 'Pit WAR (pace)' },
+  { key: 'actualRdPerGame', label: 'RD/G',           divide: true },
 ]
 
 function fmtSigned(n: number): string {
