@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import type { TeamMetrics } from '@/lib/types'
 
-type SortKey = keyof Pick<TeamMetrics, 'netAdjRPerGame' | 'offWarPerGame' | 'pitWarPerGame' | 'actualRdPerGame' | 'wins'>
+type SortKey = keyof Pick<TeamMetrics, 'netAdjRPerGame' | 'offWarPerGame' | 'pitWarPerGame' | 'actualRdPerGame' | 'wins' | 'pythWins'>
 
 interface Props {
   teams: TeamMetrics[]
@@ -40,6 +40,7 @@ export default function SortableTable({ teams }: Props) {
     const result: Record<string, Map<number, number>> = {}
     for (const m of METRICS) result[m.key] = computeRanks(teams, m.key)
     result['wins'] = computeRanks(teams, 'wins')
+    result['pythWins'] = computeRanks(teams, 'pythWins')
     return result
   }, [teams])
 
@@ -54,6 +55,12 @@ export default function SortableTable({ teams }: Props) {
             onClick={() => setSortKey('wins')}
           >
             W-L
+          </th>
+          <th
+            className={`th-sortable${sortKey === 'pythWins' ? ' th-active' : ''}`}
+            onClick={() => setSortKey('pythWins')}
+          >
+            xW-xL
           </th>
           {METRICS.map(m => (
             <th
@@ -77,6 +84,7 @@ export default function SortableTable({ teams }: Props) {
               </Link>
             </td>
             <td className="td-divide">{team.wins}-{team.losses}</td>
+            <td className="td-muted">{team.pythWins.toFixed(1)}-{(team.gamesPlayed - team.pythWins).toFixed(1)}</td>
             {METRICS.map(m => (
               <>
                 <td key={m.key} className={m.divide ? 'td-divide' : ''}>
