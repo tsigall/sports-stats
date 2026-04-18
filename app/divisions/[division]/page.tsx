@@ -151,6 +151,16 @@ export default async function DivisionPage({ params }: Props) {
 
   const thisTeams = divisionMap[divLabel] ?? []
 
+  // Within-division ranks for the 4 metric columns
+  function divRankMap(teams: TeamRow[], key: keyof TeamRow): Map<number, number> {
+    const sorted = [...teams].sort((a, b) => (b[key] as number) - (a[key] as number))
+    return new Map(sorted.map((t, i) => [t.teamId, i + 1]))
+  }
+  const netRank = divRankMap(thisTeams, 'netAdjRPerGame')
+  const offRank = divRankMap(thisTeams, 'offWarPerGame')
+  const pitRank = divRankMap(thisTeams, 'pitWarPerGame')
+  const rdRank  = divRankMap(thisTeams, 'actualRdPerGame')
+
   // Wild card standings for the league (all 15 teams, used in WC section)
   const leagueTeams = leagueDivs.flatMap(d => divisionMap[d] ?? [])
   const leagueByRecord = [...leagueTeams].sort((a, b) => b.wins - a.wins || a.losses - b.losses)
@@ -198,7 +208,7 @@ export default async function DivisionPage({ params }: Props) {
           <tr>
             <th colSpan={2} style={{ borderBottom: 'none', paddingBottom: 0 }} />
             <th colSpan={3} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Record</th>
-            <th colSpan={4} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Performance</th>
+            <th colSpan={8} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Performance</th>
             <th style={{ borderBottom: 'none' }} />
           </tr>
           <tr>
@@ -207,10 +217,10 @@ export default async function DivisionPage({ params }: Props) {
             <th title="Overall win-loss record">W-L</th>
             <th title="Win-loss within this division">Div</th>
             <th title="Games behind division leader">GB</th>
-            <th title="Park-adjusted projected season WAR — offense + pitching">Net AdjR</th>
-            <th title="Offensive WAR, 162-game pace">Off WAR</th>
-            <th title="Pitching WAR, 162-game pace">Pit WAR</th>
-            <th title="Actual run differential per game">RD/G</th>
+            <th colSpan={2} title="Park-adjusted projected season WAR — offense + pitching">Net AdjR</th>
+            <th colSpan={2} title="Offensive WAR, 162-game pace">Off WAR</th>
+            <th colSpan={2} title="Pitching WAR, 162-game pace">Pit WAR</th>
+            <th colSpan={2} title="Actual run differential per game">RD/G</th>
             <th title="Today's opponent">Today</th>
           </tr>
         </thead>
@@ -235,10 +245,14 @@ export default async function DivisionPage({ params }: Props) {
                 <td>{team.wins}-{team.losses}</td>
                 <td className="td-muted">{team.divisionWins}-{team.divisionLosses}</td>
                 <td className="td-muted">{team.gamesBack}</td>
-                <td className={team.netAdjRPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>{fmt(team.netAdjRPerGame)}</td>
-                <td>{fmt(team.offWarPerGame)}</td>
-                <td>{fmt(team.pitWarPerGame)}</td>
-                <td className={team.actualRdPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>{fmt(team.actualRdPerGame)}</td>
+                <td className={`td-metric-value${team.netAdjRPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.netAdjRPerGame)}</td>
+                <td className="rank-badge">{netRank.get(team.teamId)}</td>
+                <td className="td-metric-value">{fmt(team.offWarPerGame)}</td>
+                <td className="rank-badge">{offRank.get(team.teamId)}</td>
+                <td className="td-metric-value">{fmt(team.pitWarPerGame)}</td>
+                <td className="rank-badge">{pitRank.get(team.teamId)}</td>
+                <td className={`td-metric-value${team.actualRdPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.actualRdPerGame)}</td>
+                <td className="rank-badge">{rdRank.get(team.teamId)}</td>
                 <td className="td-muted">{team.nextOpponent ?? '—'}</td>
               </tr>
             )
@@ -257,7 +271,7 @@ export default async function DivisionPage({ params }: Props) {
             <th>W-L</th>
             <th title="Win percentage">.PCT</th>
             <th title="Games behind 6th place (last playoff spot)">GB</th>
-            <th>Net AdjR</th>
+            <th colSpan={2}>Net AdjR</th>
           </tr>
         </thead>
         <tbody>
@@ -294,7 +308,8 @@ export default async function DivisionPage({ params }: Props) {
                 <td>{team.wins}-{team.losses}</td>
                 <td className="td-muted">{winPct(team.wins, team.losses)}</td>
                 <td className="td-muted">{i < 6 ? '—' : gbStr}</td>
-                <td className={team.netAdjRPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>{fmt(team.netAdjRPerGame)}</td>
+                <td className={`td-metric-value${team.netAdjRPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.netAdjRPerGame)}</td>
+                <td className="rank-badge">{overallRank.get(team.teamId)}</td>
               </tr>
             )
           })}

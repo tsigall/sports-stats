@@ -294,19 +294,21 @@
   text-decoration: underline;
 }
 
-/* Rank badge — small muted rank shown next to metric values */
+/* Rank badge — small rank shown next to metric values, inherits row color */
 .rank-badge {
-  color: var(--color-text-muted);
   font-size: 10px;
-  text-align: left;
-  padding: 3px 4px 3px 1px;
-  min-width: 16px;
-  width: 16px;
+  text-align: right;
+  padding: 3px 5px 3px 1px;
+  min-width: 14px;
+  width: 14px;
   border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
 }
 
-.row-alt .rank-badge {
-  background: var(--color-row-alt);
+/* Metric value cell (left of rank-badge pair) */
+.td-metric-value {
+  padding: 3px 2px 3px 6px;
+  white-space: nowrap;
 }
 
 /* Left divider between metric groups */

@@ -115,7 +115,7 @@ export default function SortableTable({ teams, divisionMap }: Props) {
             <td className="td-muted">{team.pythWins.toFixed(1)}-{(team.gamesPlayed - team.pythWins).toFixed(1)}</td>
             {METRICS.map(m => (
               <>
-                <td key={m.key} className={m.divide ? 'td-divide' : ''}>{fmtSigned(team[m.key])}</td>
+                <td key={m.key} className={`td-metric-value${m.divide ? ' td-divide' : ''}`}>{fmtSigned(team[m.key])}</td>
                 <td key={`${m.key}-rank`} className="rank-badge">{ranks[m.key].get(team.teamId)}</td>
               </>
             ))}

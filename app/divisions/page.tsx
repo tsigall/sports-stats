@@ -111,8 +111,7 @@ export default async function DivisionsPage() {
                           <th className="th-left">Team</th>
                           <th>W-L</th>
                           <th>GB</th>
-                          <th>Net AdjR</th>
-                          <th>Rk</th>
+                          <th colSpan={2}>Net AdjR</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -129,8 +128,8 @@ export default async function DivisionsPage() {
                               </td>
                               <td style={{ fontSize: '12px' }}>{team.wins}-{team.losses}</td>
                               <td className="td-muted" style={{ fontSize: '12px' }}>{team.gamesBack}</td>
-                              <td className={team.netAdjRPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'} style={{ fontSize: '12px' }}>{fmt(team.netAdjRPerGame)}</td>
-                              <td className="td-muted" style={{ fontSize: '12px' }}>#{overallRank.get(team.teamId)}</td>
+                              <td className={`td-metric-value${team.netAdjRPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`} style={{ fontSize: '12px' }}>{fmt(team.netAdjRPerGame)}</td>
+                              <td className="rank-badge">{overallRank.get(team.teamId)}</td>
                             </tr>
                           )
                         })}
