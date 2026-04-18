@@ -41,6 +41,12 @@ export async function generateStaticParams() {
   return Object.keys(SLUG_TO_LABEL).map(division => ({ division }))
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ division: string }> }) {
+  const { division: slug } = await params
+  const label = SLUG_TO_LABEL[slug]
+  return { title: label ?? 'Division' }
+}
+
 function fmt(val: number): string {
   return (val >= 0 ? '+' : '') + val.toFixed(1)
 }

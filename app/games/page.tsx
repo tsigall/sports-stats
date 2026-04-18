@@ -27,9 +27,18 @@ interface Props {
   searchParams: Promise<{ date?: string }>
 }
 
+export async function generateMetadata({ searchParams }: Props) {
+  const { date: dateParam } = await searchParams
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
+  const date = dateParam ?? today
+  const [y, m, d] = date.split('-').map(Number)
+  const label = new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return { title: `Games · ${label}` }
+}
+
 export default async function GamesPage({ searchParams }: Props) {
   const { date: dateParam } = await searchParams
-  const today = new Date().toISOString().slice(0, 10)
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
   const date = dateParam ?? today
   const prevDay = shiftDate(date, -1)
   const nextDay = shiftDate(date, +1)
@@ -50,6 +59,13 @@ export default async function GamesPage({ searchParams }: Props) {
     const record = standings[batting.teamId] ?? { wins: 0, losses: 0 }
     metricsMap.set(batting.teamId, buildTeamMetrics(batting, pitching, record.wins, record.losses, pitching.earnedRunAverage))
   }
+
+  // Overall rank by netAdjRPerGame (1 = best)
+  const overallRank = new Map(
+    [...metricsMap.values()]
+      .sort((a, b) => b.netAdjRPerGame - a.netAdjRPerGame)
+      .map((t, i) => [t.teamId, i + 1])
+  )
 
   // Build serializable rows for the client component (already in API time order)
   const rows: GameRow[] = games.map(game => {
@@ -72,6 +88,8 @@ export default async function GamesPage({ searchParams }: Props) {
       awayScore: game.awayScore,
       homeNet,
       awayNet,
+      homeRank: overallRank.get(game.homeTeamId),
+      awayRank: overallRank.get(game.awayTeamId),
       qualityScore: (homeNet + awayNet) / 2 - 0.5 * Math.abs(homeNet - awayNet),
       projFavored,
     }

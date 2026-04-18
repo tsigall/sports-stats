@@ -474,3 +474,17 @@ export async function fetchLinescore(gameId: number): Promise<Linescore | null> 
     inningState: data.inningState,
   }
 }
+
+// Fetch last `count` completed games for a team, most recent first
+export async function fetchRecentResults(teamId: number, count = 5): Promise<ScheduleGame[]> {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
+  const startOfSeason = `${SEASON}-03-01`
+  const res = await fetch(
+    `${BASE_URL}/schedule?sportId=1&teamId=${teamId}&startDate=${startOfSeason}&endDate=${today}&gameType=R`,
+    { next: { revalidate: 3600 } }
+  )
+  const data = await res.json()
+  const all = parseSchedule(data)
+  const completed = all.filter(g => g.status === 'Final').reverse()
+  return completed.slice(0, count)
+}

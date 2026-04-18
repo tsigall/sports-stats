@@ -23,6 +23,15 @@ interface Props {
   params: Promise<{ gameId: string }>
 }
 
+export async function generateMetadata({ params }: Props) {
+  const { gameId: gameIdStr } = await params
+  const gameId = parseInt(gameIdStr, 10)
+  if (isNaN(gameId)) return { title: 'Matchup' }
+  const game = await fetchGameById(gameId)
+  if (!game) return { title: 'Matchup' }
+  return { title: `${game.awayTeamAbbreviation} vs ${game.homeTeamAbbreviation}` }
+}
+
 // Baseball convention: 66.667 innings displays as "66.2" (66 innings + 2 outs)
 function formatIP(ip: number): string {
   const whole = Math.floor(ip)

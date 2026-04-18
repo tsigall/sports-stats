@@ -7,6 +7,7 @@ import {
   fetchTeamSchedule,
   fetchTeamPitchers,
   fetchTeamBatters,
+  fetchRecentResults,
   TEAM_IDS,
 } from '@/lib/mlb-api'
 import { buildTeamMetrics } from '@/lib/metrics'
@@ -18,19 +19,25 @@ interface Props {
   params: Promise<{ team: string }>
 }
 
+export async function generateMetadata({ params }: Props) {
+  const { team } = await params
+  return { title: `${team.toUpperCase()} Team Stats` }
+}
+
 export default async function TeamPage({ params }: Props) {
   const { team: abbrev } = await params
   const teamAbbrev = abbrev.toUpperCase()
   const teamId = TEAM_IDS[teamAbbrev]
   if (!teamId) notFound()
 
-  const [allBatting, allPitching, standings, schedule, pitchers, batters] = await Promise.all([
+  const [allBatting, allPitching, standings, schedule, pitchers, batters, recentGames] = await Promise.all([
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
     fetchStandings(),
     fetchTeamSchedule(teamId),
     fetchTeamPitchers(teamId),
     fetchTeamBatters(teamId, teamAbbrev),
+    fetchRecentResults(teamId, 5),
   ])
 
   // Split pitchers: rotation = GS>=2 && IP>=3; bullpen = everyone else who pitched.
@@ -66,10 +73,35 @@ export default async function TeamPage({ params }: Props) {
 
   const upcomingGames = schedule.filter(g => g.status === 'Preview').slice(0, 15)
 
+  // Compute current W/L streak from most-recent-first results
+  let streakStr = ''
+  if (recentGames.length > 0) {
+    const outcome = (g: typeof recentGames[0]) =>
+      (g.homeTeamId === teamId ? (g.homeScore ?? 0) >= (g.awayScore ?? 0) : (g.awayScore ?? 0) >= (g.homeScore ?? 0))
+        ? 'W' : 'L'
+    const first = outcome(recentGames[0])
+    let count = 0
+    for (const g of recentGames) {
+      if (outcome(g) === first) count++
+      else break
+    }
+    streakStr = `${first}${count}`
+  }
+
   return (
     <div>
       <div className="page-heading-row">
         <h2 className="page-heading">{metrics.teamName}</h2>
+        {streakStr && (
+          <span style={{
+            fontSize: '12px',
+            fontWeight: 600,
+            fontFamily: 'var(--font-sans)',
+            color: streakStr.startsWith('W') ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)',
+          }}>
+            {streakStr}
+          </span>
+        )}
       </div>
 
       {/* Stat summary boxes */}
@@ -104,6 +136,47 @@ export default async function TeamPage({ params }: Props) {
 
       <div className="section-label">Bullpen</div>
       <StarterTable starters={bullpen} />
+
+      <div className="section-label">Recent Results</div>
+      {recentGames.length === 0 ? (
+        <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No recent results yet.</p>
+      ) : (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th className="th-left">Date</th>
+              <th className="th-left">Opponent</th>
+              <th>Score</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentGames.map((game, i) => {
+              const isHome = game.homeTeamId === teamId
+              const opponentAbbrev = isHome ? game.awayTeamAbbreviation : game.homeTeamAbbreviation
+              const opponentName = isHome ? game.awayTeamName : game.homeTeamName
+              const myScore = isHome ? (game.homeScore ?? 0) : (game.awayScore ?? 0)
+              const theirScore = isHome ? (game.awayScore ?? 0) : (game.homeScore ?? 0)
+              const won = myScore > theirScore
+              return (
+                <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
+                  <td className="td-left td-muted">{game.gameDate}</td>
+                  <td className="td-left">
+                    {isHome ? 'vs' : '@'}{' '}
+                    <Link href={`/teams/${opponentAbbrev.toLowerCase()}`} className="table-link">
+                      {opponentName}
+                    </Link>
+                  </td>
+                  <td className="td-muted">{myScore}–{theirScore}</td>
+                  <td className={won ? 'td-metric-pos' : 'td-metric-neg'} style={{ fontWeight: 600 }}>
+                    {won ? 'W' : 'L'}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
 
       <div className="section-label">Upcoming Schedule</div>
       {upcomingGames.length === 0 ? (

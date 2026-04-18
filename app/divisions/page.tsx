@@ -3,6 +3,8 @@ import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWith
 import { buildTeamMetrics } from '@/lib/metrics'
 import type { TeamMetrics } from '@/lib/types'
 
+export const metadata = { title: 'Divisions' }
+
 const DIVISION_LABELS: Record<string, string> = {
   'American League East':    'AL East',
   'American League Central': 'AL Central',

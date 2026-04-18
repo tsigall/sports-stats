@@ -3,7 +3,10 @@ import './globals.css'
 import NavBar from '@/components/NavBar'
 
 export const metadata: Metadata = {
-  title: 'MLB Stats',
+  title: {
+    template: '%s · MLB Stats',
+    default: 'MLB Stats',
+  },
   description: 'Advanced MLB team analytics — WAR-based rankings, matchups, and more.',
 }
 
@@ -28,7 +31,9 @@ export default function RootLayout({
           {children}
         </main>
         <footer className="site-footer">
-          Net AdjR (pace) = projected 162-game WAR pace, park-adjusted. Pitching WAR uses FIP. Data: MLB Stats API.
+          Net AdjR (pace) = park-adjusted offensive + pitching WAR projected to 162 games.{' '}
+          Off WAR uses wOBA vs. league average; Pit WAR uses FIP vs. replacement level.{' '}
+          Data: MLB Stats API. Updated hourly.
         </footer>
       </body>
     </html>

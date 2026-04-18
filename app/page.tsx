@@ -3,6 +3,8 @@ import { buildTeamMetrics } from '@/lib/metrics'
 import SortableTable from '@/components/SortableTable'
 import type { TeamMetrics } from '@/lib/types'
 
+export const metadata = { title: 'Rankings' }
+
 const DIVISION_SHORT: Record<string, string> = {
   'American League East':    'AL E',
   'American League Central': 'AL C',
