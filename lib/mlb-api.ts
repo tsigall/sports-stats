@@ -194,11 +194,16 @@ export async function fetchStandingsWithDivisions(): Promise<Record<number, Stan
     const divisionId: number = record.division?.id ?? 0
     const divisionName: string = DIVISION_NAMES[divisionId] ?? ''
     for (const teamRecord of record.teamRecords ?? []) {
+      // Find this team's record specifically within their division
+      const divRecord = (teamRecord.records?.divisionRecords ?? [])
+        .find((r: { division: { id: number }; wins: number; losses: number }) => r.division?.id === divisionId)
       result[teamRecord.team.id] = {
         wins: teamRecord.wins,
         losses: teamRecord.losses,
         divisionName,
         gamesBack: teamRecord.divisionGamesBack ?? '-',
+        divisionWins: divRecord?.wins ?? 0,
+        divisionLosses: divRecord?.losses ?? 0,
       }
     }
   }

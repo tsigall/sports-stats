@@ -124,6 +124,8 @@ export interface StandingRecord {
   losses: number
   divisionName: string   // e.g. "American League East"
   gamesBack: string      // e.g. "2.0" or "-" for division leader
+  divisionWins: number   // wins within division only
+  divisionLosses: number // losses within division only
 }
 
 // Entry in a game's announced batting order
