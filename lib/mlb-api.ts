@@ -8,6 +8,9 @@ import type {
   BoxscoreLineup,
   BatterLineupEntry,
   StandingRecord,
+  PlayerLeagueRanks,
+  BatterLeagueRanks,
+  PitcherLeagueRanks,
 } from './types'
 import { FIP_CONSTANT, REPLACEMENT_FIP, RUNS_PER_WIN } from './constants'
 import { calculateWoba, calculateOffensiveWarForPlayer } from './metrics'
@@ -21,7 +24,7 @@ export const TEAM_IDS: Record<string, number> = {
   CWS: 145, CIN: 113, CLE: 114, COL: 115, DET: 116,
   HOU: 117, KC:  118, LAA: 108, LAD: 119, MIA: 146,
   MIL: 158, MIN: 142, NYM: 121, NYY: 147, OAK: 133,
-  PHI: 143, PIT: 134, SDP: 135, SF:  137, SEA: 136,
+  PHI: 143, PIT: 134, SDP: 135, SD:  135, SF:  137, SEA: 136,
   STL: 138, TB:  139, TEX: 140, TOR: 141, WSH: 120,
 }
 
@@ -472,6 +475,53 @@ export async function fetchLinescore(gameId: number): Promise<Linescore | null> 
     awayTotal: data.teams?.away ?? { runs: 0, hits: 0, errors: 0 },
     currentInning: data.currentInning,
     inningState: data.inningState,
+  }
+}
+
+// Fetch league-wide player rank lookups from the /stats/leaders endpoint.
+// Returns rank maps for batters (OBP, SLG, OPS) and pitchers (ERA), limit 100 each.
+// Returns empty maps on failure so the team page degrades gracefully.
+export async function fetchLeaguePlayerRanks(): Promise<PlayerLeagueRanks> {
+  try {
+    const [batterRes, pitcherRes] = await Promise.all([
+      fetch(
+        `${BASE_URL}/stats/leaders?leaderCategories=onBasePercentage,sluggingPercentage,onBasePlusSlugging&season=${SEASON}&statGroup=hitting&limit=100`,
+        { next: { revalidate: 3600 } }
+      ),
+      fetch(
+        `${BASE_URL}/stats/leaders?leaderCategories=earnedRunAverage&season=${SEASON}&statGroup=pitching&limit=100`,
+        { next: { revalidate: 3600 } }
+      ),
+    ])
+    const [batterData, pitcherData] = await Promise.all([batterRes.json(), pitcherRes.json()])
+
+    const batters: Record<number, BatterLeagueRanks> = {}
+    const pitchers: Record<number, PitcherLeagueRanks> = {}
+
+    for (const group of batterData.leagueLeaders ?? []) {
+      const cat: string = group.leaderCategory
+      for (const leader of group.leaders ?? []) {
+        const id: number = leader.person?.id
+        if (!id) continue
+        if (!batters[id]) batters[id] = {}
+        if (cat === 'onBasePercentage') batters[id].obp = leader.rank
+        if (cat === 'sluggingPercentage') batters[id].slg = leader.rank
+        if (cat === 'onBasePlusSlugging') batters[id].ops = leader.rank
+      }
+    }
+
+    for (const group of pitcherData.leagueLeaders ?? []) {
+      for (const leader of group.leaders ?? []) {
+        const id: number = leader.person?.id
+        if (!id) continue
+        if (!pitchers[id]) pitchers[id] = {}
+        pitchers[id].era = leader.rank
+      }
+    }
+
+    return { batters, pitchers }
+  } catch {
+    return { batters: {}, pitchers: {} }
   }
 }
 

@@ -1,15 +1,25 @@
-import type { BatterStats } from '@/lib/types'
+import type { BatterStats, BatterLeagueRanks } from '@/lib/types'
 
 interface Props {
   batters: BatterStats[]
   variant: 'regulars' | 'bench' | 'lineup'
+  leagueRanks?: Record<number, BatterLeagueRanks>
 }
 
 function fmtRate(v: number): string {
   return v.toFixed(3).replace(/^0/, '')
 }
 
-export default function BatterTable({ batters, variant }: Props) {
+function RankBadge({ rank }: { rank: number | undefined }) {
+  if (!rank) return null
+  return (
+    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '3px' }}>
+      #{rank}
+    </span>
+  )
+}
+
+export default function BatterTable({ batters, variant, leagueRanks }: Props) {
   if (batters.length === 0) {
     return <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No batter data available.</p>
   }
@@ -22,12 +32,20 @@ export default function BatterTable({ batters, variant }: Props) {
 
   const showOrder = variant === 'lineup'
 
+  function isStar(b: BatterStats): boolean {
+    if (!leagueRanks) return false
+    const r = leagueRanks[b.batterId]
+    if (!r) return false
+    return (r.obp ?? 999) <= 20 || (r.slg ?? 999) <= 20 || (r.ops ?? 999) <= 20
+  }
+
   return (
+    <div className="table-scroll">
     <table className="data-table">
       <thead>
         <tr>
-          {showOrder && <th>#</th>}
-          <th className="th-left">Player</th>
+          {showOrder && <th className="col-sticky-rank" style={{ width: '28px' }}>#</th>}
+          <th className={showOrder ? 'col-sticky-team th-left' : 'col-sticky th-left'}>Player</th>
           <th>Pos</th>
           <th>PA</th>
           <th>AB</th>
@@ -44,28 +62,42 @@ export default function BatterTable({ batters, variant }: Props) {
         </tr>
       </thead>
       <tbody>
-        {sorted.map((b, i) => (
-          <tr key={b.batterId} className={i % 2 === 1 ? 'row-alt' : ''}>
-            {showOrder && <td className="td-muted">{i + 1}</td>}
-            <td className="td-left td-primary">{b.batterName}</td>
-            <td className="td-muted">{b.position}</td>
-            <td>{b.plateAppearances}</td>
-            <td>{b.atBats}</td>
-            <td>{b.homeRuns}</td>
-            <td>{b.rbi}</td>
-            <td>{b.walks}</td>
-            <td>{b.strikeouts}</td>
-            <td>{fmtRate(b.avg)}</td>
-            <td>{fmtRate(b.obp)}</td>
-            <td>{fmtRate(b.slg)}</td>
-            <td>{fmtRate(b.ops)}</td>
-            <td>{fmtRate(b.woba)}</td>
-            <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
-              {b.oWar.toFixed(1)}
-            </td>
-          </tr>
-        ))}
+        {sorted.map((b, i) => {
+          const ranks = leagueRanks?.[b.batterId]
+          const star = isStar(b)
+          return (
+            <tr key={b.batterId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
+              {showOrder && <td className="col-sticky-rank td-muted">{i + 1}</td>}
+              <td className={`${showOrder ? 'col-sticky-team' : 'col-sticky'} td-left td-primary`}
+                  style={star ? { fontWeight: 700 } : undefined}>
+                {b.batterName}
+              </td>
+              <td className="td-muted">{b.position}</td>
+              <td>{b.plateAppearances}</td>
+              <td>{b.atBats}</td>
+              <td>{b.homeRuns}</td>
+              <td>{b.rbi}</td>
+              <td>{b.walks}</td>
+              <td>{b.strikeouts}</td>
+              <td>{fmtRate(b.avg)}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                {fmtRate(b.obp)}<RankBadge rank={ranks?.obp} />
+              </td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                {fmtRate(b.slg)}<RankBadge rank={ranks?.slg} />
+              </td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                {fmtRate(b.ops)}<RankBadge rank={ranks?.ops} />
+              </td>
+              <td>{fmtRate(b.woba)}</td>
+              <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
+                {b.oWar.toFixed(1)}
+              </td>
+            </tr>
+          )
+        })}
       </tbody>
     </table>
+    </div>
   )
 }

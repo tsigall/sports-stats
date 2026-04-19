@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions } from '@/lib/mlb-api'
+import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate } from '@/lib/mlb-api'
 import { buildTeamMetrics } from '@/lib/metrics'
 import type { TeamMetrics } from '@/lib/types'
 
@@ -29,6 +29,7 @@ const DIVISION_ORDER = [...AL_DIVS, ...NL_DIVS]
 
 interface TeamRow extends TeamMetrics {
   gamesBack: string
+  nextOpponent: string | null
 }
 
 type PlayoffStatus = 'div' | 'wc' | null
@@ -55,11 +56,20 @@ function fmt(val: number): string {
 }
 
 export default async function DivisionsPage() {
-  const [allBatting, allPitching, standings] = await Promise.all([
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
+
+  const [allBatting, allPitching, standings, todayGames] = await Promise.all([
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
     fetchStandingsWithDivisions(),
+    fetchScheduleForDate(today),
   ])
+
+  const nextOpponentMap = new Map<number, string>()
+  for (const game of todayGames) {
+    nextOpponentMap.set(game.homeTeamId, game.awayTeamAbbreviation)
+    nextOpponentMap.set(game.awayTeamId, `@${game.homeTeamAbbreviation}`)
+  }
 
   const divisionMap: Record<string, TeamRow[]> = {}
 
@@ -71,7 +81,11 @@ export default async function DivisionsPage() {
 
     const label = DIVISION_LABELS[record.divisionName] ?? record.divisionName
     const metrics = buildTeamMetrics(batting, pitching, record.wins, record.losses, pitching.earnedRunAverage)
-    const row: TeamRow = { ...metrics, gamesBack: record.gamesBack }
+    const row: TeamRow = {
+      ...metrics,
+      gamesBack: record.gamesBack,
+      nextOpponent: nextOpponentMap.get(batting.teamId) ?? null,
+    }
     if (!divisionMap[label]) divisionMap[label] = []
     divisionMap[label].push(row)
   }
@@ -107,13 +121,15 @@ export default async function DivisionsPage() {
                       <span style={{ fontWeight: 700, fontSize: '13px' }}>{divLabel}</span>
                       <Link href={`/divisions/${slug}`} style={{ fontSize: '11px', color: 'var(--color-accent)', textDecoration: 'none' }}>Full standings →</Link>
                     </div>
+                    <div className="table-scroll">
                     <table className="data-table">
                       <thead>
                         <tr>
-                          <th className="th-left">Team</th>
+                          <th className="col-sticky th-left">Team</th>
                           <th>W-L</th>
                           <th>GB</th>
-                          <th colSpan={2}>Net AdjR</th>
+                          <th colSpan={2}>Net AdjR/162</th>
+                          <th title="Today's opponent">Today</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -121,7 +137,7 @@ export default async function DivisionsPage() {
                           const status = playoffStatus.get(team.teamId)
                           return (
                             <tr key={team.teamId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                              <td className="td-left td-primary" style={{ fontSize: '12px' }}>
+                              <td className="col-sticky td-left td-primary" style={{ fontSize: '12px' }}>
                                 <Link href={`/teams/${team.abbreviation.toLowerCase()}`} className="table-link">
                                   {team.teamName}
                                 </Link>
@@ -132,11 +148,13 @@ export default async function DivisionsPage() {
                               <td className="td-muted" style={{ fontSize: '12px' }}>{team.gamesBack}</td>
                               <td className={`td-metric-value${team.netAdjRPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`} style={{ fontSize: '12px' }}>{fmt(team.netAdjRPerGame)}</td>
                               <td className="rank-badge">{overallRank.get(team.teamId)}</td>
+                              <td className="td-muted" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>{team.nextOpponent ?? '—'}</td>
                             </tr>
                           )
                         })}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 )
               })}

@@ -67,6 +67,11 @@ export default async function GamesPage({ searchParams }: Props) {
       .map((t, i) => [t.teamId, i + 1])
   )
 
+  // Logistic win probability: k=0.3 calibrated so +1 run/game ≈ 57% win probability
+  function projRunsToWinPct(projRdPerGame: number): number {
+    return 1 / (1 + Math.exp(-0.3 * projRdPerGame * 9))
+  }
+
   // Build serializable rows for the client component (already in API time order)
   const rows: GameRow[] = games.map(game => {
     const home = metricsMap.get(game.homeTeamId)
@@ -77,6 +82,8 @@ export default async function GamesPage({ searchParams }: Props) {
     const projFavored = projRd >= 0
       ? `${game.homeTeamAbbreviation} +${projRd.toFixed(2)}`
       : `${game.awayTeamAbbreviation} +${Math.abs(projRd).toFixed(2)}`
+    const winPct = projRunsToWinPct(Math.abs(projRd))
+    const favoredAbbrev = projRd >= 0 ? game.homeTeamAbbreviation : game.awayTeamAbbreviation
 
     return {
       gameId: game.gameId,
@@ -92,6 +99,8 @@ export default async function GamesPage({ searchParams }: Props) {
       awayRank: overallRank.get(game.awayTeamId),
       qualityScore: (homeNet + awayNet) / 2 - 0.5 * Math.abs(homeNet - awayNet),
       projFavored,
+      projWinPct: winPct,
+      projFavoredAbbrev: favoredAbbrev,
     }
   })
 

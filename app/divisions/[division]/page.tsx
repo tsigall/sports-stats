@@ -139,10 +139,16 @@ export default async function DivisionPage({ params }: Props) {
 
   const playoffStatus = computePlayoffStatus(divisionMap)
 
-  // Overall rank (all 30 teams by netAdjRPerGame)
+  // Overall rank (all 30 teams) for all 4 metric columns
   const allTeams = DIVISION_ORDER.flatMap(d => divisionMap[d] ?? [])
-  const overallRanked = [...allTeams].sort((a, b) => b.netAdjRPerGame - a.netAdjRPerGame)
-  const overallRank = new Map(overallRanked.map((t, i) => [t.teamId, i + 1]))
+  function nationalRankMap(key: keyof TeamRow): Map<number, number> {
+    const sorted = [...allTeams].sort((a, b) => (b[key] as number) - (a[key] as number))
+    return new Map(sorted.map((t, i) => [t.teamId, i + 1]))
+  }
+  const overallRank = nationalRankMap('netAdjRPerGame')
+  const offRank     = nationalRankMap('offWarPerGame')
+  const pitRank     = nationalRankMap('pitWarPerGame')
+  const rdRank      = nationalRankMap('actualRdPerGame')
 
   // Division strength rank
   const divAvgMap = new Map(
@@ -156,16 +162,6 @@ export default async function DivisionPage({ params }: Props) {
   const divRank = new Map(divRankSorted.map(([label], i) => [label, i + 1]))
 
   const thisTeams = divisionMap[divLabel] ?? []
-
-  // Within-division ranks for the 4 metric columns
-  function divRankMap(teams: TeamRow[], key: keyof TeamRow): Map<number, number> {
-    const sorted = [...teams].sort((a, b) => (b[key] as number) - (a[key] as number))
-    return new Map(sorted.map((t, i) => [t.teamId, i + 1]))
-  }
-  const netRank = divRankMap(thisTeams, 'netAdjRPerGame')
-  const offRank = divRankMap(thisTeams, 'offWarPerGame')
-  const pitRank = divRankMap(thisTeams, 'pitWarPerGame')
-  const rdRank  = divRankMap(thisTeams, 'actualRdPerGame')
 
   // Wild card standings for the league (all 15 teams, used in WC section)
   const leagueTeams = leagueDivs.flatMap(d => divisionMap[d] ?? [])
@@ -209,24 +205,24 @@ export default async function DivisionPage({ params }: Props) {
       </div>
 
       {/* Main standings table */}
+      <div className="table-scroll">
       <table className="data-table" style={{ marginBottom: '20px' }}>
         <thead>
           <tr>
-            <th colSpan={2} style={{ borderBottom: 'none', paddingBottom: 0 }} />
+            <th colSpan={1} style={{ borderBottom: 'none', paddingBottom: 0 }} />
             <th colSpan={3} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Record</th>
-            <th colSpan={8} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Performance</th>
+            <th colSpan={8} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Performance (national rank)</th>
             <th style={{ borderBottom: 'none' }} />
           </tr>
           <tr>
-            <th className="th-left">Team</th>
-            <th title="Overall rank among all 30 MLB teams by Net AdjR (pace)">Rk</th>
+            <th className="col-sticky th-left">Team</th>
             <th title="Overall win-loss record">W-L</th>
             <th title="Win-loss within this division">Div</th>
             <th title="Games behind division leader">GB</th>
-            <th colSpan={2} title="Park-adjusted projected season WAR — offense + pitching">Net AdjR</th>
-            <th colSpan={2} title="Offensive WAR, 162-game pace">Off WAR</th>
-            <th colSpan={2} title="Pitching WAR, 162-game pace">Pit WAR</th>
-            <th colSpan={2} title="Actual run differential per game">RD/G</th>
+            <th colSpan={2} title="Park-adjusted projected season WAR — offense + pitching. Rank is national (all 30 teams).">Net AdjR/162</th>
+            <th colSpan={2} title="Offensive WAR, 162-game pace. Rank is national (all 30 teams).">Off WAR/162</th>
+            <th colSpan={2} title="Pitching WAR, 162-game pace. Rank is national (all 30 teams).">Pit WAR/162</th>
+            <th colSpan={2} title="Actual run differential per game. Rank is national (all 30 teams).">RD/G</th>
             <th title="Today's opponent">Today</th>
           </tr>
         </thead>
@@ -240,19 +236,18 @@ export default async function DivisionPage({ params }: Props) {
 
             return (
               <tr key={team.teamId} className={rowClass}>
-                <td className="td-left td-primary">
+                <td className="col-sticky td-left td-primary">
                   <Link href={`/teams/${team.abbreviation.toLowerCase()}`} className="table-link">
                     {team.teamName}
                   </Link>
                   {status === 'div' && <span style={{ marginLeft: '5px', fontSize: '9px', fontWeight: 700, color: 'var(--color-accent)', textTransform: 'uppercase' }}>DIV</span>}
                   {status === 'wc'  && <span style={{ marginLeft: '5px', fontSize: '9px', fontWeight: 700, color: 'var(--color-metric-pos)', textTransform: 'uppercase' }}>WC</span>}
                 </td>
-                <td className="td-muted">{overallRank.get(team.teamId)}</td>
                 <td>{team.wins}-{team.losses}</td>
                 <td className="td-muted">{team.divisionWins}-{team.divisionLosses}</td>
                 <td className="td-muted">{team.gamesBack}</td>
                 <td className={`td-metric-value${team.netAdjRPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.netAdjRPerGame)}</td>
-                <td className="rank-badge">{netRank.get(team.teamId)}</td>
+                <td className="rank-badge">{overallRank.get(team.teamId)}</td>
                 <td className="td-metric-value">{fmt(team.offWarPerGame)}</td>
                 <td className="rank-badge">{offRank.get(team.teamId)}</td>
                 <td className="td-metric-value">{fmt(team.pitWarPerGame)}</td>
@@ -265,19 +260,21 @@ export default async function DivisionPage({ params }: Props) {
           })}
         </tbody>
       </table>
+      </div>
 
       {/* Wild card standings */}
       <div className="section-label" style={{ marginTop: '24px' }}>{league} Wild Card Standings</div>
+      <div className="table-scroll">
       <table className="data-table" style={{ marginBottom: '20px' }}>
         <thead>
           <tr>
-            <th style={{ width: '24px' }}></th>
-            <th className="th-left">Team</th>
+            <th className="col-sticky-rank" style={{ width: '24px' }}></th>
+            <th className="col-sticky-team th-left">Team</th>
             <th>Div</th>
             <th>W-L</th>
             <th title="Win percentage">.PCT</th>
             <th title="Games behind 6th place (last playoff spot)">GB</th>
-            <th colSpan={2}>Net AdjR</th>
+            <th colSpan={2}>Net AdjR/162</th>
           </tr>
         </thead>
         <tbody>
@@ -302,8 +299,8 @@ export default async function DivisionPage({ params }: Props) {
 
             return (
               <tr key={team.teamId} className={rowClass} style={isInDiv ? { fontWeight: 600 } : {}}>
-                <td className="td-muted">{i + 1}</td>
-                <td className="td-left td-primary">
+                <td className="col-sticky-rank td-muted">{i + 1}</td>
+                <td className="col-sticky-team td-left td-primary">
                   <Link href={`/teams/${team.abbreviation.toLowerCase()}`} className="table-link" style={isInDiv ? { fontWeight: 700 } : {}}>
                     {team.teamName}
                   </Link>
@@ -321,6 +318,7 @@ export default async function DivisionPage({ params }: Props) {
           })}
         </tbody>
       </table>
+      </div>
 
       {/* All-division comparison */}
       {(() => {
@@ -338,16 +336,17 @@ export default async function DivisionPage({ params }: Props) {
         return (
           <>
             <div className="section-label" style={{ marginTop: '28px' }}>Division Rankings</div>
+            <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th style={{ width: '24px' }}></th>
-                  <th className="th-left">Division</th>
+                  <th className="col-sticky-rank" style={{ width: '24px' }}></th>
+                  <th className="col-sticky-team th-left">Division</th>
                   <th>Lg</th>
                   <th title="Combined record across all 5 teams">W-L</th>
-                  <th title="Average Net AdjR (pace) across all teams in division">Avg Net AdjR</th>
+                  <th title="Average Net AdjR/162 across all teams in division">Avg Net AdjR/162</th>
                   <th className="th-left" title="Division leader">Leader</th>
-                  <th title="Leader's Net AdjR (pace)">Net AdjR</th>
+                  <th title="Leader's Net AdjR/162">Net AdjR/162</th>
                 </tr>
               </thead>
               <tbody>
@@ -355,8 +354,8 @@ export default async function DivisionPage({ params }: Props) {
                   const isCurrent = label === divLabel
                   return (
                     <tr key={label} className={`${i % 2 === 1 ? 'row-odd' : 'row-even'}${isCurrent ? ' playoff-row' : ''}`}>
-                      <td className="td-muted">{i + 1}</td>
-                      <td className="td-left td-primary" style={isCurrent ? { fontWeight: 700 } : {}}>
+                      <td className="col-sticky-rank td-muted">{i + 1}</td>
+                      <td className="col-sticky-team td-left td-primary" style={isCurrent ? { fontWeight: 700 } : {}}>
                         <Link href={`/divisions/${slug}`} className="table-link">{label}</Link>
                       </td>
                       <td className="td-muted">{divLeague}</td>
@@ -375,6 +374,7 @@ export default async function DivisionPage({ params }: Props) {
                 })}
               </tbody>
             </table>
+            </div>
           </>
         )
       })()}

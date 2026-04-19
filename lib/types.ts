@@ -130,6 +130,22 @@ export interface StandingRecord {
   divisionLosses: number // losses within division only
 }
 
+// League-wide rank lookups fetched from /stats/leaders endpoint
+export interface BatterLeagueRanks {
+  obp?: number
+  slg?: number
+  ops?: number
+}
+
+export interface PitcherLeagueRanks {
+  era?: number
+}
+
+export interface PlayerLeagueRanks {
+  batters: Record<number, BatterLeagueRanks>
+  pitchers: Record<number, PitcherLeagueRanks>
+}
+
 // Entry in a game's announced batting order
 export interface BatterLineupEntry {
   batterId: number

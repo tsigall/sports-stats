@@ -13,8 +13,12 @@ export interface GameRow {
   awayScore?: number
   homeNet: number         // netAdjRPerGame (0 if unknown)
   awayNet: number
+  homeRank?: number
+  awayRank?: number
   qualityScore: number    // homeNet + awayNet
   projFavored: string     // e.g. "LAD +0.12" — blank for completed games
+  projWinPct?: number     // win probability for the favored team (0-1), preview games only
+  projFavoredAbbrev?: string  // abbrev of the favored team for win pct display
 }
 
 type SortKey = 'time' | 'quality'
@@ -24,25 +28,23 @@ function fmtNet(n: number): string {
 }
 
 export default function GamesTable({ rows }: { rows: GameRow[] }) {
-  const [sort, setSort] = useState<SortKey>('time')
+  const [sort, setSort] = useState<SortKey>('quality')
 
   const displayed = sort === 'quality'
     ? [...rows].sort((a, b) => b.qualityScore - a.qualityScore)
     : rows
 
   return (
+    <div className="table-scroll">
     <table className="data-table">
       <thead>
         <tr>
-          <th className="th-left">Away</th>
-          <th>Net AdjR (pace)</th>
+          <th className="col-sticky th-left">Matchup</th>
           <th>Time / Score</th>
-          <th className="th-left">Home</th>
-          <th>Net AdjR (pace)</th>
           <th
             className={`th-sortable${sort === 'quality' ? ' th-active' : ''}`}
             onClick={() => setSort(s => s === 'quality' ? 'time' : 'quality')}
-            title="Click to sort by game quality"
+            title="Rewards two strong teams, penalizes mismatches. Click to sort by time."
           >
             Quality {sort === 'quality' ? '▼' : '↕'}
           </th>
@@ -57,54 +59,62 @@ export default function GamesTable({ rows }: { rows: GameRow[] }) {
           const awayWon = (row.awayScore ?? 0) > (row.homeScore ?? 0)
 
           const scoreCell = isFinal ? (
-            <div>
-              <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginBottom: '1px' }}>Final</div>
-              <div style={{ fontWeight: 700 }}>
-                <span style={{ opacity: awayWon ? 1 : 0.5 }}>{row.awayScore}</span>
-                <span style={{ color: '#ccc', margin: '0 3px' }}>–</span>
-                <span style={{ opacity: awayWon ? 0.5 : 1 }}>{row.homeScore}</span>
-              </div>
-            </div>
+            <span>
+              <span style={{ opacity: awayWon ? 1 : 0.45, fontWeight: awayWon ? 700 : 400 }}>{row.awayScore}</span>
+              <span style={{ color: 'var(--color-text-muted)', margin: '0 4px' }}>–</span>
+              <span style={{ opacity: awayWon ? 0.45 : 1, fontWeight: awayWon ? 400 : 700 }}>{row.homeScore}</span>
+              <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '5px' }}>F</span>
+            </span>
           ) : isLive ? (
-            <div>
-              <div style={{ fontSize: '10px', color: 'var(--color-metric-neg)', fontWeight: 700, marginBottom: '1px' }}>● Live</div>
-              <div style={{ fontWeight: 700 }}>{row.awayScore} – {row.homeScore}</div>
-            </div>
+            <span>
+              <span style={{ fontSize: '10px', color: 'var(--color-metric-neg)', fontWeight: 700, marginRight: '5px' }}>●</span>
+              <span style={{ fontWeight: 700 }}>{row.awayScore} – {row.homeScore}</span>
+            </span>
           ) : (
             <span style={{ color: 'var(--color-text-secondary)' }}>{row.gameTime}</span>
           )
 
+          const projCell = isFinal || isLive ? (
+            <span style={{ color: 'var(--color-text-muted)' }}>—</span>
+          ) : row.projWinPct && row.projFavoredAbbrev ? (
+            <span style={{ whiteSpace: 'nowrap' }}>
+              <span style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                {row.projFavoredAbbrev}
+              </span>
+              {' '}
+              <span style={{ color: 'var(--color-text-secondary)' }}>
+                {Math.round(row.projWinPct * 100)}%
+              </span>
+            </span>
+          ) : (
+            <span style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
+              {row.projFavored}
+            </span>
+          )
+
           return (
-            <tr key={row.gameId} className={i % 2 === 0 ? '' : 'row-alt'}>
-              <td className="td-left">
-                <Link href={`/teams/${row.awayAbbrev}`} className="table-link" style={{ fontWeight: 600 }}>
+            <tr key={row.gameId} className={i % 2 === 0 ? 'row-even' : 'row-odd'}>
+              <td className="col-sticky td-left" style={{ whiteSpace: 'nowrap' }}>
+                {row.awayRank && <span className="overall-rank">#{row.awayRank}</span>}
+                {' '}
+                <Link href={`/teams/${row.awayAbbrev}`} className="table-link">
                   {row.awayAbbrev}
                 </Link>
-              </td>
-              <td className={row.awayNet >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
-                {fmtNet(row.awayNet)}
-              </td>
-              <td style={{ minWidth: '90px' }}>{scoreCell}</td>
-              <td className="td-left">
-                <Link href={`/teams/${row.homeAbbrev}`} className="table-link" style={{ fontWeight: 600 }}>
+                <span style={{ color: 'var(--color-text-muted)', margin: '0 6px' }}>@</span>
+                {row.homeRank && <span className="overall-rank">#{row.homeRank}</span>}
+                {' '}
+                <Link href={`/teams/${row.homeAbbrev}`} className="table-link">
                   {row.homeAbbrev}
                 </Link>
               </td>
-              <td className={row.homeNet >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
-                {fmtNet(row.homeNet)}
-              </td>
+              <td style={{ whiteSpace: 'nowrap' }}>{scoreCell}</td>
               <td style={{ color: 'var(--color-text-secondary)' }}>
                 {row.qualityScore.toFixed(1)}
               </td>
-              <td style={{ color: 'var(--color-text-secondary)' }}>
-                {isFinal || isLive ? '—' : row.projFavored}
-              </td>
+              <td>{projCell}</td>
               <td>
-                <Link
-                  href={`/matchup/${row.gameId}`}
-                  className="table-link-action"
-                >
-                  {isFinal ? 'Box Score →' : 'Matchup →'}
+                <Link href={`/matchup/${row.gameId}`} className="table-link-action">
+                  {isFinal ? 'Box →' : 'Matchup →'}
                 </Link>
               </td>
             </tr>
@@ -112,5 +122,6 @@ export default function GamesTable({ rows }: { rows: GameRow[] }) {
         })}
       </tbody>
     </table>
+    </div>
   )
 }
