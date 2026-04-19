@@ -28,9 +28,10 @@ export default function NavBar() {
       zIndex: 10,
     }}>
       <Link href="/" style={{
-        fontFamily: 'var(--font-serif)',
-        fontWeight: 500,
-        fontSize: '17px',
+        fontFamily: 'Georgia, serif',
+        fontStyle: 'italic',
+        fontWeight: 400,
+        fontSize: '18px',
         color: '#ffffff',
         textDecoration: 'none',
         letterSpacing: '0.3px',

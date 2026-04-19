@@ -73,10 +73,10 @@ export default function SortableTable({ teams, divisionMap }: Props) {
         <tr>
           <th colSpan={3} style={{ borderBottom: 'none' }} />
           <th colSpan={3} className="th-divide" style={groupHeaderStyle}>Record</th>
-          <th colSpan={2} className="th-divide" style={groupHeaderStyle}>Performance</th>
-          <th colSpan={2} style={groupHeaderStyle} />
-          <th colSpan={2} style={groupHeaderStyle} />
-          <th colSpan={2} className="th-divide" style={groupHeaderStyle} />
+          <th colSpan={1} className="th-divide" style={groupHeaderStyle}>Performance</th>
+          <th colSpan={1} style={groupHeaderStyle} />
+          <th colSpan={1} style={groupHeaderStyle} />
+          <th colSpan={1} className="th-divide" style={groupHeaderStyle} />
         </tr>
         <tr>
           <th style={{ width: '24px' }}>#</th>
@@ -92,7 +92,6 @@ export default function SortableTable({ teams, divisionMap }: Props) {
           {METRICS.map(m => (
             <th
               key={m.key}
-              colSpan={2}
               className={thClass(m.key, m.divide)}
               title={m.tooltip}
               onClick={() => handleSort(m.key)}
@@ -106,7 +105,7 @@ export default function SortableTable({ teams, divisionMap }: Props) {
         {sorted.map((team, i) => (
           <tr key={team.teamId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
             <td className="td-muted">{i + 1}</td>
-            <td className="td-left td-primary">
+            <td className="td-left td-primary" style={{ fontFamily: 'Georgia, serif' }}>
               <Link href={`/teams/${team.abbreviation}`} className="table-link">
                 {team.nickname}
               </Link>
@@ -116,10 +115,12 @@ export default function SortableTable({ teams, divisionMap }: Props) {
             <td className="td-muted">{team.pythWins.toFixed(1)}-{(team.gamesPlayed - team.pythWins).toFixed(1)}</td>
             <td className="td-muted">{(() => { const w = Math.min(162, Math.max(0, Math.round(47 + team.netAdjRPerGame))); return `${w}-${162 - w}` })()}</td>
             {METRICS.map(m => (
-              <>
-                <td key={m.key} className={`td-metric-value${m.divide ? ' td-divide' : ''}`}>{fmtSigned(team[m.key])}</td>
-                <td key={`${m.key}-rank`} className="rank-badge">{ranks[m.key].get(team.teamId)}</td>
-              </>
+              <td key={m.key} className={m.divide ? 'td-divide' : ''} style={{ whiteSpace: 'nowrap', textAlign: 'right', paddingRight: '8px' }}>
+                {fmtSigned(team[m.key])}
+                <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>
+                  {ranks[m.key].get(team.teamId)}
+                </span>
+              </td>
             ))}
           </tr>
         ))}
