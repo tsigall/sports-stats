@@ -12,9 +12,9 @@ interface Props {
 }
 
 const METRICS: { key: Exclude<SortKey, 'wins' | 'losses' | 'pythWins'>; label: string; tooltip: string; divide?: boolean }[] = [
-  { key: 'netAdjRPerGame', label: 'Net AdjR (pace)', tooltip: 'Park-adjusted wins above replacement per game — offense + pitching combined. Higher is better.', divide: true },
-  { key: 'offWarPerGame',  label: 'Off WAR (pace)',  tooltip: 'Offensive WAR per game: park-adjusted wOBA-based runs above average, converted to wins.', divide: true },
-  { key: 'pitWarPerGame',  label: 'Pit WAR (pace)',  tooltip: 'Pitching WAR per game: FIP-based wins above replacement, park-adjusted.' },
+  { key: 'netAdjRPerGame', label: 'Net AdjR/162', tooltip: 'Park-adjusted wins above replacement per game — offense + pitching combined. Higher is better.', divide: true },
+  { key: 'offWarPerGame',  label: 'Off WAR/162',  tooltip: 'Offensive WAR per game: park-adjusted wOBA-based runs above average, converted to wins.', divide: true },
+  { key: 'pitWarPerGame',  label: 'Pit WAR/162',  tooltip: 'Pitching WAR per game: FIP-based wins above replacement, park-adjusted.' },
   { key: 'actualRdPerGame', label: 'RD/G',           tooltip: 'Actual run differential per game (runs scored minus runs allowed).', divide: true },
 ]
 

@@ -149,9 +149,10 @@ export default async function MatchupPage({ params }: Props) {
   const homeLineup = buildLineup(lineups.home, homeBatters)
 
   const projRd = (homeMetrics.netAdjRPerGame + HOME_FIELD_ADVANTAGE_RUNS) - awayMetrics.netAdjRPerGame
-  const favored = projRd >= 0
-    ? `${game.homeTeamAbbreviation} favored by +${projRd.toFixed(2)} R`
-    : `${game.awayTeamAbbreviation} favored by +${Math.abs(projRd).toFixed(2)} R`
+  const projRdPerGame = projRd / 162
+  const favored = projRdPerGame >= 0
+    ? `${game.homeTeamAbbreviation} favored by +${projRdPerGame.toFixed(2)} R`
+    : `${game.awayTeamAbbreviation} favored by +${Math.abs(projRdPerGame).toFixed(2)} R`
 
   return (
     <div>
@@ -177,17 +178,17 @@ export default async function MatchupPage({ params }: Props) {
         <thead>
           <tr>
             <th className="th-left"></th>
-            <th>Net AdjR (pace)</th>
-            <th>Off WAR (pace)</th>
-            <th>Pit WAR (pace)</th>
+            <th>Net AdjR/162</th>
+            <th>Off WAR/162</th>
+            <th>Pit WAR/162</th>
             <th>W-L</th>
             <th>Proj Adv</th>
           </tr>
         </thead>
         <tbody>
           {[
-            { m: awayMetrics, abbrev: game.awayTeamAbbreviation, proj: -projRd },
-            { m: homeMetrics, abbrev: game.homeTeamAbbreviation, proj: projRd },
+            { m: awayMetrics, abbrev: game.awayTeamAbbreviation, proj: -projRdPerGame },
+            { m: homeMetrics, abbrev: game.homeTeamAbbreviation, proj: projRdPerGame },
           ].map(({ m, abbrev, proj }, i) => (
             <tr key={m.teamId} className={i % 2 === 1 ? 'row-alt' : ''}>
               <td className="td-left" style={{ fontWeight: 700 }}>

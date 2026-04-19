@@ -73,7 +73,7 @@ export default async function GamesPage({ searchParams }: Props) {
     const away = metricsMap.get(game.awayTeamId)
     const homeNet = home?.netAdjRPerGame ?? 0
     const awayNet = away?.netAdjRPerGame ?? 0
-    const projRd = (homeNet + HOME_FIELD_ADVANTAGE_RUNS) - awayNet
+    const projRd = ((homeNet + HOME_FIELD_ADVANTAGE_RUNS) - awayNet) / 162
     const projFavored = projRd >= 0
       ? `${game.homeTeamAbbreviation} +${projRd.toFixed(2)}`
       : `${game.awayTeamAbbreviation} +${Math.abs(projRd).toFixed(2)}`
