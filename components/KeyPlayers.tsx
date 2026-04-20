@@ -7,6 +7,7 @@ interface Props {
   batterRanks?: Record<number, BatterLeagueRanks>
   pitcherRanks?: Record<number, PitcherLeagueRanks>
   label?: string
+  starter?: StarterStats | null
 }
 
 function fmtRate(v: number): string {
@@ -46,7 +47,7 @@ interface Card {
   rankTag: string | null
 }
 
-export default function KeyPlayers({ batters, rotation, bullpen, batterRanks, pitcherRanks, label }: Props) {
+export default function KeyPlayers({ batters, rotation, bullpen, batterRanks, pitcherRanks, label, starter }: Props) {
   const cards: Card[] = []
 
   // Top 2 batters by oWAR
@@ -66,17 +67,18 @@ export default function KeyPlayers({ batters, rotation, bullpen, batterRanks, pi
     })
   }
 
-  // Ace
-  if (rotation.length > 0) {
-    const ace = [...rotation].sort((a, b) => b.war - a.war)[0]
-    const ranks = pitcherRanks?.[ace.pitcherId]
+  // Starting pitcher: use game's probable starter if available, otherwise fall back to ace
+  const starterToShow = starter !== undefined ? starter : (rotation.length > 0 ? [...rotation].sort((a, b) => b.war - a.war)[0] : null)
+  if (starterToShow) {
+    const ranks = pitcherRanks?.[starterToShow.pitcherId]
+    const isGameStarter = starter !== undefined
     cards.push({
-      id: ace.pitcherId,
-      name: ace.pitcherName,
+      id: starterToShow.pitcherId,
+      name: starterToShow.pitcherName,
       pos: 'SP',
-      role: ace.strikeoutsPer9 >= 10.5 ? 'Strikeout Ace' : 'Ace',
-      line1: `${ace.war.toFixed(1)} WAR · ${ace.fip.toFixed(2)} FIP`,
-      line2: `${ace.strikeoutsPer9.toFixed(1)} K/9 · ${ace.walksPer9.toFixed(1)} BB/9`,
+      role: isGameStarter ? "Today's Starter" : (starterToShow.strikeoutsPer9 >= 10.5 ? 'Strikeout Ace' : 'Ace'),
+      line1: `${starterToShow.war.toFixed(1)} WAR · ${starterToShow.fip.toFixed(2)} FIP`,
+      line2: `${starterToShow.strikeoutsPer9.toFixed(1)} K/9 · ${starterToShow.walksPer9.toFixed(1)} BB/9`,
       rankTag: ranks?.era ? `ERA #${ranks.era}` : null,
     })
   }

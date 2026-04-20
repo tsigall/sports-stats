@@ -327,6 +327,7 @@ export default async function MatchupPage({ params }: Props) {
         batterRanks={leagueRanks.batters}
         pitcherRanks={leagueRanks.pitchers}
         label={game.awayTeamName}
+        starter={awayStarter}
       />
       <KeyPlayers
         batters={homeBatters}
@@ -335,6 +336,7 @@ export default async function MatchupPage({ params }: Props) {
         batterRanks={leagueRanks.batters}
         pitcherRanks={leagueRanks.pitchers}
         label={game.homeTeamName}
+        starter={homeStarter}
       />
 
       <div className="section-label">Probable Starters</div>
