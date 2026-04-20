@@ -2,8 +2,10 @@
 
 ## Deployment
 
-- Deploy with `npx vercel --prod` (no confirmation needed)
-- When asked to deploy, just do it
+- Vercel auto-deploys on every push to `main` — never run `npx vercel --prod`
+- After completing any task that changes code: commit and push to `main`
+- Commit message should be descriptive; always include `Co-Authored-By: Claude` footer
+- Never leave uncommitted changes at the end of a session
 
 ---
 
