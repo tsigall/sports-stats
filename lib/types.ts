@@ -139,7 +139,6 @@ export interface BatterLeagueRanks {
   hr?: number
   rbi?: number
   bb?: number
-  woba?: number
 }
 
 export interface PitcherLeagueRanks {

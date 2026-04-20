@@ -91,9 +91,7 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
               <td style={{ whiteSpace: 'nowrap' }}>
                 {fmtRate(b.ops)}<RankBadge rank={ranks?.ops} />
               </td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                {fmtRate(b.woba)}<RankBadge rank={ranks?.woba} />
-              </td>
+              <td>{fmtRate(b.woba)}</td>
               <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
                 {b.oWar.toFixed(1)}
               </td>

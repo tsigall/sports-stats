@@ -485,7 +485,7 @@ export async function fetchLeaguePlayerRanks(): Promise<PlayerLeagueRanks> {
   try {
     const [batterRes, pitcherRes] = await Promise.all([
       fetch(
-        `${BASE_URL}/stats/leaders?leaderCategories=onBasePercentage,sluggingPercentage,onBasePlusSlugging,battingAverage,homeRuns,runsBattedIn,baseOnBalls,weightedOnBaseAverage&season=${SEASON}&statGroup=hitting&limit=100`,
+        `${BASE_URL}/stats/leaders?leaderCategories=onBasePercentage,sluggingPercentage,onBasePlusSlugging,battingAverage,homeRuns,runsBattedIn,walks&season=${SEASON}&statGroup=hitting&limit=100`,
         { next: { revalidate: 3600 } }
       ),
       fetch(
@@ -510,8 +510,7 @@ export async function fetchLeaguePlayerRanks(): Promise<PlayerLeagueRanks> {
         if (cat === 'battingAverage') batters[id].avg = leader.rank
         if (cat === 'homeRuns') batters[id].hr = leader.rank
         if (cat === 'runsBattedIn') batters[id].rbi = leader.rank
-        if (cat === 'baseOnBalls') batters[id].bb = leader.rank
-        if (cat === 'weightedOnBaseAverage') batters[id].woba = leader.rank
+        if (cat === 'walks') batters[id].bb = leader.rank
       }
     }
 
