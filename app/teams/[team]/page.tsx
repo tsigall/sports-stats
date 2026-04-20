@@ -93,11 +93,8 @@ export default async function TeamPage({ params }: Props) {
   const allBullpen = pitchers.filter(
     p => !((p.gamesStarted ?? 0) >= 2 && p.inningsPitched >= 3) && (p.gamesPlayed ?? 0) >= 1
   )
-  // Tier bullpen: top 4 by WAR with GP >= 5 = key relievers; rest = depth
   const sortedBullpen = [...allBullpen].sort((a, b) => b.war - a.war)
   const keyRelievers = sortedBullpen.filter(p => (p.gamesPlayed ?? 0) >= 5).slice(0, 4)
-  const keyRelieversIds = new Set(keyRelievers.map(p => p.pitcherId))
-  const bullpenDepth = sortedBullpen.filter(p => !keyRelieversIds.has(p.pitcherId))
 
   // Split batters: top 9 by PA (tiebreak on GP) = regulars, rest = bench.
   const sortedBatters = [...batters].sort(
@@ -202,24 +199,10 @@ export default async function TeamPage({ params }: Props) {
       <div className="section-label">Starting Rotation</div>
       <StarterTable starters={rotation} leagueRanks={leagueRanks.pitchers} />
 
-      {keyRelievers.length > 0 && (
-        <>
-          <div className="section-label">Key Relievers</div>
-          <StarterTable starters={keyRelievers} leagueRanks={leagueRanks.pitchers} />
-        </>
-      )}
-
-      {bullpenDepth.length > 0 && (
+      {sortedBullpen.length > 0 && (
         <>
           <div className="section-label">Bullpen</div>
-          <StarterTable starters={bullpenDepth} leagueRanks={leagueRanks.pitchers} />
-        </>
-      )}
-
-      {keyRelievers.length === 0 && allBullpen.length > 0 && (
-        <>
-          <div className="section-label">Bullpen</div>
-          <StarterTable starters={allBullpen} leagueRanks={leagueRanks.pitchers} />
+          <StarterTable starters={sortedBullpen} leagueRanks={leagueRanks.pitchers} />
         </>
       )}
 
