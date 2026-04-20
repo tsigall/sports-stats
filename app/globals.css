@@ -11,8 +11,25 @@
   --color-row-alt: #fafafa;
   --color-metric-pos: #2a7a2a;
   --color-metric-neg: #cc0000;
+  --color-playoff-row: #f5f7ff;
+  --color-playoff-row-odd: #eff2fb;
   --font-serif: 'EB Garamond', Georgia, serif;
   --font-sans: 'Inter', Arial, sans-serif;
+}
+
+[data-theme="dark"] {
+  --color-header-bg: #12151e;
+  --color-accent: #d4a43a;
+  --color-body-bg: #0f1117;
+  --color-text-primary: #e0e2ea;
+  --color-text-secondary: #9ea3b8;
+  --color-text-muted: #5c6078;
+  --color-border: #252836;
+  --color-row-alt: #161926;
+  --color-metric-pos: #4dab6d;
+  --color-metric-neg: #e05c5c;
+  --color-playoff-row: #171d2f;
+  --color-playoff-row-odd: #131929;
 }
 
 /* Layout */
@@ -27,7 +44,12 @@
   padding: 0 12px;
   max-width: 960px;
   margin: 0 auto;
+}
+
+/* Horizontally-scrollable table wrapper — use instead of overflow-x on site-main */
+.table-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .site-footer {
@@ -243,11 +265,11 @@
 
 /* Playoff position rows (top 3 in each division) */
 .playoff-row td {
-  background: #f5f7ff;
+  background: var(--color-playoff-row);
 }
 
 .playoff-row.row-odd td {
-  background: #eff2fb;
+  background: var(--color-playoff-row-odd);
 }
 
 /* Cutline — thicker bottom border after last playoff spot */
@@ -356,4 +378,122 @@
 
 .date-nav-today:hover {
   color: var(--color-text-secondary);
+}
+
+/* Hero strip stats row */
+.hero-stats {
+  display: flex;
+  gap: 28px;
+  align-items: flex-end;
+}
+
+/* Nav label helpers */
+.nav-games-short {
+  display: none;
+}
+
+.nav-games-full {
+  display: inline;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  /* Nav */
+  .nav-brand {
+    font-size: 14px !important;
+  }
+
+  .nav-link {
+    font-size: 13px;
+    padding: 0.65rem 0.5rem;
+  }
+
+  .nav-games-full {
+    display: none;
+  }
+
+  .nav-games-short {
+    display: inline;
+  }
+
+  /* Hero strip */
+  .hero-strip {
+    padding: 1rem 1rem 0 !important;
+  }
+
+  .hero-title {
+    font-size: 18px !important;
+    margin-bottom: 3px !important;
+  }
+
+  .hero-subtitle {
+    font-size: 9px !important;
+  }
+
+  /* Hide hero callouts — too wide for mobile, no room */
+  .hero-callouts {
+    display: none;
+  }
+
+  /* Table density */
+  .data-table {
+    font-size: 12px;
+    width: 100%;
+  }
+
+  .data-table th {
+    padding: 4px 6px;
+    font-size: 9px;
+  }
+
+  .data-table td {
+    padding: 5px 6px;
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  .data-table td.td-primary {
+    font-size: 13px;
+  }
+
+    /* Sticky columns — pin first col(s) while scrolling right */
+  .col-sticky {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-body-bg);
+    /* Seal the right edge so scrolling content can't bleed through */
+    box-shadow: 2px 0 4px -2px rgba(0, 0, 0, 0.2);
+  }
+
+  .col-sticky-rank {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-body-bg);
+    /* Fixed width so col-sticky-team's left offset aligns exactly */
+    width: 28px;
+    min-width: 28px;
+  }
+
+  .col-sticky-team {
+    position: sticky;
+    left: 28px;
+    z-index: 1;
+    background: var(--color-body-bg);
+    box-shadow: 2px 0 4px -2px rgba(0, 0, 0, 0.2);
+  }
+
+  .row-odd .col-sticky,
+  .row-odd .col-sticky-rank,
+  .row-odd .col-sticky-team {
+    background: var(--color-row-alt);
+  }
+
+  .data-table thead .col-sticky,
+  .data-table thead .col-sticky-rank,
+  .data-table thead .col-sticky-team {
+    background: var(--color-body-bg);
+    z-index: 2;
+  }
 }

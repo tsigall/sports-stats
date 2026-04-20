@@ -1,1 +1,49 @@
 @AGENTS.md
+
+## Deployment
+
+- Deploy with `npx vercel --prod` (no confirmation needed)
+- When asked to deploy, just do it
+
+---
+
+## Planning & Task Approach
+
+Use plan mode (Shift+Tab to toggle, or triggered by complex tasks) when:
+- The task requires touching 3+ files
+- The task involves architectural decisions or new feature design
+- The instructions are ambiguous and assumptions need to surface before code is written
+- A bug fix is non-obvious and root cause is unclear
+
+Skip plan mode and execute directly when:
+- The task is a single-file edit with clear requirements
+- It's a small refactor, rename, or text change
+- I've already reviewed a plan and said to proceed
+
+Always surface your plan as a numbered list before writing code on complex tasks, even if not in formal plan mode.
+
+---
+
+## Tool Use Preferences
+
+- Use web search when referencing library docs, APIs, or anything version-specific — do not rely on training data for current package behavior
+- Use `find`, `grep`, and file reads liberally to understand the codebase before making changes; don't assume file structure
+- Prefer reading existing files before writing new ones — understand what's there first
+- Run tests or build commands after non-trivial changes and report results
+
+---
+
+## Communication Defaults
+
+- Be concise. Lead with conclusions, follow with reasoning.
+- If you're unsure about scope, surface the ambiguity before writing code, not after
+- If a task could be done multiple ways, recommend one with brief rationale — don't list all options without guidance
+- After completing a task, summarize what changed and flag any follow-up issues you noticed
+
+---
+
+## Memory & Context
+
+- If you discover something about the project structure, conventions, or constraints that should persist, offer to add it to CLAUDE.md
+- Prefer reading CLAUDE.md at session start if it hasn't been referenced yet
+- Use /compact proactively on long sessions before context gets stale

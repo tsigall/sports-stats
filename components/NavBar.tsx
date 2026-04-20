@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import ThemeToggle from './ThemeToggle'
 
 export default function NavBar() {
   const pathname = usePathname()
@@ -27,7 +28,7 @@ export default function NavBar() {
       top: 0,
       zIndex: 10,
     }}>
-      <Link href="/" style={{
+      <Link href="/" className="nav-brand" style={{
         fontFamily: 'Georgia, serif',
         fontStyle: 'italic',
         fontWeight: 400,
@@ -42,11 +43,13 @@ export default function NavBar() {
         Rankings
       </Link>
       <Link href="/games" className={navClass('/games')}>
-        Today&apos;s Games
+        <span className="nav-games-full">Today&apos;s Games</span>
+        <span className="nav-games-short">Games</span>
       </Link>
       <Link href="/divisions" className={navClass('/divisions')}>
         Divisions
       </Link>
+      <ThemeToggle />
     </nav>
   )
 }

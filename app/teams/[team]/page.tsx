@@ -14,6 +14,7 @@ import {
 import { buildTeamMetrics } from '@/lib/metrics'
 import StarterTable from '@/components/StarterTable'
 import BatterTable from '@/components/BatterTable'
+import KeyPlayers from '@/components/KeyPlayers'
 import type { TeamMetrics, BatterStats, StarterStats } from '@/lib/types'
 
 interface Props {
@@ -56,52 +57,18 @@ function StatBox({
   )
 }
 
-function WhoToWatch({
-  topBatter,
-  topStarter,
-  topReliever,
-}: {
-  topBatter: BatterStats | null
-  topStarter: StarterStats | null
-  topReliever: StarterStats | null
-}) {
-  const players = [
-    topBatter && { name: topBatter.batterName, role: 'Top Bat', stat: `${topBatter.oWar.toFixed(1)} oWAR · .${Math.round(topBatter.ops * 1000).toString().padStart(3, '0')} OPS` },
-    topStarter && { name: topStarter.pitcherName, role: 'Ace', stat: `${topStarter.war.toFixed(1)} WAR · ${topStarter.fip.toFixed(2)} FIP` },
-    topReliever && { name: topReliever.pitcherName, role: 'Key RP', stat: `${topReliever.war.toFixed(1)} WAR · ${topReliever.fip.toFixed(2)} FIP` },
-  ].filter(Boolean) as { name: string; role: string; stat: string }[]
-
-  if (players.length === 0) return null
-
-  return (
-    <div style={{
-      display: 'flex',
-      gap: '8px',
-      flexWrap: 'wrap',
-      margin: '0 0 14px',
-      padding: '8px 10px',
-      background: 'var(--color-row-alt)',
-      borderLeft: '3px solid var(--color-accent)',
-    }}>
-      <span style={{ fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--color-text-muted)', alignSelf: 'center', marginRight: '4px' }}>
-        Key Players
-      </span>
-      {players.map(p => (
-        <div key={p.name} style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)', fontFamily: 'var(--font-sans)' }}>
-            {p.name}
-          </span>
-          <span style={{ fontSize: '10px', color: 'var(--color-accent)', textTransform: 'uppercase', fontWeight: 600 }}>
-            {p.role}
-          </span>
-          <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-            {p.stat}
-          </span>
-          <span style={{ fontSize: '10px', color: 'var(--color-border)', marginLeft: '4px' }}>·</span>
-        </div>
-      ))}
-    </div>
-  )
+function teamIdentityLine(offRank: number, pitRank: number): string {
+  const offGood = offRank <= 10
+  const offBad = offRank >= 21
+  const pitGood = pitRank <= 10
+  const pitBad = pitRank >= 21
+  if (offGood && pitGood) return `Complete team — top-10 offense (#${offRank}) and pitching (#${pitRank}).`
+  if (offGood && pitBad) return `Offense-first club — #${offRank} offense, #${pitRank} pitching.`
+  if (pitGood && offBad) return `Pitching-first club — #${pitRank} staff, #${offRank} offense.`
+  if (offBad && pitBad) return `Rebuilding — #${offRank} offense, #${pitRank} pitching.`
+  if (offGood) return `Strong lineup (#${offRank} offense), middling pitching (#${pitRank}).`
+  if (pitGood) return `Strong staff (#${pitRank} pitching), middling offense (#${offRank}).`
+  return `#${offRank} offense · #${pitRank} pitching`
 }
 
 export default async function TeamPage({ params }: Props) {
@@ -176,17 +143,6 @@ export default async function TeamPage({ params }: Props) {
     streakStr = `${first}${count}`
   }
 
-  // Key players for "Who to Watch" strip
-  const topBatter = regulars.length > 0
-    ? [...regulars].sort((a, b) => b.oWar - a.oWar)[0]
-    : null
-  const topStarter = rotation.length > 0
-    ? [...rotation].sort((a, b) => b.war - a.war)[0]
-    : null
-  const topReliever = keyRelievers.length > 0
-    ? keyRelievers[0]
-    : (sortedBullpen.length > 0 ? sortedBullpen[0] : null)
-
   return (
     <div>
       <div className="page-heading-row">
@@ -202,6 +158,9 @@ export default async function TeamPage({ params }: Props) {
           </span>
         )}
       </div>
+      <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: '-4px 0 8px', fontFamily: 'var(--font-sans)' }}>
+        {teamIdentityLine(offRank, pitRank)}
+      </p>
 
       {/* Stat summary boxes */}
       <div className="stat-boxes">
@@ -226,7 +185,13 @@ export default async function TeamPage({ params }: Props) {
         />
       </div>
 
-      <WhoToWatch topBatter={topBatter} topStarter={topStarter} topReliever={topReliever} />
+      <KeyPlayers
+        batters={regulars}
+        rotation={rotation}
+        bullpen={keyRelievers}
+        batterRanks={leagueRanks.batters}
+        pitcherRanks={leagueRanks.pitchers}
+      />
 
       <div className="section-label">Regulars</div>
       <BatterTable batters={regulars} variant="regulars" leagueRanks={leagueRanks.batters} />

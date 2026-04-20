@@ -57,7 +57,7 @@ export default async function RankingsPage() {
   return (
     <div>
       {/* Hero strip */}
-      <div style={{
+      <div className="hero-strip" style={{
         position: 'relative',
         margin: '0 -12px 20px',
         padding: '22px 20px 0',
@@ -94,7 +94,7 @@ export default async function RankingsPage() {
         }}>
           {/* Title */}
           <div>
-            <h2 style={{
+            <h2 className="hero-title" style={{
               fontFamily: 'Georgia, serif',
               fontSize: '22px',
               fontWeight: 400,
@@ -104,7 +104,7 @@ export default async function RankingsPage() {
             }}>
               2026 MLB Rankings
             </h2>
-            <span style={{
+            <span className="hero-subtitle" style={{
               fontSize: '10px',
               color: 'rgba(255,255,255,0.35)',
               fontFamily: 'var(--font-sans)',
@@ -115,22 +115,22 @@ export default async function RankingsPage() {
             </span>
           </div>
 
-          {/* Quick-stat callouts */}
-          <div style={{ display: 'flex', gap: '28px', alignItems: 'flex-end' }}>
+          {/* Quick-stat callouts — hidden on mobile */}
+          <div className="hero-stats hero-callouts">
             <div style={{ textAlign: 'right' }}>
-              <div style={calloutValue}>{gamesPlayed}</div>
-              <div style={calloutLabel}>Games Played</div>
+              <div className="hero-stat-value" style={calloutValue}>{gamesPlayed}</div>
+              <div className="hero-stat-label" style={calloutLabel}>Games Played</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={calloutValue}>{teams.length}</div>
-              <div style={calloutLabel}>Teams Ranked</div>
+              <div className="hero-stat-value" style={calloutValue}>{teams.length}</div>
+              <div className="hero-stat-label" style={calloutLabel}>Teams Ranked</div>
             </div>
             {topTeam && (
               <div style={{ textAlign: 'right' }}>
-                <div style={{ ...calloutValue, color: 'var(--color-accent)' }}>
+                <div className="hero-stat-value" style={{ ...calloutValue, color: 'var(--color-accent)' }}>
                   {topTeam.netAdjRPerGame >= 0 ? '+' : ''}{topTeam.netAdjRPerGame.toFixed(1)}
                 </div>
-                <div style={calloutLabel}>Top Net AdjR</div>
+                <div className="hero-stat-label" style={calloutLabel}>Top Net AdjR</div>
                 <div style={{ fontSize: '9px', color: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-sans)', marginTop: '2px' }}>
                   {topTeam.nickname}
                 </div>
