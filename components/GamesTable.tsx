@@ -40,11 +40,17 @@ export default function GamesTable({ rows }: { rows: GameRow[] }) {
       <thead>
         <tr>
           <th className="col-sticky th-left">Matchup</th>
-          <th>Time / Score</th>
+          <th
+            className={`th-sortable${sort === 'time' ? ' th-active' : ''}`}
+            onClick={() => setSort('time')}
+            title="Sort by game time"
+          >
+            Time / Score {sort === 'time' ? '▼' : '↕'}
+          </th>
           <th
             className={`th-sortable${sort === 'quality' ? ' th-active' : ''}`}
-            onClick={() => setSort(s => s === 'quality' ? 'time' : 'quality')}
-            title="Rewards two strong teams, penalizes mismatches. Click to sort by time."
+            onClick={() => setSort('quality')}
+            title="Rewards two strong teams, penalizes mismatches."
           >
             Quality {sort === 'quality' ? '▼' : '↕'}
           </th>
