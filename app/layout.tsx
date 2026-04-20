@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import NavBar from '@/components/NavBar'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 
 export const metadata: Metadata = {
   title: {
@@ -43,6 +44,7 @@ export default function RootLayout({
           Off WAR uses wOBA vs. league average; Pit WAR uses FIP vs. replacement level.{' '}
           Data: MLB Stats API. Updated hourly.
         </footer>
+        <SpeedInsights />
       </body>
     </html>
   )
