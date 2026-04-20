@@ -135,10 +135,16 @@ export interface BatterLeagueRanks {
   obp?: number
   slg?: number
   ops?: number
+  avg?: number
+  hr?: number
+  rbi?: number
+  bb?: number
+  woba?: number
 }
 
 export interface PitcherLeagueRanks {
   era?: number
+  k9?: number
 }
 
 export interface PlayerLeagueRanks {

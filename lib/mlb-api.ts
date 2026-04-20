@@ -24,7 +24,7 @@ export const TEAM_IDS: Record<string, number> = {
   CWS: 145, CIN: 113, CLE: 114, COL: 115, DET: 116,
   HOU: 117, KC:  118, LAA: 108, LAD: 119, MIA: 146,
   MIL: 158, MIN: 142, NYM: 121, NYY: 147, OAK: 133,
-  PHI: 143, PIT: 134, SDP: 135, SD:  135, SF:  137, SEA: 136,
+  PHI: 143, PIT: 134, SDP: 135, SF:  137, SEA: 136,
   STL: 138, TB:  139, TEX: 140, TOR: 141, WSH: 120,
 }
 
@@ -44,7 +44,7 @@ export function parseTeamBattingStats(apiTeam: any): TeamBattingStats | null {
     teamId: apiTeam.id,
     teamName: apiTeam.name,
     nickname: apiTeam.nickname ?? apiTeam.name,
-    abbreviation: apiTeam.abbreviation,
+    abbreviation: apiTeam.abbreviation === 'SD' ? 'SDP' : apiTeam.abbreviation,
     gamesPlayed: stat.gamesPlayed ?? 0,
     plateAppearances: stat.plateAppearances ?? 0,
     atBats: stat.atBats ?? 0,
@@ -485,11 +485,11 @@ export async function fetchLeaguePlayerRanks(): Promise<PlayerLeagueRanks> {
   try {
     const [batterRes, pitcherRes] = await Promise.all([
       fetch(
-        `${BASE_URL}/stats/leaders?leaderCategories=onBasePercentage,sluggingPercentage,onBasePlusSlugging&season=${SEASON}&statGroup=hitting&limit=100`,
+        `${BASE_URL}/stats/leaders?leaderCategories=onBasePercentage,sluggingPercentage,onBasePlusSlugging,battingAverage,homeRuns,runsBattedIn,baseOnBalls,weightedOnBaseAverage&season=${SEASON}&statGroup=hitting&limit=100`,
         { next: { revalidate: 3600 } }
       ),
       fetch(
-        `${BASE_URL}/stats/leaders?leaderCategories=earnedRunAverage&season=${SEASON}&statGroup=pitching&limit=100`,
+        `${BASE_URL}/stats/leaders?leaderCategories=earnedRunAverage,strikeoutsPer9Inn&season=${SEASON}&statGroup=pitching&limit=100`,
         { next: { revalidate: 3600 } }
       ),
     ])
@@ -507,15 +507,22 @@ export async function fetchLeaguePlayerRanks(): Promise<PlayerLeagueRanks> {
         if (cat === 'onBasePercentage') batters[id].obp = leader.rank
         if (cat === 'sluggingPercentage') batters[id].slg = leader.rank
         if (cat === 'onBasePlusSlugging') batters[id].ops = leader.rank
+        if (cat === 'battingAverage') batters[id].avg = leader.rank
+        if (cat === 'homeRuns') batters[id].hr = leader.rank
+        if (cat === 'runsBattedIn') batters[id].rbi = leader.rank
+        if (cat === 'baseOnBalls') batters[id].bb = leader.rank
+        if (cat === 'weightedOnBaseAverage') batters[id].woba = leader.rank
       }
     }
 
     for (const group of pitcherData.leagueLeaders ?? []) {
+      const pCat: string = group.leaderCategory
       for (const leader of group.leaders ?? []) {
         const id: number = leader.person?.id
         if (!id) continue
         if (!pitchers[id]) pitchers[id] = {}
-        pitchers[id].era = leader.rank
+        if (pCat === 'earnedRunAverage') pitchers[id].era = leader.rank
+        if (pCat === 'strikeoutsPer9Inn') pitchers[id].k9 = leader.rank
       }
     }
 

@@ -75,11 +75,13 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
               <td className="td-muted">{b.position}</td>
               <td>{b.plateAppearances}</td>
               <td>{b.atBats}</td>
-              <td>{b.homeRuns}</td>
-              <td>{b.rbi}</td>
-              <td>{b.walks}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>{b.homeRuns}<RankBadge rank={ranks?.hr} /></td>
+              <td style={{ whiteSpace: 'nowrap' }}>{b.rbi}<RankBadge rank={ranks?.rbi} /></td>
+              <td style={{ whiteSpace: 'nowrap' }}>{b.walks}<RankBadge rank={ranks?.bb} /></td>
               <td>{b.strikeouts}</td>
-              <td>{fmtRate(b.avg)}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                {fmtRate(b.avg)}<RankBadge rank={ranks?.avg} />
+              </td>
               <td style={{ whiteSpace: 'nowrap' }}>
                 {fmtRate(b.obp)}<RankBadge rank={ranks?.obp} />
               </td>
@@ -89,7 +91,9 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
               <td style={{ whiteSpace: 'nowrap' }}>
                 {fmtRate(b.ops)}<RankBadge rank={ranks?.ops} />
               </td>
-              <td>{fmtRate(b.woba)}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                {fmtRate(b.woba)}<RankBadge rank={ranks?.woba} />
+              </td>
               <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
                 {b.oWar.toFixed(1)}
               </td>

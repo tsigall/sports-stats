@@ -61,7 +61,7 @@ export default function StarterTable({ starters, leagueRanks }: Props) {
               </td>
               <td>{s.fip.toFixed(2)}</td>
               <td>{formatIP(s.inningsPitched)}</td>
-              <td>{s.strikeoutsPer9.toFixed(1)}</td>
+              <td style={{ whiteSpace: 'nowrap' }}>{s.strikeoutsPer9.toFixed(1)}<RankBadge rank={ranks?.k9} /></td>
               <td>{s.walksPer9.toFixed(1)}</td>
               <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
                 {ranks?.era ? <><RankBadge rank={ranks.era} /></> : '—'}
