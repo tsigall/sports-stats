@@ -28,7 +28,7 @@ function fmtNet(n: number): string {
 }
 
 export default function GamesTable({ rows }: { rows: GameRow[] }) {
-  const [sort, setSort] = useState<SortKey>('quality')
+  const [sort, setSort] = useState<SortKey>('time')
 
   const displayed = sort === 'quality'
     ? [...rows].sort((a, b) => b.qualityScore - a.qualityScore)

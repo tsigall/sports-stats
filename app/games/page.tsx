@@ -124,7 +124,7 @@ export default async function GamesPage({ searchParams }: Props) {
       ) : (
         <>
           <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: '0 0 8px' }}>
-            Click <strong>Quality ↕</strong> to sort by best matchup — rewards two strong teams, penalizes mismatches.
+            Click <strong>Quality ↕</strong> to sort by best matchup — rewards two strong teams, penalizes mismatches. Default sort is by game time.
           </p>
           <GamesTable rows={rows} />
         </>
