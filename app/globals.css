@@ -416,6 +416,11 @@ a:hover .team-name-link {
 
 /* Mobile responsive */
 @media (max-width: 768px) {
+  /* Table scroll: disable flex centering on mobile so table starts at left edge */
+  .table-scroll {
+    display: block;
+  }
+
   /* Nav */
   .nav-brand {
     font-size: 14px !important;
