@@ -128,7 +128,7 @@ export function parseSchedule(apiResponse: any): ScheduleGame[] {
 
 // Fetch all 30 teams with batting stats for the current season
 export async function fetchAllTeamBattingStats(): Promise<TeamBattingStats[]> {
-  const teamIds = Object.values(TEAM_IDS)
+  const teamIds = [...new Set(Object.values(TEAM_IDS))]
   const results = await Promise.all(
     teamIds.map(async (id) => {
       const [statsRes, teamRes] = await Promise.all([
@@ -150,7 +150,7 @@ export async function fetchAllTeamBattingStats(): Promise<TeamBattingStats[]> {
 
 // Fetch all 30 teams with pitching stats for the current season
 export async function fetchAllTeamPitchingStats(): Promise<TeamPitchingStats[]> {
-  const teamIds = Object.values(TEAM_IDS)
+  const teamIds = [...new Set(Object.values(TEAM_IDS))]
   const results = await Promise.all(
     teamIds.map(async (id) => {
       const res = await fetch(
