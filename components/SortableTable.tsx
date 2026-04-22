@@ -15,11 +15,15 @@ const TEAM_COLORS: Record<string, string> = {
   LAD: '#005A9C', ATL: '#CE1141', NYY: '#1C2B52', BOS: '#BD3039',
   PIT: '#FDB827', MIN: '#D31145', SEA: '#0C2C56', CHC: '#0E3386',
   MIL: '#12284B', DET: '#0C2340', MIA: '#00A3E0', PHI: '#E81828',
-  SD:  '#7B4F2E', LAA: '#BA0021', TEX: '#003278', TOR: '#134A8E',
+  SD:  '#7B4F2E', SDP: '#7B4F2E',
+  LAA: '#BA0021', TEX: '#003278', TOR: '#134A8E',
   HOU: '#002D62', NYM: '#002D72', SF:  '#FD5A1E', STL: '#C41E3A',
-  CIN: '#C6011F', COL: '#33006F', ARI: '#A71930', OAK: '#003831',
-  TB:  '#092C5C', BAL: '#DF4601', CWS: '#27251F', KC:  '#004687',
-  CLE: '#00385D', WSH: '#AB0003',
+  CIN: '#C6011F', COL: '#33006F',
+  ARI: '#A71930', AZ:  '#A71930',
+  OAK: '#003831', ATH: '#003831',
+  TB:  '#092C5C', TBR: '#092C5C',
+  BAL: '#DF4601', CWS: '#27251F', CHA: '#27251F', KC:  '#004687', KCR: '#004687',
+  CLE: '#00385D', WSH: '#AB0003', WAS: '#AB0003',
 }
 
 const METRICS: {
@@ -49,27 +53,6 @@ function teamVal(t: TeamMetrics, key: SortKey): number {
   return t[key as keyof TeamMetrics] as number
 }
 
-function metricStyle(key: string, val: number): React.CSSProperties {
-  if (key === 'netAdjRPerGame') {
-    return { color: val >= 0 ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)', fontWeight: 600 }
-  }
-  if (key === 'offWarPerGame' || key === 'pitWarPerGame') {
-    if (val > 2)  return { color: 'var(--color-metric-pos)' }
-    if (val < -2) return { color: 'var(--color-metric-neg)' }
-    return { color: 'var(--color-text-secondary)' }
-  }
-  if (key === 'actualRdPerGame') {
-    if (val > 0.30)  return { color: 'var(--color-metric-pos)' }
-    if (val < -0.30) return { color: 'var(--color-metric-neg)' }
-    return { color: 'var(--color-text-secondary)' }
-  }
-  if (key === 'luck') {
-    if (val > 0.5)  return { color: 'var(--color-metric-pos)' }
-    if (val < -0.5) return { color: 'var(--color-metric-neg)' }
-    return { color: 'var(--color-text-secondary)' }
-  }
-  return {}
-}
 
 function computeRanks(teams: TeamMetrics[], key: SortKey, desc = true): Map<number, number> {
   const sorted = [...teams].sort((a, b) => desc ? teamVal(b, key) - teamVal(a, key) : teamVal(a, key) - teamVal(b, key))
@@ -102,9 +85,6 @@ export default function SortableTable({ teams, divisionMap }: Props) {
   }, [teams])
 
   const stickyTh: React.CSSProperties = {
-    position: 'sticky',
-    top: '46px',
-    zIndex: 5,
     background: 'var(--color-body-bg)',
     borderBottom: '1px solid var(--color-text-muted)',
     padding: 0,
@@ -177,7 +157,7 @@ export default function SortableTable({ teams, divisionMap }: Props) {
 
   return (
     <div className="table-scroll">
-      <table className="data-table" style={{ width: 'auto' }}>
+      <table className="data-table" style={{ width: 'auto', borderCollapse: 'collapse' }}>
         <thead>
           {/* Group label row */}
           <tr>
@@ -339,11 +319,11 @@ export default function SortableTable({ teams, divisionMap }: Props) {
                   const displayVal = m.key === 'luck'
                     ? (val >= 0 ? '+' : '') + val.toFixed(1)
                     : fmtSigned(val)
-                  const colorStyle = metricStyle(m.key, val)
                   return (
                     <td
                       key={m.key}
                       style={{
+                        color: 'var(--color-text-secondary)',
                         textAlign: 'right',
                         padding: '3px 8px 3px 4px',
                         lineHeight: '19px',
@@ -352,7 +332,7 @@ export default function SortableTable({ teams, divisionMap }: Props) {
                         ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}),
                       }}
                     >
-                      <span style={colorStyle}>{displayVal}</span>
+                      {displayVal}
                       {m.showRank && rank !== undefined && (
                         <span style={{
                           fontFamily: 'var(--font-mono)',

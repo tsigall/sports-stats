@@ -55,6 +55,8 @@
 .table-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  display: flex;
+  justify-content: center;
 }
 
 .site-footer {
@@ -179,10 +181,6 @@
 
 .data-table tr.row-alt {
   background: var(--color-row-alt);
-}
-
-.data-table tr:hover td {
-  background: rgba(200, 67, 45, 0.12) !important;
 }
 
 /* Team name link inside rankings table */
