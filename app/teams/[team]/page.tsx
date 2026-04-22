@@ -84,7 +84,7 @@ export default async function TeamPage({ params }: Props) {
     fetchTeamSchedule(teamId),
     fetchTeamPitchers(teamId),
     fetchTeamBatters(teamId, teamAbbrev),
-    fetchRecentResults(teamId, 5),
+    fetchRecentResults(teamId, 20),
     fetchLeaguePlayerRanks(),
   ])
 
