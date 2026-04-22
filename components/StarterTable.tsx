@@ -44,7 +44,7 @@ export default function StarterTable({ starters, leagueRanks }: Props) {
           <th>IP</th>
           <th>K/9</th>
           <th>BB/9</th>
-          <th>ERA Rank</th>
+          <th>ERA</th>
         </tr>
       </thead>
       <tbody>
@@ -64,7 +64,8 @@ export default function StarterTable({ starters, leagueRanks }: Props) {
               <td style={{ whiteSpace: 'nowrap' }}>{s.strikeoutsPer9.toFixed(1)}<RankBadge rank={ranks?.k9} /></td>
               <td>{s.walksPer9.toFixed(1)}</td>
               <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
-                {ranks?.era ? <><RankBadge rank={ranks.era} /></> : '—'}
+                {s.era !== undefined ? s.era.toFixed(2) : '—'}
+                {ranks?.era && <RankBadge rank={ranks.era} />}
               </td>
             </tr>
           )

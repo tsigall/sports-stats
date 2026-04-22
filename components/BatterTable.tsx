@@ -48,17 +48,17 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
           <th className={showOrder ? 'col-sticky-team th-left' : 'col-sticky th-left'}>Player</th>
           <th>Pos</th>
           <th>PA</th>
-          <th>AB</th>
+          {!showOrder && <th>AB</th>}
           <th>HR</th>
           <th>RBI</th>
-          <th>BB</th>
-          <th>K</th>
+          {!showOrder && <th>BB</th>}
+          {!showOrder && <th>K</th>}
           <th>AVG</th>
           <th>OBP</th>
           <th>SLG</th>
           <th>OPS</th>
-          <th>wOBA</th>
-          <th>oWAR</th>
+          {!showOrder && <th>wOBA</th>}
+          {!showOrder && <th>oWAR</th>}
         </tr>
       </thead>
       <tbody>
@@ -74,11 +74,11 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
               </td>
               <td className="td-muted">{b.position}</td>
               <td>{b.plateAppearances}</td>
-              <td>{b.atBats}</td>
+              {!showOrder && <td>{b.atBats}</td>}
               <td style={{ whiteSpace: 'nowrap' }}>{b.homeRuns}<RankBadge rank={ranks?.hr} /></td>
               <td style={{ whiteSpace: 'nowrap' }}>{b.rbi}<RankBadge rank={ranks?.rbi} /></td>
-              <td style={{ whiteSpace: 'nowrap' }}>{b.walks}<RankBadge rank={ranks?.bb} /></td>
-              <td>{b.strikeouts}</td>
+              {!showOrder && <td style={{ whiteSpace: 'nowrap' }}>{b.walks}<RankBadge rank={ranks?.bb} /></td>}
+              {!showOrder && <td>{b.strikeouts}</td>}
               <td style={{ whiteSpace: 'nowrap' }}>
                 {fmtRate(b.avg)}<RankBadge rank={ranks?.avg} />
               </td>
@@ -91,10 +91,10 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
               <td style={{ whiteSpace: 'nowrap' }}>
                 {fmtRate(b.ops)}<RankBadge rank={ranks?.ops} />
               </td>
-              <td>{fmtRate(b.woba)}</td>
-              <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
+              {!showOrder && <td>{fmtRate(b.woba)}</td>}
+              {!showOrder && <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
                 {b.oWar.toFixed(1)}
-              </td>
+              </td>}
             </tr>
           )
         })}

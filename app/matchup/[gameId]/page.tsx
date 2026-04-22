@@ -354,7 +354,7 @@ export default async function MatchupPage({ params }: Props) {
               <th>IP</th>
               <th>K/9</th>
               <th>BB/9</th>
-              <th>ERA Rank</th>
+              <th>ERA</th>
             </tr>
           </thead>
           <tbody>
@@ -374,8 +374,9 @@ export default async function MatchupPage({ params }: Props) {
                   <td>{s ? formatIP(s.inningsPitched) : '—'}</td>
                   <td>{s ? s.strikeoutsPer9.toFixed(1) : '—'}</td>
                   <td>{s ? s.walksPer9.toFixed(1) : '—'}</td>
-                  <td className="td-muted">
-                    {eraRank ? <span style={{ fontWeight: 600, color: eraRank <= 10 ? 'var(--color-metric-pos)' : 'var(--color-text-muted)' }}>#{eraRank}</span> : '—'}
+                  <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
+                    {s?.era !== undefined ? s.era.toFixed(2) : '—'}
+                    {eraRank && <span style={{ fontSize: '10px', color: eraRank <= 10 ? 'var(--color-metric-pos)' : 'var(--color-text-muted)', marginLeft: '3px' }}>#{eraRank}</span>}
                   </td>
                 </tr>
               )
@@ -384,6 +385,54 @@ export default async function MatchupPage({ params }: Props) {
         </table>
         </div>
       )}
+
+      {/* Bullpen */}
+      {[
+        { abbrev: game.awayTeamAbbreviation, bullpen: awaySplit.bullpen },
+        { abbrev: game.homeTeamAbbreviation, bullpen: homeSplit.bullpen },
+      ].map(({ abbrev, bullpen }) => bullpen.length > 0 && (
+        <div key={`${abbrev}-bullpen`} style={{ marginTop: '16px' }}>
+          <div className="section-label">{abbrev} Bullpen</div>
+          <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th className="col-sticky th-left">Pitcher</th>
+                <th>L/R</th>
+                <th>G</th>
+                <th>IP</th>
+                <th>ERA</th>
+                <th>FIP</th>
+                <th>K/9</th>
+                <th>WAR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bullpen.map((p, i) => {
+                const eraRank = leagueRanks.pitchers[p.pitcherId]?.era
+                return (
+                  <tr key={p.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
+                    <td className="col-sticky td-left td-primary">{p.pitcherName}</td>
+                    <td className="td-muted">{p.pitchHand ?? '—'}</td>
+                    <td>{p.gamesPlayed ?? '—'}</td>
+                    <td>{formatIP(p.inningsPitched)}</td>
+                    <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
+                      {p.era !== undefined ? p.era.toFixed(2) : '—'}
+                      {eraRank && <span style={{ fontSize: '10px', color: eraRank <= 10 ? 'var(--color-metric-pos)' : 'var(--color-text-muted)', marginLeft: '3px' }}>#{eraRank}</span>}
+                    </td>
+                    <td>{p.fip.toFixed(2)}</td>
+                    <td>{p.strikeoutsPer9.toFixed(1)}</td>
+                    <td className={p.war >= 0.5 ? 'td-metric-pos' : p.war < 0.1 ? 'td-metric-neg' : ''}>
+                      {p.war.toFixed(1)}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          </div>
+        </div>
+      ))}
 
       {[
         { abbrev: game.awayTeamAbbreviation, name: game.awayTeamName, lineup: awayLineup },

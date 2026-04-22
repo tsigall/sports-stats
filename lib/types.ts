@@ -93,6 +93,8 @@ export interface StarterStats {
   inningsPitched: number
   strikeoutsPer9: number
   walksPer9: number
+  era?: number
+  pitchHand?: string            // 'L', 'R', or 'S' (switch)
   // Optional fields used by callers that split rotation vs. bullpen.
   // Populated by fetchTeamPitchers; absent from fetchProbablePitchers output.
   gamesStarted?: number

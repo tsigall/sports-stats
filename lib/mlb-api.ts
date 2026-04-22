@@ -238,7 +238,7 @@ export async function fetchTeamSchedule(teamId: number): Promise<ScheduleGame[]>
 }
 
 // Shared helper: fetch one pitcher's season stats and compute FIP/WAR
-async function fetchPitcherStats(pitcherId: number, pitcherName: string, teamId: number): Promise<StarterStats | null> {
+async function fetchPitcherStats(pitcherId: number, pitcherName: string, teamId: number, pitchHand?: string): Promise<StarterStats | null> {
   const res = await fetch(
     `${BASE_URL}/people/${pitcherId}/stats?stats=season&season=${SEASON}&group=pitching`,
     { next: { revalidate: 3600 } }
@@ -252,6 +252,8 @@ async function fetchPitcherStats(pitcherId: number, pitcherName: string, teamId:
     ? (13 * (stat.homeRuns ?? 0) + 3 * ((stat.baseOnBalls ?? 0) + (stat.hitByPitch ?? 0)) - 2 * (stat.strikeOuts ?? 0)) / ip + FIP_CONSTANT
     : REPLACEMENT_FIP
   const war = Math.max(0, ((REPLACEMENT_FIP - fip) / 9) * ip / RUNS_PER_WIN)
+  const eraRaw = stat.era
+  const era = typeof eraRaw === 'number' ? eraRaw : (typeof eraRaw === 'string' ? parseFloat(eraRaw) : undefined)
 
   return {
     pitcherId,
@@ -262,6 +264,8 @@ async function fetchPitcherStats(pitcherId: number, pitcherName: string, teamId:
     inningsPitched: Math.round(ip * 3) / 3,
     strikeoutsPer9: ip > 0 ? Math.round((stat.strikeOuts / ip) * 9 * 10) / 10 : 0,
     walksPer9: ip > 0 ? Math.round((stat.baseOnBalls / ip) * 9 * 10) / 10 : 0,
+    era: era !== undefined && !isNaN(era) ? Math.round(era * 100) / 100 : undefined,
+    pitchHand,
     gamesStarted: stat.gamesStarted ?? 0,
     gamesPlayed: stat.gamesPlayed ?? 0,
   }
@@ -280,7 +284,7 @@ export async function fetchTeamPitchers(teamId: number): Promise<StarterStats[]>
 
   const results = await Promise.all(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    pitchers.map((p: any) => fetchPitcherStats(p.person.id, p.person.fullName, teamId))
+    pitchers.map((p: any) => fetchPitcherStats(p.person.id, p.person.fullName, teamId, p.person.pitchHand?.code))
   )
   return results.filter((r): r is StarterStats => r !== null)
 }
@@ -415,8 +419,8 @@ export async function fetchProbablePitchers(gameId: number): Promise<{ home: Sta
   const awayTeamId: number = game.teams.away.team.id
 
   const [home, away] = await Promise.all([
-    hp ? fetchPitcherStats(hp.id, hp.fullName, homeTeamId) : Promise.resolve(null),
-    ap ? fetchPitcherStats(ap.id, ap.fullName, awayTeamId) : Promise.resolve(null),
+    hp ? fetchPitcherStats(hp.id, hp.fullName, homeTeamId, hp.pitchHand?.code) : Promise.resolve(null),
+    ap ? fetchPitcherStats(ap.id, ap.fullName, awayTeamId, ap.pitchHand?.code) : Promise.resolve(null),
   ])
   return { home, away }
 }
