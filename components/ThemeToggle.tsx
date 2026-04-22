@@ -27,25 +27,44 @@ export default function ThemeToggle() {
       style={{
         marginLeft: 'auto',
         background: 'none',
-        border: '1px solid rgba(255,255,255,0.2)',
-        borderRadius: '4px',
-        color: 'rgba(255,255,255,0.7)',
+        border: 'none',
         cursor: 'pointer',
-        fontSize: '14px',
-        padding: '4px 8px',
-        lineHeight: 1,
-        transition: 'border-color 0.15s, color 0.15s',
-      }}
-      onMouseEnter={e => {
-        ;(e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.5)'
-        ;(e.currentTarget as HTMLButtonElement).style.color = '#fff'
-      }}
-      onMouseLeave={e => {
-        ;(e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(255,255,255,0.2)'
-        ;(e.currentTarget as HTMLButtonElement).style.color = 'rgba(255,255,255,0.7)'
+        padding: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '3px',
       }}
     >
-      {dark ? '☀' : '☾'}
+      <div style={{
+        position: 'relative',
+        width: '30px',
+        height: '16px',
+        borderRadius: '8px',
+        background: 'rgba(255,255,255,0.12)',
+        flexShrink: 0,
+      }}>
+        <div style={{
+          position: 'absolute',
+          width: '11px',
+          height: '11px',
+          borderRadius: '50%',
+          background: '#c8432d',
+          top: '2.5px',
+          left: dark ? '17px' : '2px',
+          transition: 'left 0.2s ease',
+        }} />
+      </div>
+      <span style={{
+        fontSize: '10px',
+        textTransform: 'uppercase',
+        color: 'rgba(255,255,255,0.4)',
+        letterSpacing: '0.5px',
+        fontFamily: 'var(--font-sans)',
+        lineHeight: 1,
+      }}>
+        {dark ? 'Dark' : 'Light'}
+      </span>
     </button>
   )
 }

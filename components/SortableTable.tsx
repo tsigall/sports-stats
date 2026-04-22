@@ -11,12 +11,29 @@ interface Props {
   divisionMap: Record<number, string>
 }
 
-const METRICS: { key: Exclude<SortKey, 'wins' | 'losses' | 'pythWins'>; label: string; tooltip: string; divide?: boolean }[] = [
-  { key: 'netAdjRPerGame', label: 'Net AdjR/162', tooltip: 'Park-adjusted wins above replacement per game — offense + pitching combined. Higher is better.', divide: true },
-  { key: 'offWarPerGame',  label: 'Off WAR/162',  tooltip: 'Offensive WAR per game: park-adjusted wOBA-based runs above average, converted to wins.', divide: true },
-  { key: 'pitWarPerGame',  label: 'Pit WAR/162',  tooltip: 'Pitching WAR per game: FIP-based wins above replacement, park-adjusted.' },
-  { key: 'actualRdPerGame', label: 'RD/G',           tooltip: 'Actual run differential per game (runs scored minus runs allowed).', divide: true },
-  { key: 'luck',            label: 'Luck',            tooltip: 'Wins minus Pythagorean expected wins. Positive = winning more games than run differential predicts. Negative = underperforming.', divide: true },
+const TEAM_COLORS: Record<string, string> = {
+  LAD: '#005A9C', ATL: '#CE1141', NYY: '#1C2B52', BOS: '#BD3039',
+  PIT: '#FDB827', MIN: '#D31145', SEA: '#0C2C56', CHC: '#0E3386',
+  MIL: '#12284B', DET: '#0C2340', MIA: '#00A3E0', PHI: '#E81828',
+  SD:  '#7B4F2E', LAA: '#BA0021', TEX: '#003278', TOR: '#134A8E',
+  HOU: '#002D62', NYM: '#002D72', SF:  '#FD5A1E', STL: '#C41E3A',
+  CIN: '#C6011F', COL: '#33006F', ARI: '#A71930', OAK: '#003831',
+  TB:  '#092C5C', BAL: '#DF4601', CWS: '#27251F', KC:  '#004687',
+  CLE: '#00385D', WSH: '#AB0003',
+}
+
+const METRICS: {
+  key: Exclude<SortKey, 'wins' | 'losses' | 'pythWins'>
+  label: string
+  tooltip: string
+  divide?: boolean
+  showRank?: boolean
+}[] = [
+  { key: 'netAdjRPerGame', label: 'Net AdjR',  tooltip: 'Park-adjusted wins above replacement per game — offense + pitching combined. Higher is better.', divide: true, showRank: true },
+  { key: 'offWarPerGame',  label: 'Off WAR',   tooltip: 'Offensive WAR per game: park-adjusted wOBA-based runs above average, converted to wins.', divide: true, showRank: true },
+  { key: 'pitWarPerGame',  label: 'Pit WAR',   tooltip: 'Pitching WAR per game: FIP-based wins above replacement, park-adjusted.', showRank: true },
+  { key: 'actualRdPerGame', label: 'RD/G',     tooltip: 'Actual run differential per game (runs scored minus runs allowed).', divide: true },
+  { key: 'luck',            label: 'Luck',     tooltip: 'Wins minus Pythagorean expected wins. Positive = winning more games than run differential predicts.', divide: true },
 ]
 
 function fmtSigned(n: number): string {
@@ -30,6 +47,28 @@ function luckOf(t: TeamMetrics): number {
 function teamVal(t: TeamMetrics, key: SortKey): number {
   if (key === 'luck') return luckOf(t)
   return t[key as keyof TeamMetrics] as number
+}
+
+function metricStyle(key: string, val: number): React.CSSProperties {
+  if (key === 'netAdjRPerGame') {
+    return { color: val >= 0 ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)', fontWeight: 600 }
+  }
+  if (key === 'offWarPerGame' || key === 'pitWarPerGame') {
+    if (val > 2)  return { color: 'var(--color-metric-pos)' }
+    if (val < -2) return { color: 'var(--color-metric-neg)' }
+    return { color: 'var(--color-text-secondary)' }
+  }
+  if (key === 'actualRdPerGame') {
+    if (val > 0.30)  return { color: 'var(--color-metric-pos)' }
+    if (val < -0.30) return { color: 'var(--color-metric-neg)' }
+    return { color: 'var(--color-text-secondary)' }
+  }
+  if (key === 'luck') {
+    if (val > 0.5)  return { color: 'var(--color-metric-pos)' }
+    if (val < -0.5) return { color: 'var(--color-metric-neg)' }
+    return { color: 'var(--color-text-secondary)' }
+  }
+  return {}
 }
 
 function computeRanks(teams: TeamMetrics[], key: SortKey, desc = true): Map<number, number> {
@@ -62,87 +101,277 @@ export default function SortableTable({ teams, divisionMap }: Props) {
     return result
   }, [teams])
 
-  function thClass(key: SortKey, divide?: boolean) {
-    return `th-sortable${divide ? ' th-divide' : ''}${sortKey === key ? ' th-active' : ''}`
+  const stickyTh: React.CSSProperties = {
+    position: 'sticky',
+    top: '46px',
+    zIndex: 5,
+    background: 'var(--color-body-bg)',
+    borderBottom: '1px solid var(--color-text-muted)',
+    padding: 0,
   }
 
-  const groupHeaderStyle = {
-    textAlign: 'center' as const,
-    fontSize: '9px',
-    letterSpacing: '1px',
+  const groupHeaderCell: React.CSSProperties = {
+    fontSize: '8px',
+    textTransform: 'uppercase',
+    letterSpacing: '1.2px',
     color: 'var(--color-text-muted)',
-    borderBottom: 'none',
-    paddingBottom: 0,
     fontWeight: 500,
-    textTransform: 'uppercase' as const,
+    textAlign: 'center',
+    borderBottom: 'none',
+    padding: '4px 0 2px',
+  }
+
+  function thBtn(key: SortKey, align: 'left' | 'right' | 'center' = 'right') {
+    const active = sortKey === key
+    return (
+      <button
+        onClick={() => handleSort(key)}
+        style={{
+          background: 'none',
+          border: 'none',
+          width: '100%',
+          textAlign: align,
+          padding: align === 'left' ? '6px 8px 5px 8px' : '6px 8px 5px 4px',
+          fontSize: '9px',
+          fontWeight: 500,
+          fontFamily: 'var(--font-sans)',
+          textTransform: 'uppercase',
+          letterSpacing: '0.9px',
+          color: active ? 'var(--color-accent)' : 'var(--color-text-muted)',
+          cursor: 'pointer',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {active ? '▼ ' : ''}{key === sortKey && !sortDesc ? '▲ ' : active ? '' : ''}
+        {/* label injected by caller */}
+      </button>
+    )
+  }
+
+  function SortBtn({ sortK, label, align = 'right' }: { sortK: SortKey; label: string; align?: 'left' | 'right' | 'center' }) {
+    const active = sortKey === sortK
+    const indicator = active ? (sortDesc ? ' ▼' : ' ▲') : ''
+    return (
+      <button
+        onClick={() => handleSort(sortK)}
+        style={{
+          background: 'none',
+          border: 'none',
+          width: '100%',
+          textAlign: align,
+          padding: align === 'left' ? '6px 8px 5px 8px' : '6px 8px 5px 4px',
+          fontSize: '9px',
+          fontWeight: 500,
+          fontFamily: 'var(--font-sans)',
+          textTransform: 'uppercase',
+          letterSpacing: '0.9px',
+          color: active ? 'var(--color-accent)' : 'var(--color-text-muted)',
+          cursor: 'pointer',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {label}{indicator}
+      </button>
+    )
   }
 
   return (
     <div className="table-scroll">
-    <table className="data-table">
-      <thead>
-        <tr>
-          <th colSpan={3} style={{ borderBottom: 'none' }} />
-          <th colSpan={3} style={{ ...groupHeaderStyle, borderBottom: 'none' }}>Record</th>
-          <th colSpan={1} style={{ ...groupHeaderStyle, borderBottom: 'none' }}>Performance</th>
-          <th colSpan={1} style={{ ...groupHeaderStyle, borderBottom: 'none' }} />
-          <th colSpan={1} style={{ ...groupHeaderStyle, borderBottom: 'none' }} />
-          <th colSpan={1} style={{ ...groupHeaderStyle, borderBottom: 'none' }} />
-          <th colSpan={1} style={{ ...groupHeaderStyle, borderBottom: 'none' }} />
-        </tr>
-        <tr>
-          <th className="col-sticky-rank" style={{ width: '28px' }}>#</th>
-          <th className="col-sticky-team th-left">Team</th>
-          <th style={{ fontSize: '10px', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--color-text-muted)', textAlign: 'center', borderBottom: '2px solid var(--color-text-primary)', whiteSpace: 'nowrap' }}>Div</th>
-          <th className={thClass('wins', true)} title="Sort by wins or losses">
-            <button className={`sort-link-btn${sortKey === 'wins' ? ' active' : ''}`} onClick={(e) => { e.stopPropagation(); handleSort('wins') }}>W</button>
-            {'-'}
-            <button className={`sort-link-btn${sortKey === 'losses' ? ' active' : ''}`} onClick={(e) => { e.stopPropagation(); handleSort('losses') }}>L</button>
-          </th>
-          <th className={thClass('pythWins')} title="Pythagorean expected W-L based on run differential" onClick={() => handleSort('pythWins')}>xW-xL</th>
-          {METRICS.map(m => (
-            <th
-              key={m.key}
-              className={thClass(m.key, m.divide)}
-              title={m.tooltip}
-              onClick={() => handleSort(m.key)}
-            >
-              {m.label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {sorted.map((team, i) => (
-          <tr key={team.teamId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-            <td className="col-sticky-rank td-muted">{i + 1}</td>
-            <td className="col-sticky-team td-left td-primary" style={{ fontFamily: 'Georgia, serif' }}>
-              <Link href={`/teams/${team.abbreviation}`} className="table-link">
-                {team.nickname}
-              </Link>
-            </td>
-            <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>{divisionMap[team.teamId] ?? ''}</td>
-            <td className="td-divide">{team.wins}-{team.losses}</td>
-            <td className="td-muted">{team.pythWins.toFixed(1)}-{(team.gamesPlayed - team.pythWins).toFixed(1)}</td>
-            {METRICS.map(m => {
-              const val = teamVal(team, m.key)
-              const rank = ranks[m.key]?.get(team.teamId)
-              const isLuck = m.key === 'luck'
-              return (
-                <td key={m.key} className={m.divide ? 'td-divide' : ''} style={{ whiteSpace: 'nowrap', textAlign: 'right', paddingRight: '8px' }}>
-                  <span style={isLuck && val > 0.5 ? { color: 'var(--color-metric-pos)' } : isLuck && val < -0.5 ? { color: 'var(--color-metric-neg)' } : undefined}>
-                    {isLuck ? (val >= 0 ? '+' : '') + val.toFixed(1) : fmtSigned(val)}
-                  </span>
-                  <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>
-                    {rank}
-                  </span>
-                </td>
-              )
-            })}
+      <table className="data-table" style={{ width: 'auto' }}>
+        <thead>
+          {/* Group label row */}
+          <tr>
+            <th colSpan={3} style={{ ...groupHeaderCell, borderBottom: 'none' }} />
+            <th colSpan={2} style={{ ...groupHeaderCell, borderLeft: '1px solid var(--color-border)' }}>Record</th>
+            <th colSpan={5} style={{ ...groupHeaderCell, borderLeft: '1px solid var(--color-border)' }}>Performance</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+          {/* Column header row */}
+          <tr>
+            <th style={{ ...stickyTh, width: '1px', textAlign: 'center' }} className="col-sticky-rank">
+              <SortBtn sortK="wins" label="#" align="center" />
+            </th>
+            <th style={{ ...stickyTh }} className="col-sticky-team">
+              <SortBtn sortK="wins" label="Team" align="left" />
+            </th>
+            <th style={{ ...stickyTh, width: '1px' }}>
+              <span style={{
+                display: 'block',
+                fontSize: '9px',
+                fontWeight: 500,
+                fontFamily: 'var(--font-sans)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.9px',
+                color: 'var(--color-text-muted)',
+                textAlign: 'center',
+                padding: '6px 8px 5px',
+                whiteSpace: 'nowrap',
+              }}>Div</span>
+            </th>
+            <th style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '2px' }}>
+                <button
+                  onClick={() => handleSort('wins')}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer', padding: '6px 4px 5px',
+                    fontSize: '9px', fontWeight: 500, fontFamily: 'var(--font-sans)',
+                    textTransform: 'uppercase', letterSpacing: '0.9px',
+                    color: sortKey === 'wins' ? 'var(--color-accent)' : 'var(--color-text-muted)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >W{sortKey === 'wins' ? (sortDesc ? ' ▼' : ' ▲') : ''}</button>
+                <span style={{ color: 'var(--color-text-muted)', fontSize: '9px', alignSelf: 'center' }}>–</span>
+                <button
+                  onClick={() => handleSort('losses')}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer', padding: '6px 4px 5px',
+                    fontSize: '9px', fontWeight: 500, fontFamily: 'var(--font-sans)',
+                    textTransform: 'uppercase', letterSpacing: '0.9px',
+                    color: sortKey === 'losses' ? 'var(--color-accent)' : 'var(--color-text-muted)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >L{sortKey === 'losses' ? (sortDesc ? ' ▼' : ' ▲') : ''}</button>
+              </div>
+            </th>
+            <th style={{ ...stickyTh, width: '1px' }} title="Pythagorean expected W-L based on run differential">
+              <SortBtn sortK="pythWins" label="xW–xL" />
+            </th>
+            {METRICS.map(m => (
+              <th
+                key={m.key}
+                style={{ ...stickyTh, width: '1px', ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}) }}
+                title={m.tooltip}
+              >
+                <SortBtn sortK={m.key} label={m.label} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((team, i) => {
+            const pipColor = TEAM_COLORS[team.abbreviation] ?? '#888888'
+            const isOdd = i % 2 === 1
+            return (
+              <tr key={team.teamId} className={isOdd ? 'row-odd' : 'row-even'}>
+                <td className="col-sticky-rank" style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '10px',
+                  color: 'var(--color-text-muted)',
+                  textAlign: 'center',
+                  padding: '3px 8px 3px 4px',
+                  lineHeight: '19px',
+                  borderBottom: '1px solid var(--color-border)',
+                }}>
+                  {i + 1}
+                </td>
+                <td className="col-sticky-team" style={{
+                  padding: '3px 8px 3px 4px',
+                  lineHeight: '19px',
+                  borderBottom: '1px solid var(--color-border)',
+                }}>
+                  <Link href={`/teams/${team.abbreviation}`} style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '7px',
+                    textDecoration: 'none',
+                  }}>
+                    <span style={{
+                      display: 'inline-block',
+                      width: '3px',
+                      height: '14px',
+                      borderRadius: '2px',
+                      background: pipColor,
+                      opacity: 0.7,
+                      flexShrink: 0,
+                    }} />
+                    <span style={{
+                      fontFamily: 'var(--font-serif)',
+                      fontSize: '12.5px',
+                      fontWeight: 400,
+                      color: 'var(--color-text-primary)',
+                      letterSpacing: '-0.1px',
+                      whiteSpace: 'nowrap',
+                    }}
+                    className="team-name-link"
+                    >
+                      {team.teamName}
+                    </span>
+                  </Link>
+                </td>
+                <td style={{
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '9px',
+                  letterSpacing: '0.3px',
+                  color: 'var(--color-text-muted)',
+                  textAlign: 'center',
+                  padding: '3px 8px 3px 4px',
+                  lineHeight: '19px',
+                  borderBottom: '1px solid var(--color-border)',
+                  whiteSpace: 'nowrap',
+                }}>
+                  {divisionMap[team.teamId] ?? ''}
+                </td>
+                <td style={{
+                  color: 'var(--color-text-secondary)',
+                  textAlign: 'center',
+                  padding: '3px 8px 3px 4px',
+                  lineHeight: '19px',
+                  borderBottom: '1px solid var(--color-border)',
+                  borderLeft: '1px solid var(--color-border)',
+                  whiteSpace: 'nowrap',
+                }}>
+                  {team.wins}–{team.losses}
+                </td>
+                <td style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '10.5px',
+                  color: 'var(--color-text-muted)',
+                  textAlign: 'center',
+                  padding: '3px 8px 3px 4px',
+                  lineHeight: '19px',
+                  borderBottom: '1px solid var(--color-border)',
+                  whiteSpace: 'nowrap',
+                }}>
+                  {team.pythWins.toFixed(1)}–{(team.gamesPlayed - team.pythWins).toFixed(1)}
+                </td>
+                {METRICS.map(m => {
+                  const val = m.key === 'luck' ? luckOf(team) : teamVal(team, m.key)
+                  const rank = ranks[m.key]?.get(team.teamId)
+                  const displayVal = m.key === 'luck'
+                    ? (val >= 0 ? '+' : '') + val.toFixed(1)
+                    : fmtSigned(val)
+                  const colorStyle = metricStyle(m.key, val)
+                  return (
+                    <td
+                      key={m.key}
+                      style={{
+                        textAlign: 'right',
+                        padding: '3px 8px 3px 4px',
+                        lineHeight: '19px',
+                        borderBottom: '1px solid var(--color-border)',
+                        whiteSpace: 'nowrap',
+                        ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}),
+                      }}
+                    >
+                      <span style={colorStyle}>{displayVal}</span>
+                      {m.showRank && rank !== undefined && (
+                        <span style={{
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '8.5px',
+                          color: 'var(--color-text-muted)',
+                          marginLeft: '3px',
+                          fontWeight: 400,
+                        }}>
+                          {rank}
+                        </span>
+                      )}
+                    </td>
+                  )
+                })}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }

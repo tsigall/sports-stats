@@ -39,16 +39,16 @@ export default async function RankingsPage() {
   const gamesPlayed = teams[0]?.gamesPlayed ?? 0
 
   const calloutLabel: React.CSSProperties = {
-    fontSize: '9px',
+    fontSize: '8px',
     fontFamily: 'var(--font-sans)',
     textTransform: 'uppercase',
-    letterSpacing: '1.2px',
-    color: 'rgba(200,150,42,0.65)',
+    letterSpacing: '1.1px',
+    color: 'rgba(200,150,80,0.5)',
     marginTop: '4px',
   }
   const calloutValue: React.CSSProperties = {
-    fontFamily: 'Georgia, serif',
-    fontSize: '22px',
+    fontFamily: 'var(--font-serif)',
+    fontSize: '21px',
     fontWeight: 400,
     color: '#ffffff',
     lineHeight: 1,
@@ -58,60 +58,42 @@ export default async function RankingsPage() {
     <div>
       {/* Hero strip */}
       <div className="hero-strip" style={{
-        position: 'relative',
         margin: '0 -12px 20px',
-        padding: '22px 20px 0',
-        background: 'linear-gradient(135deg, #1a2236 0%, #0f1822 40%, #1c1408 100%)',
-        borderBottom: '1px solid rgba(200,150,42,0.15)',
-        overflow: 'hidden',
+        padding: '20px 24px 18px',
+        background: 'var(--color-header-bg)',
+        borderBottom: '1px solid var(--color-hero-border)',
       }}>
-        {/* Amber bloom */}
-        <div style={{
-          position: 'absolute',
-          inset: 0,
-          background: 'radial-gradient(ellipse at 100% 0%, rgba(200,150,42,0.08) 0%, transparent 70%)',
-          pointerEvents: 'none',
-        }} />
-        {/* Bottom gold fade line */}
-        <div style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: '1px',
-          background: 'linear-gradient(90deg, transparent, rgba(200,150,42,0.3), transparent)',
-        }} />
-
         {/* Content row */}
         <div style={{
-          position: 'relative',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-end',
-          paddingBottom: '20px',
           flexWrap: 'wrap',
-          gap: '16px',
+          gap: '12px',
         }}>
           {/* Title */}
           <div>
             <h2 className="hero-title" style={{
-              fontFamily: 'Georgia, serif',
-              fontSize: '22px',
+              fontFamily: 'var(--font-serif)',
+              fontSize: '23px',
               fontWeight: 400,
               color: '#ffffff',
-              margin: '0 0 5px',
-              letterSpacing: '0.2px',
+              margin: 0,
+              letterSpacing: '-0.2px',
+              lineHeight: 1.1,
             }}>
               2026 MLB Rankings
             </h2>
             <span className="hero-subtitle" style={{
-              fontSize: '10px',
-              color: 'rgba(255,255,255,0.35)',
+              fontSize: '9px',
+              color: 'rgba(255,255,255,0.28)',
               fontFamily: 'var(--font-sans)',
               textTransform: 'uppercase',
-              letterSpacing: '0.8px',
+              letterSpacing: '1.2px',
+              marginTop: '6px',
+              display: 'block',
             }}>
-              Click any column to sort
+              Click any column to sort · Updated hourly · {teams.length} teams
             </span>
           </div>
 
@@ -131,7 +113,7 @@ export default async function RankingsPage() {
                   {topTeam.netAdjRPerGame >= 0 ? '+' : ''}{topTeam.netAdjRPerGame.toFixed(1)}
                 </div>
                 <div className="hero-stat-label" style={calloutLabel}>Top Net AdjR</div>
-                <div style={{ fontSize: '9px', color: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-sans)', marginTop: '2px' }}>
+                <div style={{ fontSize: '8px', color: 'rgba(255,255,255,0.2)', fontFamily: 'var(--font-sans)', marginTop: '2px' }}>
                   {topTeam.nickname}
                 </div>
               </div>

@@ -1,35 +1,40 @@
 @import "tailwindcss";
 
 :root {
-  --color-header-bg: #1e2330;
-  --color-accent: #c8962a;
-  --color-body-bg: #ffffff;
-  --color-text-primary: #1e2330;
-  --color-text-secondary: #555555;
-  --color-text-muted: #999999;
-  --color-border: #efefef;
-  --color-row-alt: #fafafa;
-  --color-metric-pos: #2a7a2a;
-  --color-metric-neg: #cc0000;
-  --color-playoff-row: #f5f7ff;
-  --color-playoff-row-odd: #eff2fb;
-  --font-serif: 'EB Garamond', Georgia, serif;
+  --color-header-bg: #111111;
+  --color-accent: #c8432d;
+  --color-body-bg: #f5f3ef;
+  --color-surface: #ffffff;
+  --color-text-primary: #141414;
+  --color-text-secondary: #4a4845;
+  --color-text-muted: #aaa9a7;
+  --color-border: #dddad5;
+  --color-row-alt: #eeebe6;
+  --color-metric-pos: #1a7a3a;
+  --color-metric-neg: #c0321e;
+  --color-hero-border: rgba(200, 67, 45, 0.25);
+  --color-playoff-row: #edf5ee;
+  --color-playoff-row-odd: #e4f0e5;
+  --font-serif: 'Newsreader', Georgia, serif;
   --font-sans: 'Inter', Arial, sans-serif;
+  --font-mono: 'Roboto Mono', monospace;
 }
 
 [data-theme="dark"] {
-  --color-header-bg: #12151e;
-  --color-accent: #d4a43a;
-  --color-body-bg: #0f1117;
-  --color-text-primary: #e0e2ea;
-  --color-text-secondary: #9ea3b8;
-  --color-text-muted: #5c6078;
-  --color-border: #252836;
-  --color-row-alt: #161926;
-  --color-metric-pos: #4dab6d;
-  --color-metric-neg: #e05c5c;
-  --color-playoff-row: #171d2f;
-  --color-playoff-row-odd: #131929;
+  --color-header-bg: #0a0a0c;
+  --color-accent: #c8432d;
+  --color-body-bg: #0d0d0f;
+  --color-surface: #111114;
+  --color-text-primary: #f0ede8;
+  --color-text-secondary: #9a9691;
+  --color-text-muted: #4a4845;
+  --color-border: #1e1e22;
+  --color-row-alt: #111116;
+  --color-metric-pos: #4caf7d;
+  --color-metric-neg: #e05050;
+  --color-hero-border: rgba(200, 67, 45, 0.18);
+  --color-playoff-row: #0d1a0d;
+  --color-playoff-row-odd: #0b160b;
 }
 
 /* Layout */
@@ -54,8 +59,9 @@
 
 .site-footer {
   border-top: 1px solid var(--color-border);
-  padding: 8px 12px;
-  font-size: 10px;
+  padding: 10px 12px;
+  font-size: 9px;
+  line-height: 1.7;
   color: var(--color-text-muted);
   max-width: 960px;
   margin: 24px auto 0;
@@ -175,6 +181,16 @@
   background: var(--color-row-alt);
 }
 
+.data-table tr:hover td {
+  background: rgba(200, 67, 45, 0.12) !important;
+}
+
+/* Team name link inside rankings table */
+a:hover .team-name-link {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
 /* Table links */
 .table-link {
   color: var(--color-text-primary);
@@ -237,22 +253,26 @@
 
 /* Nav links */
 .nav-link {
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.45);
   text-decoration: none;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 500;
   font-family: var(--font-sans);
-  padding: 10px 4px;
-  display: inline-block;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
   transition: color 0.15s ease;
 }
 
 .nav-link:hover {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .nav-link-active {
-  color: rgba(255, 255, 255, 1.0);
+  color: #ffffff;
   border-bottom: 2px solid var(--color-accent);
+  margin-bottom: -2px;
 }
 
 /* Overall rank badge — shown inline after team name in division view */

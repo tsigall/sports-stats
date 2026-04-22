@@ -18,24 +18,26 @@ export default function NavBar() {
   return (
     <nav style={{
       background: 'var(--color-header-bg)',
-      borderBottom: '3px solid var(--color-accent)',
-      padding: '0 16px',
+      borderBottom: '2px solid var(--color-accent)',
+      padding: '0 24px',
       display: 'flex',
-      gap: '20px',
+      gap: 0,
       alignItems: 'center',
-      height: '48px',
+      height: '46px',
       position: 'sticky',
       top: 0,
-      zIndex: 10,
+      zIndex: 100,
     }}>
       <Link href="/" className="nav-brand" style={{
-        fontFamily: 'Georgia, serif',
+        fontFamily: 'var(--font-serif)',
         fontStyle: 'italic',
         fontWeight: 400,
-        fontSize: '18px',
+        fontSize: '17px',
         color: '#ffffff',
         textDecoration: 'none',
-        letterSpacing: '0.3px',
+        letterSpacing: '0.1px',
+        marginRight: '24px',
+        flexShrink: 0,
       }}>
         MLB Stats
       </Link>
