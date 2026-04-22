@@ -90,17 +90,6 @@ export default function SortableTable({ teams, divisionMap }: Props) {
     padding: 0,
   }
 
-  const groupHeaderCell: React.CSSProperties = {
-    fontSize: '8px',
-    textTransform: 'uppercase',
-    letterSpacing: '1.2px',
-    color: 'var(--color-text-muted)',
-    fontWeight: 500,
-    textAlign: 'center',
-    borderBottom: 'none',
-    padding: '4px 0 2px',
-  }
-
   function thBtn(key: SortKey, align: 'left' | 'right' | 'center' = 'right') {
     const active = sortKey === key
     return (
@@ -159,13 +148,6 @@ export default function SortableTable({ teams, divisionMap }: Props) {
     <div className="table-scroll">
       <table className="data-table" style={{ width: 'auto', borderCollapse: 'collapse' }}>
         <thead>
-          {/* Group label row */}
-          <tr>
-            <th colSpan={3} style={{ ...groupHeaderCell, borderBottom: 'none' }} />
-            <th colSpan={2} style={{ ...groupHeaderCell, borderLeft: '1px solid var(--color-border)' }}>Record</th>
-            <th colSpan={5} style={{ ...groupHeaderCell, borderLeft: '1px solid var(--color-border)' }}>Performance</th>
-          </tr>
-          {/* Column header row */}
           <tr>
             <th style={{ ...stickyTh, width: '1px', textAlign: 'center' }} className="col-sticky-rank">
               <SortBtn sortK="wins" label="#" align="center" />
