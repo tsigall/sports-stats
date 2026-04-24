@@ -292,7 +292,7 @@ export async function fetchTeamPitchers(teamId: number): Promise<StarterStats[]>
   )
   const rosterData = await rosterRes.json()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const pitchers = (rosterData.roster ?? []).filter((p: any) => p.position?.abbreviation === 'P')
+  const pitchers = (rosterData.roster ?? []).filter((p: any) => p.position?.abbreviation === 'P' || p.position?.abbreviation === 'TWP')
 
   const results = await Promise.all(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
