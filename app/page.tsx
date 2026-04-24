@@ -78,7 +78,7 @@ export default async function RankingsPage() {
       <div className="hero-strip" style={{
         margin: '0 -12px 20px',
         padding: '20px 24px 18px',
-        background: 'var(--color-hero-bg)',
+        background: 'var(--color-body-bg)',
         borderBottom: '1px solid var(--color-hero-border)',
       }}>
         {/* Content row */}

@@ -160,34 +160,6 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
     <div className="table-scroll">
       <table className="data-table" style={{ width: 'auto', borderCollapse: 'collapse' }}>
         <thead>
-          {/* Group header row — labels the Off WAR + Pit WAR split */}
-          <tr>
-            <th className="col-sticky-rank" style={{ background: 'var(--color-body-bg)', padding: 0, border: 'none' }} />
-            <th className="col-sticky-team" style={{ background: 'var(--color-body-bg)', padding: 0, border: 'none' }} />
-            <th style={{ padding: 0, border: 'none' }} />
-            <th style={{ padding: 0, border: 'none', borderLeft: '1px solid var(--color-border)' }} />
-            <th style={{ padding: 0, border: 'none' }} />
-            <th style={{ padding: 0, border: 'none', borderLeft: '1px solid var(--color-border)' }} />
-            <th
-              colSpan={2}
-              style={{
-                borderLeft: '1px solid var(--color-border)',
-                borderBottom: '1px solid rgba(255,255,255,0.07)',
-                padding: '3px 4px 1px',
-                textAlign: 'center',
-                fontSize: '7px',
-                fontFamily: 'var(--font-sans)',
-                textTransform: 'uppercase',
-                letterSpacing: '1.3px',
-                color: 'rgba(255,255,255,0.22)',
-                background: 'var(--color-body-bg)',
-              }}
-            >
-              Split
-            </th>
-            <th style={{ padding: 0, border: 'none', borderLeft: '1px solid var(--color-border)' }} />
-            <th style={{ padding: 0, border: 'none', borderLeft: '1px solid var(--color-border)' }} />
-          </tr>
           <tr>
             <th style={{ ...stickyTh, width: '1px', textAlign: 'center' }} className="col-sticky-rank">
               <SortBtn sortK="wins" label="#" align="center" />
