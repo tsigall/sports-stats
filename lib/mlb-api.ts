@@ -505,7 +505,7 @@ export async function fetchLeaguePlayerRanks(): Promise<PlayerLeagueRanks> {
         { next: { revalidate: 3600 } }
       ),
       fetch(
-        `${BASE_URL}/stats/leaders?leaderCategories=earnedRunAverage,strikeoutsPer9Inn&season=${SEASON}&statGroup=pitching&limit=200`,
+        `${BASE_URL}/stats/leaders?leaderCategories=earnedRunAverage,strikeoutsPer9Inn&season=${SEASON}&statGroup=pitching&limit=200&playerPool=All`,
         { next: { revalidate: 3600 } }
       ),
     ])
