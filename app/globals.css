@@ -2,6 +2,10 @@
 
 :root {
   --color-header-bg: #111111;
+  --color-hero-bg: #e8e4de;
+  --color-hero-text: #141414;
+  --color-hero-text-muted: rgba(20,20,20,0.35);
+  --color-hero-subtext: rgba(20,20,20,0.28);
   --color-accent: #c8432d;
   --color-body-bg: #f5f3ef;
   --color-surface: #ffffff;
@@ -22,6 +26,10 @@
 
 [data-theme="dark"] {
   --color-header-bg: #0a0a0c;
+  --color-hero-bg: #0a0a0c;
+  --color-hero-text: #ffffff;
+  --color-hero-text-muted: rgba(200,150,80,0.5);
+  --color-hero-subtext: rgba(255,255,255,0.2);
   --color-accent: #c8432d;
   --color-body-bg: #0d0d0f;
   --color-surface: #111114;

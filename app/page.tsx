@@ -61,14 +61,14 @@ export default async function RankingsPage() {
     fontFamily: 'var(--font-sans)',
     textTransform: 'uppercase',
     letterSpacing: '1.1px',
-    color: 'rgba(200,150,80,0.5)',
+    color: 'var(--color-hero-text-muted)',
     marginTop: '4px',
   }
   const calloutValue: React.CSSProperties = {
     fontFamily: 'var(--font-serif)',
     fontSize: '21px',
     fontWeight: 400,
-    color: '#ffffff',
+    color: 'var(--color-hero-text)',
     lineHeight: 1,
   }
 
@@ -78,7 +78,7 @@ export default async function RankingsPage() {
       <div className="hero-strip" style={{
         margin: '0 -12px 20px',
         padding: '20px 24px 18px',
-        background: 'var(--color-header-bg)',
+        background: 'var(--color-hero-bg)',
         borderBottom: '1px solid var(--color-hero-border)',
       }}>
         {/* Content row */}
@@ -95,7 +95,7 @@ export default async function RankingsPage() {
               fontFamily: 'var(--font-serif)',
               fontSize: '23px',
               fontWeight: 400,
-              color: '#ffffff',
+              color: 'var(--color-hero-text)',
               margin: 0,
               letterSpacing: '-0.2px',
               lineHeight: 1.1,
@@ -104,7 +104,7 @@ export default async function RankingsPage() {
             </h2>
             <span className="hero-subtitle" style={{
               fontSize: '9px',
-              color: 'rgba(255,255,255,0.28)',
+              color: 'var(--color-hero-subtext)',
               fontFamily: 'var(--font-sans)',
               textTransform: 'uppercase',
               letterSpacing: '1.2px',
@@ -131,7 +131,7 @@ export default async function RankingsPage() {
                   {topTeam.netAdjRPerGame >= 0 ? '+' : ''}{topTeam.netAdjRPerGame.toFixed(1)}
                 </div>
                 <div className="hero-stat-label" style={calloutLabel}>Top Net AdjR</div>
-                <div style={{ fontSize: '8px', color: 'rgba(255,255,255,0.2)', fontFamily: 'var(--font-sans)', marginTop: '2px' }}>
+                <div style={{ fontSize: '8px', color: 'var(--color-hero-subtext)', fontFamily: 'var(--font-sans)', marginTop: '2px' }}>
                   {topTeam.nickname}
                 </div>
               </div>
