@@ -1,5 +1,6 @@
 import type { BatterStats, BatterLeagueRanks } from '@/lib/types'
 
+
 interface Props {
   batters: BatterStats[]
   variant: 'regulars' | 'bench' | 'lineup'
