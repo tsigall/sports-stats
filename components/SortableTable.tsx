@@ -9,6 +9,7 @@ type SortKey = keyof Pick<TeamMetrics, 'netAdjRPerGame' | 'offWarPerGame' | 'pit
 interface Props {
   teams: TeamMetrics[]
   divisionMap: Record<number, string>
+  previousRanks?: Record<number, number>
 }
 
 const TEAM_COLORS: Record<string, string> = {
@@ -61,7 +62,7 @@ function computeRanks(teams: TeamMetrics[], key: SortKey, desc = true): Map<numb
   return ranks
 }
 
-export default function SortableTable({ teams, divisionMap }: Props) {
+export default function SortableTable({ teams, divisionMap, previousRanks = {} }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('netAdjRPerGame')
   const [sortDesc, setSortDesc] = useState(true)
 
@@ -83,6 +84,17 @@ export default function SortableTable({ teams, divisionMap }: Props) {
     result['pythWins'] = computeRanks(teams, 'pythWins')
     return result
   }, [teams])
+
+  const netAdjRRanks = ranks['netAdjRPerGame']
+  const hasPrevRanks = Object.keys(previousRanks).length > 0
+
+  function rankChange(teamId: number): number | null {
+    if (!hasPrevRanks) return null
+    const prev = previousRanks[teamId]
+    const curr = netAdjRRanks?.get(teamId)
+    if (prev === undefined || curr === undefined) return null
+    return prev - curr
+  }
 
   const stickyTh: React.CSSProperties = {
     background: 'var(--color-body-bg)',
@@ -148,6 +160,34 @@ export default function SortableTable({ teams, divisionMap }: Props) {
     <div className="table-scroll">
       <table className="data-table" style={{ width: 'auto', borderCollapse: 'collapse' }}>
         <thead>
+          {/* Group header row — labels the Off WAR + Pit WAR split */}
+          <tr>
+            <th className="col-sticky-rank" style={{ background: 'var(--color-body-bg)', padding: 0, border: 'none' }} />
+            <th className="col-sticky-team" style={{ background: 'var(--color-body-bg)', padding: 0, border: 'none' }} />
+            <th style={{ padding: 0, border: 'none' }} />
+            <th style={{ padding: 0, border: 'none', borderLeft: '1px solid var(--color-border)' }} />
+            <th style={{ padding: 0, border: 'none' }} />
+            <th style={{ padding: 0, border: 'none', borderLeft: '1px solid var(--color-border)' }} />
+            <th
+              colSpan={2}
+              style={{
+                borderLeft: '1px solid var(--color-border)',
+                borderBottom: '1px solid rgba(255,255,255,0.07)',
+                padding: '3px 4px 1px',
+                textAlign: 'center',
+                fontSize: '7px',
+                fontFamily: 'var(--font-sans)',
+                textTransform: 'uppercase',
+                letterSpacing: '1.3px',
+                color: 'rgba(255,255,255,0.22)',
+                background: 'var(--color-body-bg)',
+              }}
+            >
+              Split
+            </th>
+            <th style={{ padding: 0, border: 'none', borderLeft: '1px solid var(--color-border)' }} />
+            <th style={{ padding: 0, border: 'none', borderLeft: '1px solid var(--color-border)' }} />
+          </tr>
           <tr>
             <th style={{ ...stickyTh, width: '1px', textAlign: 'center' }} className="col-sticky-rank">
               <SortBtn sortK="wins" label="#" align="center" />
@@ -219,11 +259,31 @@ export default function SortableTable({ teams, divisionMap }: Props) {
                   fontSize: '10px',
                   color: 'var(--color-text-muted)',
                   textAlign: 'center',
-                  padding: '3px 8px 3px 4px',
-                  lineHeight: '19px',
+                  padding: '2px 8px 2px 4px',
+                  lineHeight: '17px',
                   borderBottom: '1px solid var(--color-border)',
+                  verticalAlign: 'middle',
                 }}>
-                  {i + 1}
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
+                    <span>{i + 1}</span>
+                    {(() => {
+                      const delta = rankChange(team.teamId)
+                      if (delta === null) return null
+                      if (delta === 0) return (
+                        <span style={{ fontSize: '7px', color: 'rgba(255,255,255,0.18)', letterSpacing: '0.2px' }}>—</span>
+                      )
+                      return (
+                        <span style={{
+                          fontSize: '7px',
+                          fontFamily: 'var(--font-sans)',
+                          color: delta > 0 ? 'rgba(80,200,120,0.75)' : 'rgba(220,80,80,0.75)',
+                          letterSpacing: '0.2px',
+                        }}>
+                          {delta > 0 ? '▲' : '▼'}{Math.abs(delta)}
+                        </span>
+                      )
+                    })()}
+                  </div>
                 </td>
                 <td className="col-sticky-team" style={{
                   padding: '3px 8px 3px 4px',

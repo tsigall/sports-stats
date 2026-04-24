@@ -1,4 +1,6 @@
 import React from 'react'
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions } from '@/lib/mlb-api'
 import { buildTeamMetrics } from '@/lib/metrics'
 import SortableTable from '@/components/SortableTable'
@@ -15,7 +17,23 @@ const DIVISION_SHORT: Record<string, string> = {
   'National League West':    'NL W',
 }
 
+function loadPreviousRanks(): Record<number, number> {
+  try {
+    const raw = readFileSync(join(process.cwd(), 'data', 'rank-snapshot.json'), 'utf-8')
+    const snapshot = JSON.parse(raw)
+    const result: Record<number, number> = {}
+    for (const { teamId, rank } of snapshot.rankings ?? []) {
+      result[teamId] = rank
+    }
+    return result
+  } catch {
+    return {}
+  }
+}
+
 export default async function RankingsPage() {
+  const previousRanks = loadPreviousRanks()
+
   const [allBatting, allPitching, standings] = await Promise.all([
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
@@ -122,7 +140,7 @@ export default async function RankingsPage() {
         </div>
       </div>
 
-      <SortableTable teams={teams} divisionMap={divisionMap} />
+      <SortableTable teams={teams} divisionMap={divisionMap} previousRanks={previousRanks} />
     </div>
   )
 }
