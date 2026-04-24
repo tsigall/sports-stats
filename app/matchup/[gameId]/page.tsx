@@ -37,6 +37,15 @@ export async function generateMetadata({ params }: Props) {
   return { title: `${game.awayTeamAbbreviation} vs ${game.homeTeamAbbreviation}` }
 }
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function formatGameDate(dateStr: string): string {
+  const [year, month, day] = dateStr.split('-').map(Number)
+  const d = new Date(year, month - 1, day)
+  return `${DAYS[d.getDay()]} ${MONTHS[d.getMonth()]} ${day}`
+}
+
 // Baseball convention: 66.667 innings displays as "66.2" (66 innings + 2 outs)
 function formatIP(ip: number): string {
   const whole = Math.floor(ip)
@@ -239,7 +248,7 @@ export default async function MatchupPage({ params }: Props) {
         </h2>
       </div>
       <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: '0 0 12px' }}>
-        {game.gameDate} · {game.status === 'Final' ? 'Final' : game.status === 'Live' ? `Live — ${linescore?.inningState ?? ''} ${linescore?.currentInning ?? ''}` : game.gameTime}
+        {formatGameDate(game.gameDate)} · {game.status === 'Final' ? 'Final' : game.status === 'Live' ? `Live — ${linescore?.inningState ?? ''} ${linescore?.currentInning ?? ''}` : game.gameTime}
       </p>
 
       {linescore && <LinescoreTable linescore={linescore} awayAbbrev={game.awayTeamAbbreviation} homeAbbrev={game.homeTeamAbbreviation} />}

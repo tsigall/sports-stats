@@ -26,6 +26,15 @@ export async function generateMetadata({ params }: Props) {
   return { title: `${team.toUpperCase()} Team Stats` }
 }
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function formatGameDate(dateStr: string): string {
+  const [year, month, day] = dateStr.split('-').map(Number)
+  const d = new Date(year, month - 1, day)
+  return `${DAYS[d.getDay()]} ${MONTHS[d.getMonth()]} ${day}`
+}
+
 function StatBox({
   label,
   value,
@@ -230,7 +239,7 @@ export default async function TeamPage({ params }: Props) {
               const won = myScore > theirScore
               return (
                 <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                  <td className="td-left td-muted">{game.gameDate}</td>
+                  <td className="td-left td-muted">{formatGameDate(game.gameDate)}</td>
                   <td className="col-sticky td-left">
                     {isHome ? 'vs' : '@'}{' '}
                     <Link href={`/teams/${opponentAbbrev.toLowerCase()}`} className="table-link">
@@ -270,7 +279,7 @@ export default async function TeamPage({ params }: Props) {
               const opponentName = isHome ? game.awayTeamName : game.homeTeamName
               return (
                 <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                  <td className="td-left">{game.gameDate}</td>
+                  <td className="td-left">{formatGameDate(game.gameDate)}</td>
                   <td className="col-sticky td-left">
                     {isHome ? 'vs' : '@'}{' '}
                     <Link href={`/teams/${opponentAbbrev}`} className="table-link">

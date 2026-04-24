@@ -47,10 +47,10 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
           {showOrder && <th className="col-sticky-rank" style={{ width: '28px' }}>#</th>}
           <th className={showOrder ? 'col-sticky-team th-left' : 'col-sticky th-left'}>Player</th>
           <th>Pos</th>
-          <th>PA</th>
+          {!showOrder && <th>PA</th>}
           {!showOrder && <th>AB</th>}
           <th>HR</th>
-          <th>RBI</th>
+          {!showOrder && <th>RBI</th>}
           {!showOrder && <th>BB</th>}
           {!showOrder && <th>K</th>}
           <th>AVG</th>
@@ -73,10 +73,10 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
                 {b.batterName}
               </td>
               <td className="td-muted">{b.position}</td>
-              <td>{b.plateAppearances}</td>
+              {!showOrder && <td>{b.plateAppearances}</td>}
               {!showOrder && <td>{b.atBats}</td>}
               <td style={{ whiteSpace: 'nowrap' }}>{b.homeRuns}<RankBadge rank={ranks?.hr} /></td>
-              <td style={{ whiteSpace: 'nowrap' }}>{b.rbi}<RankBadge rank={ranks?.rbi} /></td>
+              {!showOrder && <td style={{ whiteSpace: 'nowrap' }}>{b.rbi}<RankBadge rank={ranks?.rbi} /></td>}
               {!showOrder && <td style={{ whiteSpace: 'nowrap' }}>{b.walks}<RankBadge rank={ranks?.bb} /></td>}
               {!showOrder && <td>{b.strikeouts}</td>}
               <td style={{ whiteSpace: 'nowrap' }}>

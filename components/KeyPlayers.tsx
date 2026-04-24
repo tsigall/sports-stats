@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { BatterStats, StarterStats, BatterLeagueRanks, PitcherLeagueRanks } from '@/lib/types'
 
 interface Props {
@@ -12,6 +13,15 @@ interface Props {
 
 function fmtRate(v: number): string {
   return v.toFixed(3).replace(/^0/, '')
+}
+
+function RankBadge({ rank }: { rank: number | undefined }) {
+  if (!rank) return null
+  return (
+    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '2px' }}>
+      #{rank}
+    </span>
+  )
 }
 
 function assignBatterRole(b: BatterStats, ranks?: BatterLeagueRanks): string {
@@ -42,8 +52,8 @@ interface Card {
   name: string
   pos: string
   role: string
-  line1: string
-  line2: string
+  line1: ReactNode
+  line2: ReactNode
   rankTag: string | null
 }
 
@@ -61,8 +71,8 @@ export default function KeyPlayers({ batters, rotation, bullpen, batterRanks, pi
       name: b.batterName,
       pos: b.position,
       role: assignBatterRole(b, ranks),
-      line1: `${fmtRate(b.avg)} / ${fmtRate(b.obp)} / ${fmtRate(b.slg)}`,
-      line2: `${b.oWar.toFixed(1)} oWAR · ${b.homeRuns} HR`,
+      line1: <>{b.oWar.toFixed(1)} oWAR · {b.homeRuns} HR<RankBadge rank={ranks?.hr} /></>,
+      line2: <>{fmtRate(b.avg)}<RankBadge rank={ranks?.avg} /> / {fmtRate(b.obp)}<RankBadge rank={ranks?.obp} /> / {fmtRate(b.slg)}<RankBadge rank={ranks?.slg} /></>,
       rankTag: bestRankTag(ranks),
     })
   }
@@ -77,8 +87,8 @@ export default function KeyPlayers({ batters, rotation, bullpen, batterRanks, pi
       name: starterToShow.pitcherName,
       pos: 'SP',
       role: isGameStarter ? "Today's Starter" : (starterToShow.strikeoutsPer9 >= 10.5 ? 'Strikeout Ace' : 'Ace'),
-      line1: `${starterToShow.war.toFixed(1)} WAR · ${starterToShow.fip.toFixed(2)} FIP`,
-      line2: `${starterToShow.strikeoutsPer9.toFixed(1)} K/9 · ${starterToShow.walksPer9.toFixed(1)} BB/9`,
+      line1: <>{starterToShow.war.toFixed(1)} WAR · {starterToShow.fip.toFixed(2)} FIP</>,
+      line2: <>{starterToShow.strikeoutsPer9.toFixed(1)} K/9<RankBadge rank={ranks?.k9} /> · {starterToShow.walksPer9.toFixed(1)} BB/9</>,
       rankTag: ranks?.era ? `ERA #${ranks.era}` : null,
     })
   }
@@ -92,8 +102,8 @@ export default function KeyPlayers({ batters, rotation, bullpen, batterRanks, pi
       name: fireman.pitcherName,
       pos: 'RP',
       role: 'Fireman',
-      line1: `${fireman.war.toFixed(1)} WAR · ${fireman.fip.toFixed(2)} FIP`,
-      line2: `${fireman.strikeoutsPer9.toFixed(1)} K/9`,
+      line1: <>{fireman.war.toFixed(1)} WAR · {fireman.fip.toFixed(2)} FIP</>,
+      line2: <>{fireman.strikeoutsPer9.toFixed(1)} K/9<RankBadge rank={ranks?.k9} /></>,
       rankTag: ranks?.era ? `ERA #${ranks.era}` : null,
     })
   }
