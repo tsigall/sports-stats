@@ -47,6 +47,7 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
           {showOrder && <th className="col-sticky-rank" style={{ width: '28px' }}>#</th>}
           <th className={showOrder ? 'col-sticky-team th-left' : 'col-sticky th-left'}>Player</th>
           <th>Pos</th>
+          {!showOrder && <th>oWAR</th>}
           {!showOrder && <th>PA</th>}
           {!showOrder && <th>AB</th>}
           <th>HR</th>
@@ -58,7 +59,6 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
           <th>SLG</th>
           <th>OPS</th>
           {!showOrder && <th>wOBA</th>}
-          {!showOrder && <th>oWAR</th>}
         </tr>
       </thead>
       <tbody>
@@ -73,6 +73,9 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
                 {b.batterName}
               </td>
               <td className="td-muted">{b.position}</td>
+              {!showOrder && <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
+                {b.oWar.toFixed(1)}
+              </td>}
               {!showOrder && <td>{b.plateAppearances}</td>}
               {!showOrder && <td>{b.atBats}</td>}
               <td style={{ whiteSpace: 'nowrap' }}>{b.homeRuns}<RankBadge rank={ranks?.hr} /></td>
@@ -92,9 +95,6 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
                 {fmtRate(b.ops)}<RankBadge rank={ranks?.ops} />
               </td>
               {!showOrder && <td>{fmtRate(b.woba)}</td>}
-              {!showOrder && <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
-                {b.oWar.toFixed(1)}
-              </td>}
             </tr>
           )
         })}
