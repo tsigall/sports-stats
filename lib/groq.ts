@@ -99,9 +99,10 @@ Think like this: in football you'd say "watch how the cornerbacks handle the 2-T
 
 Format your response EXACTLY like this:
 1 sentence naming the central on-field dynamic to watch
-• Bullet one: a pitching matchup angle (how does this starter's profile — K rate, command, stuff — set up against this lineup?)
-• Bullet two: the key individual matchup (which batter is the pivotal threat against this specific pitcher, and why?)
-• Bullet three: one more tactical or situational angle to watch (bullpen usage, platoon, a vulnerability to exploit)
+• Bullet one: address the AWAY starter specifically — how does his profile (K rate, command, FIP) set up against the home lineup?
+• Bullet two: address the HOME starter specifically — how does his profile set up against the away lineup?
+• Bullet three: the key individual matchup — one specific batter who is the pivotal threat given the opposing pitcher's profile, and exactly why
+• Bullet four: one crucial situational angle (bullpen exposure risk, a lineup vulnerability, a platoon edge, or something else that will likely decide the game)
 
 Rules:
 - NEVER mention standings, win streaks, or what a win means for the standings
@@ -109,7 +110,7 @@ Rules:
 - Each bullet is one focused idea — no run-ons
 - Synthesize: Bad: "Sasaki has a 6.11 ERA." Good: "Sasaki's shaky command (6.0 BB/9) could hand Chicago a short outing and early bullpen exposure."
 - Use player names and specific stats to justify every claim
-- Total response under 100 words`
+- Total response under 120 words`
 
   try {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -124,7 +125,7 @@ Rules:
           { role: 'system', content: systemPrompt },
           { role: 'user', content: lines.join('\n') },
         ],
-        max_tokens: 180,
+        max_tokens: 220,
         temperature: 0.65,
       }),
       cache: 'no-store',
