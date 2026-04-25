@@ -92,13 +92,21 @@ function LinescoreTable({ linescore, awayAbbrev, homeAbbrev }: {
   awayAbbrev: string
   homeAbbrev: string
 }) {
+  // Always show at least 9 innings; pad with empty entries for innings not yet played
+  const maxInning = Math.max(9, ...linescore.innings.map(i => i.num))
+  const byNum = new Map(linescore.innings.map(i => [i.num, i]))
+  const innings = Array.from({ length: maxInning }, (_, idx) => {
+    const num = idx + 1
+    return byNum.get(num) ?? { num, home: {}, away: {} }
+  })
+
   return (
     <div style={{ marginBottom: '16px', overflowX: 'auto' }}>
       <table className="data-table" style={{ width: 'auto' }}>
         <thead>
           <tr>
             <th className="th-left" style={{ minWidth: '40px' }}></th>
-            {linescore.innings.map(inn => (
+            {innings.map(inn => (
               <th key={inn.num} style={{ minWidth: '22px' }}>{inn.num}</th>
             ))}
             <th style={{ borderLeft: '2px solid #ccc' }}>R</th>
@@ -113,7 +121,7 @@ function LinescoreTable({ linescore, awayAbbrev, homeAbbrev }: {
           ].map(({ label, side, total }, i) => (
             <tr key={label} className={i % 2 === 0 ? '' : 'row-alt'}>
               <td className="td-left" style={{ fontWeight: 700, paddingLeft: '8px' }}>{label}</td>
-              {linescore.innings.map(inn => (
+              {innings.map(inn => (
                 <td key={inn.num}>
                   {inn[side].runs !== undefined ? inn[side].runs : <span style={{ color: '#ccc' }}>–</span>}
                 </td>
