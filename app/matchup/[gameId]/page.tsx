@@ -334,49 +334,6 @@ export default async function MatchupPage({ params }: Props) {
         {favored}
       </p>
 
-      <WhatToWatch
-        homeTeamId={game.homeTeamId}
-        awayTeamId={game.awayTeamId}
-        homeName={game.homeTeamName}
-        awayName={game.awayTeamName}
-        homeAbbrev={game.homeTeamAbbreviation}
-        awayAbbrev={game.awayTeamAbbreviation}
-        homeNetRank={homeNetRank}
-        awayNetRank={awayNetRank}
-        homeOffRank={homeOffRank}
-        awayOffRank={awayOffRank}
-        homePitRank={homePitRank}
-        awayPitRank={awayPitRank}
-        homeStarter={homeStarter}
-        awayStarter={awayStarter}
-        pitcherRanks={leagueRanks.pitchers}
-        homeBatters={homeBatters}
-        awayBatters={awayBatters}
-        batterRanks={leagueRanks.batters}
-        homeRecentResults={homeRecentResults}
-        awayRecentResults={awayRecentResults}
-        narrative={narrative}
-      />
-
-      <KeyPlayers
-        batters={awayBatters}
-        rotation={awaySplit.rotation}
-        bullpen={awaySplit.bullpen}
-        batterRanks={leagueRanks.batters}
-        pitcherRanks={leagueRanks.pitchers}
-        label={game.awayTeamName}
-        starter={awayStarter}
-      />
-      <KeyPlayers
-        batters={homeBatters}
-        rotation={homeSplit.rotation}
-        bullpen={homeSplit.bullpen}
-        batterRanks={leagueRanks.batters}
-        pitcherRanks={leagueRanks.pitchers}
-        label={game.homeTeamName}
-        starter={homeStarter}
-      />
-
       <div className="section-label">Probable Starters</div>
       {!homeStarter && !awayStarter ? (
         <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No probable pitchers announced yet.</p>
@@ -423,6 +380,49 @@ export default async function MatchupPage({ params }: Props) {
         </table>
         </div>
       )}
+
+      <WhatToWatch
+        homeTeamId={game.homeTeamId}
+        awayTeamId={game.awayTeamId}
+        homeName={game.homeTeamName}
+        awayName={game.awayTeamName}
+        homeAbbrev={game.homeTeamAbbreviation}
+        awayAbbrev={game.awayTeamAbbreviation}
+        homeNetRank={homeNetRank}
+        awayNetRank={awayNetRank}
+        homeOffRank={homeOffRank}
+        awayOffRank={awayOffRank}
+        homePitRank={homePitRank}
+        awayPitRank={awayPitRank}
+        homeStarter={homeStarter}
+        awayStarter={awayStarter}
+        pitcherRanks={leagueRanks.pitchers}
+        homeBatters={homeBatters}
+        awayBatters={awayBatters}
+        batterRanks={leagueRanks.batters}
+        homeRecentResults={homeRecentResults}
+        awayRecentResults={awayRecentResults}
+        narrative={narrative}
+      />
+
+      <KeyPlayers
+        batters={awayBatters}
+        rotation={awaySplit.rotation}
+        bullpen={awaySplit.bullpen}
+        batterRanks={leagueRanks.batters}
+        pitcherRanks={leagueRanks.pitchers}
+        label={game.awayTeamName}
+        starter={null}
+      />
+      <KeyPlayers
+        batters={homeBatters}
+        rotation={homeSplit.rotation}
+        bullpen={homeSplit.bullpen}
+        batterRanks={leagueRanks.batters}
+        pitcherRanks={leagueRanks.pitchers}
+        label={game.homeTeamName}
+        starter={null}
+      />
 
       {/* Bullpen */}
       {[
