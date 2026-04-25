@@ -282,6 +282,15 @@ export default async function MatchupPage({ params }: Props) {
             {game.homeTeamName}
           </Link>
         </h2>
+        <span style={{
+          fontSize: '13px',
+          fontWeight: 700,
+          color: 'var(--color-accent)',
+          whiteSpace: 'nowrap',
+          alignSelf: 'center',
+        }}>
+          {favored}
+        </span>
       </div>
       <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: '0 0 12px' }}>
         {formatGameDate(game.gameDate)} · {game.status === 'Final' ? 'Final' : game.status === 'Live' ? `Live — ${linescore?.inningState ?? ''} ${linescore?.currentInning ?? ''}` : game.gameTime}
@@ -338,10 +347,6 @@ export default async function MatchupPage({ params }: Props) {
       </table>
       </div>
 
-      <p style={{ fontSize: '12px', fontWeight: 700, marginBottom: '12px', color: 'var(--color-text-primary)' }}>
-        {favored}
-      </p>
-
       <div className="section-label">Probable Starters</div>
       {!homeStarter && !awayStarter ? (
         <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No probable pitchers announced yet.</p>
@@ -389,6 +394,7 @@ export default async function MatchupPage({ params }: Props) {
         </div>
       )}
 
+      <div style={{ marginTop: '20px' }}>
       <WhatToWatch
         homeTeamId={game.homeTeamId}
         awayTeamId={game.awayTeamId}
@@ -412,6 +418,7 @@ export default async function MatchupPage({ params }: Props) {
         awayRecentResults={awayRecentResults}
         narrative={narrative}
       />
+      </div>
 
       <KeyPlayers
         batters={awayBatters}
