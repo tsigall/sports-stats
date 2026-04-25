@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { BatterStats, StarterStats, ScheduleGame, BatterLeagueRanks, PitcherLeagueRanks } from '@/lib/types'
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
   batterRanks: Record<number, BatterLeagueRanks>
   homeRecentResults: ScheduleGame[]
   awayRecentResults: ScheduleGame[]
+  narrative?: string | null
 }
 
 function computeStreak(results: ScheduleGame[], teamId: number): { type: string; n: number } {
@@ -47,6 +49,7 @@ export default function WhatToWatch({
   homeStarter, awayStarter,
   pitcherRanks, homeBatters, awayBatters, batterRanks,
   homeRecentResults, awayRecentResults,
+  narrative,
 }: Props) {
   const bullets: string[] = []
 
@@ -113,10 +116,7 @@ export default function WhatToWatch({
     bullets.push(`Clear quality gap — ${better} (#${betterRank} overall) faces ${worse} (#${worseRank}).`)
   }
 
-  const displayed = bullets.slice(0, 5)
-  if (displayed.length === 0) return null
-
-  return (
+  const wrapper = (children: ReactNode) => (
     <div style={{
       margin: '0 0 14px',
       padding: '10px 12px',
@@ -133,13 +133,28 @@ export default function WhatToWatch({
       }}>
         What to Watch
       </div>
-      <ul style={{ margin: 0, padding: '0 0 0 16px', listStyle: 'disc' }}>
-        {displayed.map((b, i) => (
-          <li key={i} style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: 1.65, marginBottom: '1px' }}>
-            {b}
-          </li>
-        ))}
-      </ul>
+      {children}
     </div>
+  )
+
+  if (narrative) {
+    return wrapper(
+      <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: 1.65 }}>
+        {narrative}
+      </p>
+    )
+  }
+
+  const displayed = bullets.slice(0, 5)
+  if (displayed.length === 0) return null
+
+  return wrapper(
+    <ul style={{ margin: 0, padding: '0 0 0 16px', listStyle: 'disc' }}>
+      {displayed.map((b, i) => (
+        <li key={i} style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: 1.65, marginBottom: '1px' }}>
+          {b}
+        </li>
+      ))}
+    </ul>
   )
 }

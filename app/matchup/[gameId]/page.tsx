@@ -19,6 +19,7 @@ import { HOME_FIELD_ADVANTAGE_RUNS } from '@/lib/constants'
 import BatterTable from '@/components/BatterTable'
 import KeyPlayers from '@/components/KeyPlayers'
 import WhatToWatch from '@/components/WhatToWatch'
+import { generateGameNarrative } from '@/lib/groq'
 
 // Matchup page makes ~30+ parallel player API calls in the worst case.
 // Give Vercel a larger timeout budget to be safe.
@@ -200,6 +201,33 @@ export default async function MatchupPage({ params }: Props) {
   const awayOffRank = rankTeam(game.awayTeamId, 'offWarPerGame')
   const awayPitRank = rankTeam(game.awayTeamId, 'pitWarPerGame')
 
+  const narrative = await generateGameNarrative({
+    awayName: game.awayTeamName,
+    homeName: game.homeTeamName,
+    awayAbbrev: game.awayTeamAbbreviation,
+    homeAbbrev: game.homeTeamAbbreviation,
+    awayTeamId: game.awayTeamId,
+    homeTeamId: game.homeTeamId,
+    awayWins: awayRecord.wins,
+    awayLosses: awayRecord.losses,
+    homeWins: homeRecord.wins,
+    homeLosses: homeRecord.losses,
+    awayNetRank,
+    homeNetRank,
+    awayOffRank,
+    homeOffRank,
+    awayPitRank,
+    homePitRank,
+    awayStarter,
+    homeStarter,
+    pitcherRanks: leagueRanks.pitchers,
+    homeBatters,
+    awayBatters,
+    batterRanks: leagueRanks.batters,
+    homeRecentResults,
+    awayRecentResults,
+  })
+
   // Build each team's displayed lineup.
   // Prefer the actual posted order from /boxscore; otherwise fall back to top-9-by-PA
   // using the same sort rule as the team page.
@@ -327,6 +355,7 @@ export default async function MatchupPage({ params }: Props) {
         batterRanks={leagueRanks.batters}
         homeRecentResults={homeRecentResults}
         awayRecentResults={awayRecentResults}
+        narrative={narrative}
       />
 
       <KeyPlayers
