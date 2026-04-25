@@ -123,15 +123,21 @@ export default function WhatToWatch({
       background: 'var(--color-row-alt)',
       borderLeft: '3px solid var(--color-accent)',
     }}>
-      <div style={{
-        fontSize: '10px',
-        fontWeight: 700,
-        textTransform: 'uppercase',
-        letterSpacing: '0.9px',
-        color: 'var(--color-text-muted)',
-        marginBottom: '6px',
-      }}>
-        What to Watch
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '6px' }}>
+        <div style={{
+          fontSize: '10px',
+          fontWeight: 700,
+          textTransform: 'uppercase',
+          letterSpacing: '0.9px',
+          color: 'var(--color-text-muted)',
+        }}>
+          What to Watch
+        </div>
+        {narrative && (
+          <div style={{ fontSize: '9px', color: 'var(--color-text-muted)', letterSpacing: '0.5px' }}>
+            AI Generated
+          </div>
+        )}
       </div>
       {children}
     </div>
