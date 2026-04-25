@@ -42,6 +42,23 @@ function computeStreak(results: ScheduleGame[], teamId: number): string {
   return `${first}${n}`
 }
 
+function topBattersForTeam(
+  batters: BatterStats[],
+  batterRanks: Record<number, BatterLeagueRanks>,
+  teamAbbrev: string,
+  n: number,
+): string[] {
+  const ranked = batters
+    .map(b => ({ b, opsRank: batterRanks[b.batterId]?.ops ?? 999 }))
+    .sort((a, z) => a.opsRank - z.opsRank)
+    .slice(0, n)
+
+  return ranked.map(({ b, opsRank }) => {
+    const rankStr = opsRank < 999 ? ` (OPS #${opsRank} MLB)` : ''
+    return `  ${b.batterName} (${teamAbbrev}): .${Math.round(b.avg * 1000)} AVG, ${b.homeRuns} HR, ${b.rbi} RBI, ${b.ops.toFixed(3)} OPS${rankStr}`
+  })
+}
+
 export async function generateGameNarrative(ctx: GameNarrativeContext): Promise<string | null> {
   const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) return null
@@ -49,35 +66,46 @@ export async function generateGameNarrative(ctx: GameNarrativeContext): Promise<
   const awayStreak = computeStreak(ctx.awayRecentResults, ctx.awayTeamId)
   const homeStreak = computeStreak(ctx.homeRecentResults, ctx.homeTeamId)
 
-  // Find top batter (OPS top 15) across both lineups
-  const allBatters = [
-    ...ctx.awayBatters.map(b => ({ ...b, teamAbbrev: ctx.awayAbbrev })),
-    ...ctx.homeBatters.map(b => ({ ...b, teamAbbrev: ctx.homeAbbrev })),
-  ]
-  let topBatter: { name: string; teamAbbrev: string; opsRank: number } | null = null
-  for (const b of allBatters) {
-    const rank = ctx.batterRanks[b.batterId]?.ops
-    if (rank && rank <= 15 && (!topBatter || rank < topBatter.opsRank)) {
-      topBatter = { name: b.batterName, teamAbbrev: b.teamAbbrev, opsRank: rank }
+  const lines: string[] = []
+
+  // Teams overview
+  lines.push(`TEAMS`)
+  lines.push(`${ctx.awayName} (${ctx.awayWins}-${ctx.awayLosses}): #${ctx.awayNetRank} overall, #${ctx.awayOffRank} offense, #${ctx.awayPitRank} pitching${awayStreak ? `, streak: ${awayStreak}` : ''}`)
+  lines.push(`${ctx.homeName} (${ctx.homeWins}-${ctx.homeLosses}): #${ctx.homeNetRank} overall, #${ctx.homeOffRank} offense, #${ctx.homePitRank} pitching${homeStreak ? `, streak: ${homeStreak}` : ''} (home)`)
+
+  // Starters
+  lines.push(`\nSTARTERS`)
+  for (const { s, abbrev } of [{ s: ctx.awayStarter, abbrev: ctx.awayAbbrev }, { s: ctx.homeStarter, abbrev: ctx.homeAbbrev }]) {
+    if (s) {
+      const eraRank = ctx.pitcherRanks[s.pitcherId]?.era
+      const k9Rank = ctx.pitcherRanks[s.pitcherId]?.k9
+      lines.push(`${s.pitcherName} (${abbrev}): ERA ${s.era?.toFixed(2) ?? 'N/A'}${eraRank ? ` (#${eraRank} MLB)` : ''}, FIP ${s.fip.toFixed(2)}, K/9 ${s.strikeoutsPer9.toFixed(1)}${k9Rank ? ` (#${k9Rank} MLB)` : ''}, BB/9 ${s.walksPer9.toFixed(1)}, WAR ${s.war.toFixed(1)}`)
+    } else {
+      lines.push(`${abbrev} starter: TBD`)
     }
   }
 
-  const lines: string[] = [
-    `${ctx.awayName} (${ctx.awayWins}-${ctx.awayLosses}, #${ctx.awayNetRank} overall, #${ctx.awayOffRank} offense, #${ctx.awayPitRank} pitching) at ${ctx.homeName} (${ctx.homeWins}-${ctx.homeLosses}, #${ctx.homeNetRank} overall, #${ctx.homeOffRank} offense, #${ctx.homePitRank} pitching)`,
-  ]
+  // Top batters per team
+  const awayTop = topBattersForTeam(ctx.awayBatters, ctx.batterRanks, ctx.awayAbbrev, 3)
+  const homeTop = topBattersForTeam(ctx.homeBatters, ctx.batterRanks, ctx.homeAbbrev, 3)
+  lines.push(`\nKEY BATTERS — ${ctx.awayAbbrev}`)
+  lines.push(...awayTop)
+  lines.push(`\nKEY BATTERS — ${ctx.homeAbbrev}`)
+  lines.push(...homeTop)
 
-  if (ctx.awayStarter) {
-    const eraRank = ctx.pitcherRanks[ctx.awayStarter.pitcherId]?.era
-    lines.push(`${ctx.awayAbbrev} starter: ${ctx.awayStarter.pitcherName} (ERA ${ctx.awayStarter.era?.toFixed(2) ?? 'N/A'}${eraRank ? `, #${eraRank} ERA in MLB` : ''}, FIP ${ctx.awayStarter.fip.toFixed(2)})`)
-  }
-  if (ctx.homeStarter) {
-    const eraRank = ctx.pitcherRanks[ctx.homeStarter.pitcherId]?.era
-    lines.push(`${ctx.homeAbbrev} starter: ${ctx.homeStarter.pitcherName} (ERA ${ctx.homeStarter.era?.toFixed(2) ?? 'N/A'}${eraRank ? `, #${eraRank} ERA in MLB` : ''}, FIP ${ctx.homeStarter.fip.toFixed(2)})`)
-  }
+  const systemPrompt = `You are a sharp baseball analyst writing a game preview for a knowledgeable fan.
 
-  if (awayStreak) lines.push(`${ctx.awayAbbrev} recent streak: ${awayStreak}`)
-  if (homeStreak) lines.push(`${ctx.homeAbbrev} recent streak: ${homeStreak}`)
-  if (topBatter) lines.push(`Top batter in game: ${topBatter.name} (${topBatter.teamAbbrev}), #${topBatter.opsRank} OPS in MLB`)
+Format your response EXACTLY like this — no deviations:
+1 sentence of narrative context (what makes this game interesting overall)
+• Bullet one (specific pitching angle)
+• Bullet two (specific batter or lineup angle)
+• Bullet three (streak, standings, or matchup context)
+
+Rules:
+- Each bullet is one short clause — no run-ons, no conjunctions chaining ideas
+- Do not start the opening sentence with "In this matchup", "This game", or "Here's"
+- Be specific: use names, numbers, ranks
+- Keep total response under 100 words`
 
   try {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -89,15 +117,11 @@ export async function generateGameNarrative(ctx: GameNarrativeContext): Promise<
       body: JSON.stringify({
         model: 'llama-3.3-70b-versatile',
         messages: [
-          {
-            role: 'system',
-            content:
-              "You are a sharp baseball analyst writing a 2-3 sentence game preview. Be specific, direct, and informative. Write for a fan who knows the game. Do not start with phrases like 'In this matchup' or 'Here's what to watch'. Use the stats to write something insightful about what makes this game interesting.",
-          },
+          { role: 'system', content: systemPrompt },
           { role: 'user', content: lines.join('\n') },
         ],
-        max_tokens: 150,
-        temperature: 0.7,
+        max_tokens: 180,
+        temperature: 0.65,
       }),
       cache: 'no-store',
     })

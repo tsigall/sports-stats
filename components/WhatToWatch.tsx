@@ -138,10 +138,26 @@ export default function WhatToWatch({
   )
 
   if (narrative) {
+    const parts = narrative.split('\n').map(l => l.trim()).filter(Boolean)
+    const intro = parts.find(l => !l.startsWith('•'))
+    const bullets2 = parts.filter(l => l.startsWith('•')).map(l => l.slice(1).trim())
     return wrapper(
-      <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: 1.65 }}>
-        {narrative}
-      </p>
+      <div>
+        {intro && (
+          <p style={{ margin: '0 0 6px', fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: 1.65 }}>
+            {intro}
+          </p>
+        )}
+        {bullets2.length > 0 && (
+          <ul style={{ margin: 0, padding: '0 0 0 16px', listStyle: 'disc' }}>
+            {bullets2.map((b, i) => (
+              <li key={i} style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: 1.65, marginBottom: '1px' }}>
+                {b}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     )
   }
 
