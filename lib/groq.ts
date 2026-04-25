@@ -70,8 +70,8 @@ export async function generateGameNarrative(ctx: GameNarrativeContext): Promise<
 
   // Teams overview
   lines.push(`TEAMS`)
-  lines.push(`${ctx.awayName} (${ctx.awayWins}-${ctx.awayLosses}): #${ctx.awayNetRank} overall, #${ctx.awayOffRank} offense, #${ctx.awayPitRank} pitching${awayStreak ? `, streak: ${awayStreak}` : ''}`)
-  lines.push(`${ctx.homeName} (${ctx.homeWins}-${ctx.homeLosses}): #${ctx.homeNetRank} overall, #${ctx.homeOffRank} offense, #${ctx.homePitRank} pitching${homeStreak ? `, streak: ${homeStreak}` : ''} (home)`)
+  lines.push(`${ctx.awayName}: #${ctx.awayNetRank} overall, #${ctx.awayOffRank} offense, #${ctx.awayPitRank} pitching`)
+  lines.push(`${ctx.homeName}: #${ctx.homeNetRank} overall, #${ctx.homeOffRank} offense, #${ctx.homePitRank} pitching (home)`)
 
   // Starters
   lines.push(`\nSTARTERS`)
@@ -93,20 +93,23 @@ export async function generateGameNarrative(ctx: GameNarrativeContext): Promise<
   lines.push(`\nKEY BATTERS — ${ctx.homeAbbrev}`)
   lines.push(...homeTop)
 
-  const systemPrompt = `You are a sharp baseball analyst writing a game preview for a knowledgeable fan.
+  const systemPrompt = `You are a baseball analyst preparing a viewer who is about to watch this game. Your job is to tell them what to look for ON THE FIELD — specific matchups and dynamics that will determine the outcome.
 
-Format your response EXACTLY like this — no deviations:
-1 sentence of narrative context (the single most interesting storyline of this game)
-• Bullet one: a pitching angle — compare or contrast the two starters, or flag a vulnerability
-• Bullet two: an offensive angle — who in the lineup is the key threat and why, given the opposing pitcher
-• Bullet three: context — standings, streak, or what's at stake
+Think like this: in football you'd say "watch how the cornerbacks handle the 2-TE sets" or "this linebacker is crucial because the QB loves the middle of the field." Do the same for baseball — pitcher vs. lineup interactions, a specific batter who is the key threat given the opposing starter's profile, a tactical angle that will matter.
+
+Format your response EXACTLY like this:
+1 sentence naming the central on-field dynamic to watch
+• Bullet one: a pitching matchup angle (how does this starter's profile — K rate, command, stuff — set up against this lineup?)
+• Bullet two: the key individual matchup (which batter is the pivotal threat against this specific pitcher, and why?)
+• Bullet three: one more tactical or situational angle to watch (bullpen usage, platoon, a vulnerability to exploit)
 
 Rules:
-- Synthesize, don't recite. Bad: "Colin Rea has a 3.00 ERA." Good: "Rea's 3.27 FIP gives Chicago a clear edge on the mound."
-- Each bullet is one focused clause — no run-ons, no "and" chaining two ideas
-- Use names and ranks; skip generic phrases like "both teams", "this matchup", "key players"
-- Do not start the opening sentence with "In this matchup", "This game", or "Here's"
-- Total response under 90 words`
+- NEVER mention standings, win streaks, or what a win means for the standings
+- NEVER say "reeling", "momentum", "statement game", or anything about records
+- Each bullet is one focused idea — no run-ons
+- Synthesize: Bad: "Sasaki has a 6.11 ERA." Good: "Sasaki's shaky command (6.0 BB/9) could hand Chicago a short outing and early bullpen exposure."
+- Use player names and specific stats to justify every claim
+- Total response under 100 words`
 
   try {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
