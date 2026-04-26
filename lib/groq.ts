@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import type { StarterStats, ScheduleGame, BatterStats, BatterLeagueRanks, PitcherLeagueRanks } from './types'
 
 interface GameNarrativeContext {
@@ -59,7 +60,7 @@ function topBattersForTeam(
   })
 }
 
-export async function generateGameNarrative(ctx: GameNarrativeContext): Promise<string | null> {
+async function generateGameNarrativeRaw(ctx: GameNarrativeContext): Promise<string | null> {
   const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) return null
 
@@ -137,4 +138,12 @@ Rules:
   } catch {
     return null
   }
+}
+
+export function generateGameNarrative(gameId: number, ctx: GameNarrativeContext): Promise<string | null> {
+  return unstable_cache(
+    () => generateGameNarrativeRaw(ctx),
+    ['game-narrative', gameId.toString()],
+    { revalidate: 86400, tags: [`game-narrative-${gameId}`] },
+  )()
 }

@@ -209,7 +209,10 @@ export default async function MatchupPage({ params }: Props) {
   const awayOffRank = rankTeam(game.awayTeamId, 'offWarPerGame')
   const awayPitRank = rankTeam(game.awayTeamId, 'pitWarPerGame')
 
-  const narrative = await generateGameNarrative({
+  const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+  const isFutureGame = game.gameDate > todayET
+
+  const narrative = isFutureGame ? null : await generateGameNarrative(gameId, {
     awayName: game.awayTeamName,
     homeName: game.homeTeamName,
     awayAbbrev: game.awayTeamAbbreviation,
@@ -417,6 +420,7 @@ export default async function MatchupPage({ params }: Props) {
         homeRecentResults={homeRecentResults}
         awayRecentResults={awayRecentResults}
         narrative={narrative}
+        upcomingGame={isFutureGame}
       />
       </div>
 

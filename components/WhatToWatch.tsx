@@ -23,6 +23,7 @@ interface Props {
   homeRecentResults: ScheduleGame[]
   awayRecentResults: ScheduleGame[]
   narrative?: string | null
+  upcomingGame?: boolean
 }
 
 function computeStreak(results: ScheduleGame[], teamId: number): { type: string; n: number } {
@@ -50,6 +51,7 @@ export default function WhatToWatch({
   pitcherRanks, homeBatters, awayBatters, batterRanks,
   homeRecentResults, awayRecentResults,
   narrative,
+  upcomingGame,
 }: Props) {
   const bullets: string[] = []
 
@@ -133,7 +135,7 @@ export default function WhatToWatch({
         }}>
           What to Watch
         </div>
-        {narrative && (
+        {narrative && !upcomingGame && (
           <div style={{ fontSize: '9px', color: 'var(--color-text-muted)', letterSpacing: '0.5px' }}>
             AI Generated
           </div>
@@ -142,6 +144,14 @@ export default function WhatToWatch({
       {children}
     </div>
   )
+
+  if (upcomingGame) {
+    return wrapper(
+      <p style={{ margin: 0, fontSize: '12px', color: 'var(--color-text-muted)', fontStyle: 'italic' }}>
+        AI overview available on gameday.
+      </p>
+    )
+  }
 
   if (narrative) {
     const parts = narrative.split('\n').map(l => l.trim()).filter(Boolean)
