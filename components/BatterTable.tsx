@@ -48,6 +48,7 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
           {showOrder && <th className="col-sticky-rank" style={{ width: '28px' }}>#</th>}
           <th className={showOrder ? 'col-sticky-team th-left' : 'col-sticky th-left'}>Player</th>
           <th>Pos</th>
+          <th>B</th>
           {!showOrder && <th>oWAR</th>}
           {!showOrder && <th>PA</th>}
           {!showOrder && <th>AB</th>}
@@ -74,6 +75,7 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
                 {b.batterName}
               </td>
               <td className="td-muted">{b.position}</td>
+              <td className="td-muted">{b.batHand ?? '—'}</td>
               {!showOrder && <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
                 {b.oWar.toFixed(1)}
               </td>}

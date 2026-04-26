@@ -309,6 +309,7 @@ async function fetchBatterStats(
   teamId: number,
   position: string,
   homeAbbrev: string,
+  batHand?: string,
 ): Promise<BatterStats | null> {
   const res = await fetch(
     `${BASE_URL}/people/${batterId}/stats?stats=season&season=${SEASON}&group=hitting`,
@@ -349,6 +350,7 @@ async function fetchBatterStats(
     batterName,
     teamId,
     position,
+    batHand,
     plateAppearances: pa,
     atBats: ab,
     homeRuns,
@@ -372,15 +374,34 @@ export async function fetchTeamBatters(teamId: number, homeAbbrev: string): Prom
     { next: { revalidate: 3600 } }
   )
   const rosterData = await rosterRes.json()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const positionPlayers = (rosterData.roster ?? []).filter(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (p: any) => p.position?.abbreviation && p.position.abbreviation !== 'P'
   )
 
+  // Bulk-fetch bat side for all position players in one call (cached 24h — hand doesn't change)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ids = positionPlayers.map((p: any) => p.person.id).join(',')
+  const batSideById = new Map<number, string>()
+  if (ids) {
+    try {
+      const peopleRes = await fetch(
+        `${BASE_URL}/people?personIds=${ids}`,
+        { next: { revalidate: 86400 } }
+      )
+      const peopleData = await peopleRes.json()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      for (const person of peopleData.people ?? []) {
+        if (person.batSide?.code) batSideById.set(person.id, person.batSide.code)
+      }
+    } catch { /* non-fatal — batHand will just be undefined */ }
+  }
+
   const results = await Promise.all(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     positionPlayers.map((p: any) =>
-      fetchBatterStats(p.person.id, p.person.fullName, teamId, p.position.abbreviation, homeAbbrev)
+      fetchBatterStats(p.person.id, p.person.fullName, teamId, p.position.abbreviation, homeAbbrev, batSideById.get(p.person.id))
     )
   )
   return results.filter((r): r is BatterStats => r !== null)

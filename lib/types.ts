@@ -107,6 +107,7 @@ export interface BatterStats {
   batterName: string
   teamId: number
   position: string              // "SS", "CF", "DH", etc.
+  batHand?: string              // 'L', 'R', or 'S' (switch)
   plateAppearances: number
   atBats: number
   homeRuns: number
