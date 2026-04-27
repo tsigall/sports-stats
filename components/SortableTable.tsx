@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import type { TeamMetrics } from '@/lib/types'
 
-type SortKey = keyof Pick<TeamMetrics, 'netAdjRPerGame' | 'offWarPerGame' | 'pitWarPerGame' | 'actualRdPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck'
+type SortKey = keyof Pick<TeamMetrics, 'netAdjRPerGame' | 'offWarPerGame' | 'pitWarPerGame' | 'actualRdPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct'
 
 interface Props {
   teams: TeamMetrics[]
@@ -49,8 +49,13 @@ function luckOf(t: TeamMetrics): number {
   return t.gamesPlayed > 0 ? t.wins - t.pythWins : 0
 }
 
+function winPctOf(t: TeamMetrics): number {
+  return t.gamesPlayed > 0 ? t.wins / t.gamesPlayed : 0
+}
+
 function teamVal(t: TeamMetrics, key: SortKey): number {
   if (key === 'luck') return luckOf(t)
+  if (key === 'winPct') return winPctOf(t)
   return t[key as keyof TeamMetrics] as number
 }
 
@@ -210,6 +215,9 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                 >L{sortKey === 'losses' ? (sortDesc ? ' ▼' : ' ▲') : ''}</button>
               </div>
             </th>
+            <th style={{ ...stickyTh, width: '1px' }} title="Win percentage (W / G)">
+              <SortBtn sortK="winPct" label="W%" />
+            </th>
             <th style={{ ...stickyTh, width: '1px' }} title="Pythagorean expected W-L based on run differential">
               <SortBtn sortK="pythWins" label="xW–xL" />
             </th>
@@ -322,6 +330,18 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                   whiteSpace: 'nowrap',
                 }}>
                   {team.wins}–{team.losses}
+                </td>
+                <td style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '10.5px',
+                  color: sortKey === 'winPct' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                  textAlign: 'center',
+                  padding: '3px 8px 3px 4px',
+                  lineHeight: '19px',
+                  borderBottom: '1px solid var(--color-border)',
+                  whiteSpace: 'nowrap',
+                }}>
+                  {winPctOf(team).toFixed(3).replace(/^0/, '')}
                 </td>
                 <td style={{
                   fontFamily: 'var(--font-mono)',
