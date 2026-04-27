@@ -326,7 +326,7 @@ export default async function TeamPage({ params }: Props) {
               )
             })}
 
-            {liveGame ? (
+            {liveGame && (
               <tr className="schedule-live-row">
                 <td className="td-left">{formatGameDate(liveGame.gameDate)}</td>
                 <td className="col-sticky td-left">
@@ -343,18 +343,15 @@ export default async function TeamPage({ params }: Props) {
                   <Link href={`/matchup/${liveGame.gameId}`} className="table-link-action">Matchup →</Link>
                 </td>
               </tr>
-            ) : (
-              <tr className="schedule-divider-row">
-                <td colSpan={4}>Today</td>
-              </tr>
             )}
 
             {upcomingGames.map((game, i) => {
               const isHome = game.homeTeamId === teamId
               const opponentAbbrev = isHome ? game.awayTeamAbbreviation : game.homeTeamAbbreviation
               const opponentName = isHome ? game.awayTeamName : game.homeTeamName
+              const isNext = !liveGame && i === 0
               return (
-                <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
+                <tr key={game.gameId} className={isNext ? 'schedule-next-row' : i % 2 === 1 ? 'row-odd' : 'row-even'}>
                   <td className="td-left">{formatGameDate(game.gameDate)}</td>
                   <td className="col-sticky td-left">
                     {isHome ? 'vs' : '@'}{' '}
