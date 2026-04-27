@@ -51,26 +51,19 @@ export default async function RankingsPage() {
     divisionMap[batting.teamId] = DIVISION_SHORT[record.divisionName] ?? ''
   }
 
-  const topTeam = teams.length > 0
-    ? teams.reduce((best, t) => t.netAdjRPerGame > best.netAdjRPerGame ? t : best)
-    : null
-  const gamesPlayed = teams[0]?.gamesPlayed ?? 0
-
-  const calloutLabel: React.CSSProperties = {
-    fontSize: '8px',
-    fontFamily: 'var(--font-sans)',
-    textTransform: 'uppercase',
-    letterSpacing: '1.1px',
-    color: 'var(--color-hero-text-muted)',
-    marginTop: '4px',
+  // Division leaders: top team by Net AdjR per division
+  const DIVISION_ORDER = ['AL E', 'AL C', 'AL W', 'NL E', 'NL C', 'NL W']
+  const divisionLeaderMap: Record<string, TeamMetrics> = {}
+  for (const team of teams) {
+    const div = divisionMap[team.teamId]
+    if (!div) continue
+    if (!divisionLeaderMap[div] || team.netAdjRPerGame > divisionLeaderMap[div].netAdjRPerGame) {
+      divisionLeaderMap[div] = team
+    }
   }
-  const calloutValue: React.CSSProperties = {
-    fontFamily: 'var(--font-serif)',
-    fontSize: '21px',
-    fontWeight: 400,
-    color: 'var(--color-hero-text)',
-    lineHeight: 1,
-  }
+  const divisionLeaders = DIVISION_ORDER
+    .map(div => ({ div, team: divisionLeaderMap[div] }))
+    .filter((x): x is { div: string; team: TeamMetrics } => Boolean(x.team))
 
   return (
     <div>
@@ -115,28 +108,24 @@ export default async function RankingsPage() {
             </span>
           </div>
 
-          {/* Quick-stat callouts — hidden on mobile */}
-          <div className="hero-stats hero-callouts">
-            <div style={{ textAlign: 'right' }}>
-              <div className="hero-stat-value" style={calloutValue}>{gamesPlayed}</div>
-              <div className="hero-stat-label" style={calloutLabel}>Games Played</div>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <div className="hero-stat-value" style={calloutValue}>{teams.length}</div>
-              <div className="hero-stat-label" style={calloutLabel}>Teams Ranked</div>
-            </div>
-            {topTeam && (
-              <div style={{ textAlign: 'right' }}>
-                <div className="hero-stat-value" style={{ ...calloutValue, color: 'var(--color-accent)' }}>
-                  {topTeam.netAdjRPerGame >= 0 ? '+' : ''}{topTeam.netAdjRPerGame.toFixed(1)}
+          {/* Division leaders — hidden on mobile */}
+          {divisionLeaders.length > 0 && (
+            <div className="hero-division-leaders hero-callouts">
+              {divisionLeaders.map(({ div, team }) => (
+                <div key={div} className="hero-division-card">
+                  <span className="hero-division-card-div">{div}</span>
+                  <span className="hero-division-card-team">{team.nickname}</span>
+                  <span className="hero-division-card-record">
+                    {team.wins}–{team.losses}
+                    {' '}
+                    <span style={{ color: 'var(--color-accent)', fontVariantNumeric: 'tabular-nums' }}>
+                      {team.netAdjRPerGame >= 0 ? '+' : ''}{team.netAdjRPerGame.toFixed(1)}
+                    </span>
+                  </span>
                 </div>
-                <div className="hero-stat-label" style={calloutLabel}>Top Net AdjR</div>
-                <div style={{ fontSize: '8px', color: 'var(--color-hero-subtext)', fontFamily: 'var(--font-sans)', marginTop: '2px' }}>
-                  {topTeam.nickname}
-                </div>
-              </div>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

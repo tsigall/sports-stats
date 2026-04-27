@@ -107,6 +107,7 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
     return (
       <button
         onClick={() => handleSort(key)}
+        className="sort-btn"
         style={{
           background: 'none',
           border: 'none',
@@ -135,6 +136,7 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
     return (
       <button
         onClick={() => handleSort(sortK)}
+        className="sort-btn"
         style={{
           background: 'none',
           border: 'none',
@@ -185,6 +187,7 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
               <div style={{ display: 'flex', justifyContent: 'center', gap: '2px' }}>
                 <button
                   onClick={() => handleSort('wins')}
+                  className="sort-btn"
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer', padding: '6px 4px 5px',
                     fontSize: '9px', fontWeight: 500, fontFamily: 'var(--font-sans)',
@@ -196,6 +199,7 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                 <span style={{ color: 'var(--color-text-muted)', fontSize: '9px', alignSelf: 'center' }}>–</span>
                 <button
                   onClick={() => handleSort('losses')}
+                  className="sort-btn"
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer', padding: '6px 4px 5px',
                     fontSize: '9px', fontWeight: 500, fontFamily: 'var(--font-sans)',
@@ -225,7 +229,11 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
             const pipColor = TEAM_COLORS[team.abbreviation] ?? '#888888'
             const isOdd = i % 2 === 1
             return (
-              <tr key={team.teamId} className={isOdd ? 'row-odd' : 'row-even'}>
+              <tr
+                key={team.teamId}
+                className={isOdd ? 'row-odd' : 'row-even'}
+                style={{ ['--row-index' as string]: i } as React.CSSProperties}
+              >
                 <td className="col-sticky-rank" style={{
                   fontFamily: 'var(--font-mono)',
                   fontSize: '10px',
@@ -242,13 +250,13 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                       const delta = rankChange(team.teamId)
                       if (delta === null) return null
                       if (delta === 0) return (
-                        <span style={{ fontSize: '7px', color: 'rgba(255,255,255,0.18)', letterSpacing: '0.2px' }}>—</span>
+                        <span style={{ fontSize: '7px', color: 'var(--color-text-muted)', letterSpacing: '0.2px' }}>—</span>
                       )
                       return (
                         <span style={{
                           fontSize: '7px',
                           fontFamily: 'var(--font-sans)',
-                          color: delta > 0 ? 'rgba(80,200,120,0.75)' : 'rgba(220,80,80,0.75)',
+                          color: delta > 0 ? 'var(--color-rank-up)' : 'var(--color-rank-down)',
                           letterSpacing: '0.2px',
                         }}>
                           {delta > 0 ? '▲' : '▼'}{Math.abs(delta)}
