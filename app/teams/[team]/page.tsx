@@ -18,7 +18,6 @@ import StarterTable from '@/components/StarterTable'
 import BatterTable from '@/components/BatterTable'
 import KeyPlayers from '@/components/KeyPlayers'
 import LineupGrid from '@/components/LineupGrid'
-import FormSparkline from '@/components/FormSparkline'
 import TeamSplits from '@/components/TeamSplits'
 import type { TeamMetrics } from '@/lib/types'
 
@@ -100,7 +99,7 @@ export default async function TeamPage({ params }: Props) {
     fetchTeamSchedule(teamId),
     fetchTeamPitchers(teamId),
     fetchTeamBatters(teamId, teamAbbrev),
-    fetchRecentResults(teamId, 20),
+    fetchRecentResults(teamId, 15),
     fetchLeaguePlayerRanks(),
     fetchRecentTeamLineups(teamId, 200),
     fetchAllTeamHittingSplits(),
@@ -159,8 +158,9 @@ export default async function TeamPage({ params }: Props) {
     }
   }
 
+  const liveGame = schedule.find(g => g.status === 'Live')
   const upcomingGames = schedule.filter(g => g.status === 'Preview').slice(0, 15)
-  const nextGame = upcomingGames[0]
+  const nextGame = liveGame ?? upcomingGames[0]
 
   // Streak + L10
   let streakStr = ''
@@ -259,12 +259,6 @@ export default async function TeamPage({ params }: Props) {
         pitcherRanks={leagueRanks.pitchers}
       />
 
-      {recentGames.length > 0 && (
-        <>
-          <div className="section-label">Form (Last 10)</div>
-          <FormSparkline games={recentGames} teamId={teamId} max={10} />
-        </>
-      )}
 
       {(teamSplits.vsL || teamSplits.vsR) && (
         <>
@@ -296,64 +290,65 @@ export default async function TeamPage({ params }: Props) {
         </details>
       )}
 
-      {recentGames.length > 0 && (
-        <details className="section-disclosure">
-          <summary>Recent Results ({recentGames.length})</summary>
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th className="th-left">Date</th>
-                  <th className="col-sticky th-left">Opponent</th>
-                  <th>Score</th>
-                  <th>Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentGames.map((game, i) => {
-                  const isHome = game.homeTeamId === teamId
-                  const opponentAbbrev = isHome ? game.awayTeamAbbreviation : game.homeTeamAbbreviation
-                  const opponentName = isHome ? game.awayTeamName : game.homeTeamName
-                  const myScore = isHome ? (game.homeScore ?? 0) : (game.awayScore ?? 0)
-                  const theirScore = isHome ? (game.awayScore ?? 0) : (game.homeScore ?? 0)
-                  const won = myScore > theirScore
-                  return (
-                    <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                      <td className="td-left td-muted">{formatGameDate(game.gameDate)}</td>
-                      <td className="col-sticky td-left">
-                        {isHome ? 'vs' : '@'}{' '}
-                        <Link href={`/teams/${opponentAbbrev.toLowerCase()}`} className="table-link">
-                          {opponentName}
-                        </Link>
-                      </td>
-                      <td className="td-muted">{myScore}–{theirScore}</td>
-                      <td className={won ? 'td-metric-pos' : 'td-metric-neg'} style={{ fontWeight: 600 }}>
-                        {won ? 'W' : 'L'}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
-
-      <div className="section-label">Upcoming Schedule</div>
-      {upcomingGames.length === 0 ? (
-        <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No upcoming games found.</p>
-      ) : (
-        <div className="table-scroll">
+      <div className="section-label">Schedule</div>
+      <div className="table-scroll">
         <table className="data-table">
           <thead>
             <tr>
               <th className="th-left">Date</th>
               <th className="col-sticky th-left">Opponent</th>
-              <th>Time</th>
-              <th>Matchup</th>
+              <th>Score / Time</th>
+              <th>Result</th>
             </tr>
           </thead>
           <tbody>
+            {[...recentGames].reverse().map((game, i) => {
+              const isHome = game.homeTeamId === teamId
+              const opponentAbbrev = isHome ? game.awayTeamAbbreviation : game.homeTeamAbbreviation
+              const opponentName = isHome ? game.awayTeamName : game.homeTeamName
+              const myScore = isHome ? (game.homeScore ?? 0) : (game.awayScore ?? 0)
+              const theirScore = isHome ? (game.awayScore ?? 0) : (game.homeScore ?? 0)
+              const won = myScore > theirScore
+              return (
+                <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
+                  <td className="td-left td-muted">{formatGameDate(game.gameDate)}</td>
+                  <td className="col-sticky td-left">
+                    {isHome ? 'vs' : '@'}{' '}
+                    <Link href={`/teams/${opponentAbbrev.toLowerCase()}`} className="table-link">
+                      {opponentName}
+                    </Link>
+                  </td>
+                  <td className="td-muted">{myScore}–{theirScore}</td>
+                  <td className={won ? 'td-metric-pos' : 'td-metric-neg'} style={{ fontWeight: 600 }}>
+                    {won ? 'W' : 'L'}
+                  </td>
+                </tr>
+              )
+            })}
+
+            {liveGame ? (
+              <tr className="schedule-live-row">
+                <td className="td-left">{formatGameDate(liveGame.gameDate)}</td>
+                <td className="col-sticky td-left">
+                  {liveGame.homeTeamId === teamId ? 'vs' : '@'}{' '}
+                  <Link
+                    href={`/teams/${(liveGame.homeTeamId === teamId ? liveGame.awayTeamAbbreviation : liveGame.homeTeamAbbreviation).toLowerCase()}`}
+                    className="table-link"
+                  >
+                    {liveGame.homeTeamId === teamId ? liveGame.awayTeamName : liveGame.homeTeamName}
+                  </Link>
+                </td>
+                <td style={{ color: 'var(--color-accent)' }}>Live</td>
+                <td>
+                  <Link href={`/matchup/${liveGame.gameId}`} className="table-link-action">Matchup →</Link>
+                </td>
+              </tr>
+            ) : (
+              <tr className="schedule-divider-row">
+                <td colSpan={4}>Today</td>
+              </tr>
+            )}
+
             {upcomingGames.map((game, i) => {
               const isHome = game.homeTeamId === teamId
               const opponentAbbrev = isHome ? game.awayTeamAbbreviation : game.homeTeamAbbreviation
@@ -363,7 +358,7 @@ export default async function TeamPage({ params }: Props) {
                   <td className="td-left">{formatGameDate(game.gameDate)}</td>
                   <td className="col-sticky td-left">
                     {isHome ? 'vs' : '@'}{' '}
-                    <Link href={`/teams/${opponentAbbrev}`} className="table-link">
+                    <Link href={`/teams/${opponentAbbrev.toLowerCase()}`} className="table-link">
                       {opponentName}
                     </Link>
                   </td>
@@ -378,8 +373,7 @@ export default async function TeamPage({ params }: Props) {
             })}
           </tbody>
         </table>
-        </div>
-      )}
+      </div>
     </div>
   )
 }

@@ -309,6 +309,25 @@ a:hover .team-name-link {
 .row-even { /* default background */ }
 .row-odd { background: var(--color-row-alt); }
 
+/* Schedule unified view */
+.schedule-divider-row td {
+  background: var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  text-align: center;
+  padding: 4px 8px;
+  border-top: 1px solid var(--color-text-muted);
+  border-bottom: 1px solid var(--color-text-muted);
+}
+.schedule-live-row td {
+  background: var(--color-playoff-row);
+  font-weight: 600;
+}
+
 /* Footnote row spanning all columns */
 .table-footnote {
   font-size: 10px;
