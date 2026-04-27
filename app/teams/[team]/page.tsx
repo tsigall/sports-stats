@@ -273,15 +273,15 @@ export default async function TeamPage({ params }: Props) {
       <div className="section-label">Starting Rotation</div>
       <StarterTable starters={rotation} leagueRanks={leagueRanks.pitchers} />
 
-      <div className="section-label">Common Batting Orders</div>
-      <LineupGrid lineups={recentLineups} batters={batters} leagueRanks={leagueRanks.batters} />
-
       {sortedBullpen.length > 0 && (
         <>
           <div className="section-label">Bullpen</div>
           <StarterTable starters={sortedBullpen} leagueRanks={leagueRanks.pitchers} />
         </>
       )}
+
+      <div className="section-label">Common Batting Orders</div>
+      <LineupGrid lineups={recentLineups} batters={batters} leagueRanks={leagueRanks.batters} />
 
       {bench.length > 0 && (
         <details className="section-disclosure">
