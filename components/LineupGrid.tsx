@@ -91,9 +91,10 @@ export default function LineupGrid({ lineups, batters, leagueRanks, maxRows = 6 
                   const ranks = leagueRanks?.[entry.batterId]
                   const bg = wobaToBg(b?.woba, false)
                   const bgDark = wobaToBg(b?.woba, true)
-                  const border = handBorder(b?.batHand)
-                  // Surname only for compact display
-                  const fullName = b?.batterName ?? `#${entry.batterId}`
+                  const hand = b?.batHand ?? entry.batHand
+                  const border = handBorder(hand)
+                  // Surname only for compact display; fall back to boxscore name for off-roster players
+                  const fullName = b?.batterName ?? entry.batterName ?? `#${entry.batterId}`
                   const surname = fullName.split(' ').slice(-1)[0]
                   // Show topmost rank if any in top 100
                   const topRank = [ranks?.ops, ranks?.obp, ranks?.slg, ranks?.avg]
@@ -139,7 +140,7 @@ export default function LineupGrid({ lineups, batters, leagueRanks, maxRows = 6 
         <span className="legend-swatch legend-swatch-r"></span> R-hand{' '}
         <span className="legend-swatch legend-swatch-l"></span> L-hand{' '}
         <span className="legend-swatch legend-swatch-s"></span> Switch.
-        Pct = share of last {totalGames} games.
+        Pct = share of {totalGames} games this season.
       </div>
     </div>
   )

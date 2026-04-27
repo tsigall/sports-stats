@@ -159,6 +159,8 @@ export interface BatterLineupEntry {
   batterId: number
   position: string
   battingOrder: number          // 1..9
+  batterName?: string           // captured from boxscore for players not in current team list
+  batHand?: string              // 'L' | 'R' | 'S'
 }
 
 // Boxscore-derived lineups for a specific game. `posted` is true when

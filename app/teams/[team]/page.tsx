@@ -97,7 +97,7 @@ export default async function TeamPage({ params }: Props) {
     fetchTeamBatters(teamId, teamAbbrev),
     fetchRecentResults(teamId, 20),
     fetchLeaguePlayerRanks(),
-    fetchRecentTeamLineups(teamId, 10),
+    fetchRecentTeamLineups(teamId, 200),
   ])
 
   // Split pitchers: rotation = GS>=2 && IP>=3; bullpen = everyone else who pitched.

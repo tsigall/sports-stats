@@ -425,7 +425,9 @@ export async function fetchGameLineups(gameId: number): Promise<BoxscoreLineup> 
     return order.map((playerId, i) => {
       const player = players[`ID${playerId}`]
       const position = player?.position?.abbreviation ?? ''
-      return { batterId: playerId, position, battingOrder: i + 1 }
+      const batterName: string | undefined = player?.person?.fullName
+      const batHand: string | undefined = player?.person?.batSide?.code
+      return { batterId: playerId, position, battingOrder: i + 1, batterName, batHand }
     })
   }
 
