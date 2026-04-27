@@ -106,17 +106,31 @@
   letter-spacing: 0.5px;
 }
 
-/* Section labels (Regulars, Bullpen, etc.) */
+/* Top-level group headers (Offense, Pitching) */
+.section-group {
+  font-size: 16px;
+  font-weight: 500;
+  font-family: var(--font-serif);
+  color: var(--color-text-primary);
+  margin: 32px 0 2px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--color-text-primary);
+  letter-spacing: -0.1px;
+}
+
+.section-group:first-child {
+  margin-top: 0;
+}
+
+/* Sub-section labels (Regulars, Bullpen, etc.) */
 .section-label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   font-family: var(--font-sans);
-  margin: 20px 0 6px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--color-border);
+  margin: 16px 0 4px;
 }
 
 .section-label:first-child {

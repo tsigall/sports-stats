@@ -10,7 +10,6 @@ import {
   fetchRecentResults,
   fetchRecentTeamLineups,
   fetchLeaguePlayerRanks,
-  fetchAllTeamHittingSplits,
   TEAM_IDS,
 } from '@/lib/mlb-api'
 import { buildTeamMetrics } from '@/lib/metrics'
@@ -18,7 +17,6 @@ import StarterTable from '@/components/StarterTable'
 import BatterTable from '@/components/BatterTable'
 import KeyPlayers from '@/components/KeyPlayers'
 import LineupGrid from '@/components/LineupGrid'
-import TeamSplits from '@/components/TeamSplits'
 import type { TeamMetrics } from '@/lib/types'
 
 interface Props {
@@ -92,7 +90,7 @@ export default async function TeamPage({ params }: Props) {
   const teamId = TEAM_IDS[teamAbbrev]
   if (!teamId) notFound()
 
-  const [allBatting, allPitching, standings, schedule, pitchers, batters, recentGames, leagueRanks, recentLineups, allSplits] = await Promise.all([
+  const [allBatting, allPitching, standings, schedule, pitchers, batters, recentGames, leagueRanks, recentLineups] = await Promise.all([
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
     fetchStandingsWithDivisions(),
@@ -102,7 +100,6 @@ export default async function TeamPage({ params }: Props) {
     fetchRecentResults(teamId, 15),
     fetchLeaguePlayerRanks(),
     fetchRecentTeamLineups(teamId, 200),
-    fetchAllTeamHittingSplits(),
   ])
 
   const rotation = pitchers.filter(p => (p.gamesStarted ?? 0) >= 2 && p.inningsPitched >= 3)
@@ -183,18 +180,6 @@ export default async function TeamPage({ params }: Props) {
     }
   }
 
-  // Splits + ranks
-  const teamSplits = allSplits[teamId] ?? { vsL: null, vsR: null }
-  const vsLEntries = Object.entries(allSplits)
-    .map(([id, s]) => ({ teamId: Number(id), ops: s.vsL?.ops ?? -1 }))
-    .filter(e => e.ops >= 0)
-    .sort((a, b) => b.ops - a.ops)
-  const vsLRank = vsLEntries.findIndex(e => e.teamId === teamId) + 1 || undefined
-  const vsREntries = Object.entries(allSplits)
-    .map(([id, s]) => ({ teamId: Number(id), ops: s.vsR?.ops ?? -1 }))
-    .filter(e => e.ops >= 0)
-    .sort((a, b) => b.ops - a.ops)
-  const vsRRank = vsREntries.findIndex(e => e.teamId === teamId) + 1 || undefined
 
   return (
     <div>
@@ -260,16 +245,21 @@ export default async function TeamPage({ params }: Props) {
       />
 
 
-      {(teamSplits.vsL || teamSplits.vsR) && (
-        <>
-          <div className="section-label">Splits vs LHP / RHP</div>
-          <TeamSplits splits={teamSplits} vsLRank={vsLRank} vsRRank={vsRRank} />
-        </>
-      )}
-
+      <div className="section-group">Offense</div>
       <div className="section-label">Regulars</div>
       <BatterTable batters={regulars} variant="regulars" leagueRanks={leagueRanks.batters} />
 
+      {bench.length > 0 && (
+        <>
+          <div className="section-label">Bench</div>
+          <BatterTable batters={bench} variant="bench" leagueRanks={leagueRanks.batters} />
+        </>
+      )}
+
+      <div className="section-label">Common Batting Orders</div>
+      <LineupGrid lineups={recentLineups} batters={batters} leagueRanks={leagueRanks.batters} />
+
+      <div className="section-group">Pitching</div>
       <div className="section-label">Starting Rotation</div>
       <StarterTable starters={rotation} leagueRanks={leagueRanks.pitchers} />
 
@@ -278,16 +268,6 @@ export default async function TeamPage({ params }: Props) {
           <div className="section-label">Bullpen</div>
           <StarterTable starters={sortedBullpen} leagueRanks={leagueRanks.pitchers} />
         </>
-      )}
-
-      <div className="section-label">Common Batting Orders</div>
-      <LineupGrid lineups={recentLineups} batters={batters} leagueRanks={leagueRanks.batters} />
-
-      {bench.length > 0 && (
-        <details className="section-disclosure">
-          <summary>Bench ({bench.length})</summary>
-          <BatterTable batters={bench} variant="bench" leagueRanks={leagueRanks.batters} />
-        </details>
       )}
 
       <div className="section-label">Schedule</div>
