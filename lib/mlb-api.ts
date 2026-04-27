@@ -569,6 +569,35 @@ export async function fetchLeaguePlayerRanks(): Promise<PlayerLeagueRanks> {
 }
 
 // Fetch last `count` completed games for a team, most recent first
+// Fetch this team's batting orders from the last `count` completed games.
+// Returns one 9-deep batting order per game (most recent first). Games where
+// the team's lineup wasn't fully posted in the boxscore are skipped.
+export async function fetchRecentTeamLineups(
+  teamId: number,
+  count = 10
+): Promise<BatterLineupEntry[][]> {
+  const recent = await fetchRecentResults(teamId, count)
+  if (recent.length === 0) return []
+
+  const boxes = await Promise.all(
+    recent.map(g =>
+      fetchGameLineups(g.gameId)
+        .then(box => ({ game: g, box }))
+        .catch(() => null)
+    )
+  )
+
+  const lineups: BatterLineupEntry[][] = []
+  for (const entry of boxes) {
+    if (!entry) continue
+    const isHome = entry.game.homeTeamId === teamId
+    const side = isHome ? entry.box.home : entry.box.away
+    if (side.length < 9) continue
+    lineups.push(side.slice(0, 9))
+  }
+  return lineups
+}
+
 export async function fetchRecentResults(teamId: number, count = 5): Promise<ScheduleGame[]> {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
   const startOfSeason = `${SEASON}-03-01`

@@ -8,6 +8,7 @@ import {
   fetchTeamPitchers,
   fetchTeamBatters,
   fetchRecentResults,
+  fetchRecentTeamLineups,
   fetchLeaguePlayerRanks,
   TEAM_IDS,
 } from '@/lib/mlb-api'
@@ -15,6 +16,7 @@ import { buildTeamMetrics } from '@/lib/metrics'
 import StarterTable from '@/components/StarterTable'
 import BatterTable from '@/components/BatterTable'
 import KeyPlayers from '@/components/KeyPlayers'
+import LineupGrid from '@/components/LineupGrid'
 import type { TeamMetrics, BatterStats, StarterStats } from '@/lib/types'
 
 interface Props {
@@ -86,7 +88,7 @@ export default async function TeamPage({ params }: Props) {
   const teamId = TEAM_IDS[teamAbbrev]
   if (!teamId) notFound()
 
-  const [allBatting, allPitching, standings, schedule, pitchers, batters, recentGames, leagueRanks] = await Promise.all([
+  const [allBatting, allPitching, standings, schedule, pitchers, batters, recentGames, leagueRanks, recentLineups] = await Promise.all([
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
     fetchStandings(),
@@ -95,6 +97,7 @@ export default async function TeamPage({ params }: Props) {
     fetchTeamBatters(teamId, teamAbbrev),
     fetchRecentResults(teamId, 20),
     fetchLeaguePlayerRanks(),
+    fetchRecentTeamLineups(teamId, 10),
   ])
 
   // Split pitchers: rotation = GS>=2 && IP>=3; bullpen = everyone else who pitched.
@@ -198,6 +201,9 @@ export default async function TeamPage({ params }: Props) {
         batterRanks={leagueRanks.batters}
         pitcherRanks={leagueRanks.pitchers}
       />
+
+      <div className="section-label">Common Batting Orders</div>
+      <LineupGrid lineups={recentLineups} batters={batters} leagueRanks={leagueRanks.batters} />
 
       <div className="section-label">Regulars</div>
       <BatterTable batters={regulars} variant="regulars" leagueRanks={leagueRanks.batters} />

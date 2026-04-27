@@ -523,3 +523,136 @@ a:hover .team-name-link {
     z-index: 2;
   }
 }
+
+/* Lineup grid (KenPom-style most-common batting orders) */
+.lineup-grid-wrap {
+  margin-bottom: 16px;
+}
+
+.lineup-grid {
+  border-collapse: separate;
+  border-spacing: 4px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.lineup-grid thead th {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 2px 0;
+}
+
+.lineup-slot-header {
+  min-width: 92px;
+}
+
+.lineup-pct-header {
+  min-width: 56px;
+}
+
+.lineup-rownum {
+  text-align: center;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.lineup-cell-td {
+  padding: 0;
+}
+
+.lineup-cell {
+  background: var(--lc-bg);
+  border-radius: 4px;
+  padding: 4px 6px;
+  text-align: center;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+
+[data-theme="dark"] .lineup-cell {
+  background: var(--lc-bg-dark);
+}
+
+.lineup-cell-pos {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.lineup-cell-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.lineup-cell-stat {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.lineup-cell-rank {
+  font-size: 9px;
+  color: var(--color-text-muted);
+  margin-left: 2px;
+}
+
+.lineup-pct {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+
+.lineup-pct-sub {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  margin-top: 1px;
+}
+
+.lineup-legend {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  margin-top: 4px;
+  line-height: 1.6;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin: 0 2px 0 6px;
+  vertical-align: middle;
+  background: transparent;
+}
+
+.legend-swatch-r {
+  border: 1px solid var(--color-border);
+}
+
+.legend-swatch-l {
+  border: 2px solid #4a7fb5;
+}
+
+.legend-swatch-s {
+  border: 2px dashed #c8432d;
+}
