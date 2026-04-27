@@ -18,6 +18,8 @@
   --color-hero-border: rgba(200, 67, 45, 0.25);
   --color-playoff-row: #edf5ee;
   --color-playoff-row-odd: #e4f0e5;
+  --color-rank-up:   rgba(80, 200, 120, 0.75);
+  --color-rank-down: rgba(220, 80, 80, 0.75);
   --font-serif: 'Newsreader', Georgia, serif;
   --font-sans: 'Inter', Arial, sans-serif;
   --font-mono: 'Roboto Mono', monospace;
@@ -41,6 +43,8 @@
   --color-hero-border: rgba(200, 67, 45, 0.18);
   --color-playoff-row: #0d1a0d;
   --color-playoff-row-odd: #0b160b;
+  --color-rank-up:   rgba(76, 175, 125, 0.85);
+  --color-rank-down: rgba(224, 80, 80, 0.85);
 }
 
 /* Layout */
@@ -411,6 +415,79 @@ a:hover .team-name-link {
   align-items: flex-end;
 }
 
+/* Division Leaders grid in hero strip */
+.hero-division-leaders {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 8px 22px;
+  align-items: end;
+}
+
+.hero-division-card {
+  text-align: right;
+}
+
+.hero-division-card-div {
+  font-size: 7px;
+  font-family: var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: var(--color-hero-subtext);
+  margin-bottom: 2px;
+  display: block;
+}
+
+.hero-division-card-team {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-hero-text);
+  line-height: 1;
+  display: block;
+  white-space: nowrap;
+}
+
+.hero-division-card-record {
+  font-size: 8px;
+  font-family: var(--font-sans);
+  color: var(--color-hero-text-muted);
+  letter-spacing: 0.3px;
+  margin-top: 3px;
+  display: block;
+}
+
+/* Sort button — column header press feedback */
+.sort-btn {
+  transition: transform 150ms ease-out, color 0.15s ease;
+}
+
+.sort-btn:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sort-btn:hover {
+    opacity: 0.85;
+  }
+}
+
+/* Table row stagger entry — first page load + re-sort cascade */
+@keyframes row-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.data-table tbody tr {
+  animation: row-enter 200ms ease-out both;
+  animation-delay: calc(var(--row-index, 0) * 15ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-table tbody tr {
+    animation: none;
+  }
+}
+
 /* Nav label helpers */
 .nav-games-short {
   display: none;
@@ -522,6 +599,265 @@ a:hover .team-name-link {
     background: var(--color-body-bg);
     z-index: 2;
   }
+}
+
+/* Hero meta (division line + next game) */
+.team-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+  font-size: 11px;
+  font-family: var(--font-sans);
+  color: var(--color-text-muted);
+  margin: 0 0 8px;
+}
+
+.team-meta-division {
+  color: var(--color-text-secondary);
+}
+
+.team-meta-next {
+  color: var(--color-text-secondary);
+}
+
+.team-meta-next a {
+  color: var(--color-accent);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.team-meta-next a:hover {
+  text-decoration: underline;
+}
+
+/* Streak pill (replaces small text streak) */
+.streak-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  border: 1px solid var(--color-border);
+  letter-spacing: 0.3px;
+}
+
+.streak-pill-w {
+  color: var(--color-metric-pos);
+  border-color: var(--color-metric-pos);
+}
+
+.streak-pill-l {
+  color: var(--color-metric-neg);
+  border-color: var(--color-metric-neg);
+}
+
+/* Inline rank tag — used inside cells / stat lines, hugs the value */
+.rank-inline {
+  font-size: 9px;
+  color: var(--color-text-muted);
+  margin-left: 2px;
+  font-weight: 400;
+}
+
+/* Key Players (flat row format) */
+.key-players {
+  margin-bottom: 14px;
+}
+
+.kp-label {
+  margin-top: 10px;
+  margin-bottom: 6px;
+}
+
+.kp-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.kp-row {
+  display: grid;
+  grid-template-columns: 130px 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-sans);
+}
+
+.kp-row:last-child {
+  border-bottom: none;
+}
+
+.kp-role {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.kp-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kp-pos {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  margin-left: 6px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.kp-stats {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kp-stat {
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .kp-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    padding: 8px 0;
+  }
+  .kp-stats {
+    gap: 10px;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+}
+
+/* Form sparkline (last 10 W/L) */
+.form-sparkline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-family: var(--font-sans);
+}
+
+.form-sparkline-pills {
+  display: flex;
+  gap: 3px;
+}
+
+.form-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 9px;
+  font-weight: 700;
+  border-radius: 2px;
+  color: #fff;
+  letter-spacing: 0;
+  cursor: default;
+}
+
+.form-pill-w {
+  background: var(--color-metric-pos);
+}
+
+.form-pill-l {
+  background: var(--color-metric-neg);
+}
+
+.form-sparkline-summary {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  letter-spacing: 0.3px;
+}
+
+/* Next-game callout (compact inline) */
+.next-game-row {
+  margin: -4px 0 10px;
+  font-size: 11px;
+  font-family: var(--font-sans);
+  color: var(--color-text-secondary);
+}
+
+.next-game-label {
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  font-weight: 600;
+  font-size: 10px;
+  margin-right: 6px;
+}
+
+.next-game-link {
+  color: var(--color-accent);
+  text-decoration: none;
+  margin-left: 6px;
+  transition: color 0.15s ease;
+}
+
+.next-game-link:hover {
+  text-decoration: underline;
+}
+
+/* Collapsible section (Bench, Recent Results) */
+.section-disclosure {
+  margin: 12px 0 4px;
+}
+
+.section-disclosure > summary {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  transition: color 0.15s ease;
+}
+
+.section-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.section-disclosure > summary::before {
+  content: '+';
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  width: 10px;
+  display: inline-block;
+}
+
+.section-disclosure[open] > summary::before {
+  content: '−';
+}
+
+.section-disclosure > summary:hover {
+  color: var(--color-text-secondary);
+}
+
+.section-disclosure[open] > summary {
+  margin-bottom: 4px;
 }
 
 /* Lineup grid (KenPom-style most-common batting orders) */

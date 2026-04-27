@@ -154,6 +154,20 @@ export interface PlayerLeagueRanks {
   pitchers: Record<number, PitcherLeagueRanks>
 }
 
+// Team-level batting split vs LHP or vs RHP
+export interface TeamHittingSplit {
+  avg: number
+  obp: number
+  slg: number
+  ops: number
+  plateAppearances: number
+}
+
+export interface TeamHittingSplits {
+  vsL: TeamHittingSplit | null
+  vsR: TeamHittingSplit | null
+}
+
 // Entry in a game's announced batting order
 export interface BatterLineupEntry {
   batterId: number

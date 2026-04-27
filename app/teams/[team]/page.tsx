@@ -3,13 +3,14 @@ import { notFound } from 'next/navigation'
 import {
   fetchAllTeamBattingStats,
   fetchAllTeamPitchingStats,
-  fetchStandings,
+  fetchStandingsWithDivisions,
   fetchTeamSchedule,
   fetchTeamPitchers,
   fetchTeamBatters,
   fetchRecentResults,
   fetchRecentTeamLineups,
   fetchLeaguePlayerRanks,
+  fetchAllTeamHittingSplits,
   TEAM_IDS,
 } from '@/lib/mlb-api'
 import { buildTeamMetrics } from '@/lib/metrics'
@@ -17,7 +18,9 @@ import StarterTable from '@/components/StarterTable'
 import BatterTable from '@/components/BatterTable'
 import KeyPlayers from '@/components/KeyPlayers'
 import LineupGrid from '@/components/LineupGrid'
-import type { TeamMetrics, BatterStats, StarterStats } from '@/lib/types'
+import FormSparkline from '@/components/FormSparkline'
+import TeamSplits from '@/components/TeamSplits'
+import type { TeamMetrics } from '@/lib/types'
 
 interface Props {
   params: Promise<{ team: string }>
@@ -82,25 +85,27 @@ function teamIdentityLine(offRank: number, pitRank: number): string {
   return `#${offRank} offense · #${pitRank} pitching`
 }
 
+const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th']
+
 export default async function TeamPage({ params }: Props) {
   const { team: abbrev } = await params
   const teamAbbrev = abbrev.toUpperCase()
   const teamId = TEAM_IDS[teamAbbrev]
   if (!teamId) notFound()
 
-  const [allBatting, allPitching, standings, schedule, pitchers, batters, recentGames, leagueRanks, recentLineups] = await Promise.all([
+  const [allBatting, allPitching, standings, schedule, pitchers, batters, recentGames, leagueRanks, recentLineups, allSplits] = await Promise.all([
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
-    fetchStandings(),
+    fetchStandingsWithDivisions(),
     fetchTeamSchedule(teamId),
     fetchTeamPitchers(teamId),
     fetchTeamBatters(teamId, teamAbbrev),
     fetchRecentResults(teamId, 20),
     fetchLeaguePlayerRanks(),
     fetchRecentTeamLineups(teamId, 200),
+    fetchAllTeamHittingSplits(),
   ])
 
-  // Split pitchers: rotation = GS>=2 && IP>=3; bullpen = everyone else who pitched.
   const rotation = pitchers.filter(p => (p.gamesStarted ?? 0) >= 2 && p.inningsPitched >= 3)
   const allBullpen = pitchers.filter(
     p => !((p.gamesStarted ?? 0) >= 2 && p.inningsPitched >= 3) && (p.gamesPlayed ?? 0) >= 1
@@ -108,7 +113,6 @@ export default async function TeamPage({ params }: Props) {
   const sortedBullpen = [...allBullpen].sort((a, b) => b.war - a.war)
   const keyRelievers = sortedBullpen.filter(p => (p.gamesPlayed ?? 0) >= 5).slice(0, 4)
 
-  // Split batters: top 9 by PA (tiebreak on GP) = regulars, rest = bench.
   const sortedBatters = [...batters].sort(
     (a, b) => b.plateAppearances - a.plateAppearances || b.gamesPlayed - a.gamesPlayed
   )
@@ -119,10 +123,9 @@ export default async function TeamPage({ params }: Props) {
   const pitching = allPitching.find(p => p.teamId === teamId)
   if (!batting || !pitching) notFound()
 
-  const record = standings[teamId] ?? { wins: 0, losses: 0 }
+  const record = standings[teamId] ?? { wins: 0, losses: 0, divisionName: '', gamesBack: '-', divisionWins: 0, divisionLosses: 0 }
   const metrics = buildTeamMetrics(batting, pitching, record.wins, record.losses, pitching.earnedRunAverage)
 
-  // Rank this team among all 30 for Net AdjR, Off WAR, Pit WAR
   const allMetrics: TeamMetrics[] = []
   for (const b of allBatting) {
     const p = allPitching.find(x => x.teamId === b.teamId)
@@ -135,10 +138,33 @@ export default async function TeamPage({ params }: Props) {
   const offRank = [...allMetrics].sort((a, b) => b.offWarPerGame - a.offWarPerGame).findIndex(m => m.teamId === teamId) + 1
   const pitRank = [...allMetrics].sort((a, b) => b.pitWarPerGame - a.pitWarPerGame).findIndex(m => m.teamId === teamId) + 1
 
-  const upcomingGames = schedule.filter(g => g.status === 'Preview').slice(0, 15)
+  // Division rank: sort other teams in same division by win pct
+  let divisionRankStr = ''
+  if (record.divisionName) {
+    const divTeams = Object.entries(standings)
+      .filter(([, s]) => s.divisionName === record.divisionName)
+      .map(([id, s]) => ({
+        teamId: Number(id),
+        pct: (s.wins + s.losses) > 0 ? s.wins / (s.wins + s.losses) : 0,
+      }))
+      .sort((a, b) => b.pct - a.pct)
+    const divPos = divTeams.findIndex(t => t.teamId === teamId)
+    if (divPos >= 0) {
+      const ord = ORDINALS[divPos] ?? `${divPos + 1}th`
+      const gb = record.gamesBack
+      const isLeader = gb === '-' || gb === '—' || gb === '0' || gb === '0.0'
+      divisionRankStr = isLeader
+        ? `${record.divisionName} leaders`
+        : `${record.divisionName} · ${ord} · ${gb} GB`
+    }
+  }
 
-  // Compute current W/L streak from most-recent-first results
+  const upcomingGames = schedule.filter(g => g.status === 'Preview').slice(0, 15)
+  const nextGame = upcomingGames[0]
+
+  // Streak + L10
   let streakStr = ''
+  let lastTen = { w: 0, l: 0 }
   if (recentGames.length > 0) {
     const outcome = (g: typeof recentGames[0]) =>
       (g.homeTeamId === teamId ? (g.homeScore ?? 0) >= (g.awayScore ?? 0) : (g.awayScore ?? 0) >= (g.homeScore ?? 0))
@@ -150,28 +176,59 @@ export default async function TeamPage({ params }: Props) {
       else break
     }
     streakStr = `${first}${count}`
+    const ten = recentGames.slice(0, 10)
+    for (const g of ten) {
+      if (outcome(g) === 'W') lastTen.w++
+      else lastTen.l++
+    }
   }
+
+  // Splits + ranks
+  const teamSplits = allSplits[teamId] ?? { vsL: null, vsR: null }
+  const vsLEntries = Object.entries(allSplits)
+    .map(([id, s]) => ({ teamId: Number(id), ops: s.vsL?.ops ?? -1 }))
+    .filter(e => e.ops >= 0)
+    .sort((a, b) => b.ops - a.ops)
+  const vsLRank = vsLEntries.findIndex(e => e.teamId === teamId) + 1 || undefined
+  const vsREntries = Object.entries(allSplits)
+    .map(([id, s]) => ({ teamId: Number(id), ops: s.vsR?.ops ?? -1 }))
+    .filter(e => e.ops >= 0)
+    .sort((a, b) => b.ops - a.ops)
+  const vsRRank = vsREntries.findIndex(e => e.teamId === teamId) + 1 || undefined
 
   return (
     <div>
       <div className="page-heading-row">
         <h2 className="page-heading">{metrics.teamName}</h2>
         {streakStr && (
-          <span style={{
-            fontSize: '12px',
-            fontWeight: 600,
-            fontFamily: 'var(--font-sans)',
-            color: streakStr.startsWith('W') ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)',
-          }}>
+          <span className={`streak-pill ${streakStr.startsWith('W') ? 'streak-pill-w' : 'streak-pill-l'}`}>
             {streakStr}
+            {(lastTen.w + lastTen.l) > 0 && (
+              <span style={{ color: 'var(--color-text-muted)', fontWeight: 500 }}>
+                · {lastTen.w}-{lastTen.l} L{lastTen.w + lastTen.l}
+              </span>
+            )}
           </span>
         )}
       </div>
-      <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: '-4px 0 8px', fontFamily: 'var(--font-sans)' }}>
+
+      <div className="team-meta">
+        {divisionRankStr && <span className="team-meta-division">{divisionRankStr}</span>}
+        <span>{record.wins}-{record.losses}</span>
+        {nextGame && (
+          <span className="team-meta-next">
+            <span style={{ color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginRight: 4 }}>Next</span>
+            {formatGameDate(nextGame.gameDate)} · {nextGame.gameTime} {nextGame.homeTeamId === teamId ? 'vs' : '@'}{' '}
+            {nextGame.homeTeamId === teamId ? nextGame.awayTeamAbbreviation : nextGame.homeTeamAbbreviation}{' '}
+            <Link href={`/matchup/${nextGame.gameId}`} className="next-game-link">Matchup →</Link>
+          </span>
+        )}
+      </div>
+
+      <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: '0 0 8px', fontFamily: 'var(--font-sans)' }}>
         {teamIdentityLine(offRank, pitRank)}
       </p>
 
-      {/* Stat summary boxes */}
       <div className="stat-boxes">
         <StatBox
           label="Net AdjR/162"
@@ -202,17 +259,28 @@ export default async function TeamPage({ params }: Props) {
         pitcherRanks={leagueRanks.pitchers}
       />
 
-      <div className="section-label">Common Batting Orders</div>
-      <LineupGrid lineups={recentLineups} batters={batters} leagueRanks={leagueRanks.batters} />
+      {recentGames.length > 0 && (
+        <>
+          <div className="section-label">Form (Last 10)</div>
+          <FormSparkline games={recentGames} teamId={teamId} max={10} />
+        </>
+      )}
+
+      {(teamSplits.vsL || teamSplits.vsR) && (
+        <>
+          <div className="section-label">Splits vs LHP / RHP</div>
+          <TeamSplits splits={teamSplits} vsLRank={vsLRank} vsRRank={vsRRank} />
+        </>
+      )}
 
       <div className="section-label">Regulars</div>
       <BatterTable batters={regulars} variant="regulars" leagueRanks={leagueRanks.batters} />
 
-      <div className="section-label">Bench</div>
-      <BatterTable batters={bench} variant="bench" leagueRanks={leagueRanks.batters} />
-
       <div className="section-label">Starting Rotation</div>
       <StarterTable starters={rotation} leagueRanks={leagueRanks.pitchers} />
+
+      <div className="section-label">Common Batting Orders</div>
+      <LineupGrid lineups={recentLineups} batters={batters} leagueRanks={leagueRanks.batters} />
 
       {sortedBullpen.length > 0 && (
         <>
@@ -221,47 +289,54 @@ export default async function TeamPage({ params }: Props) {
         </>
       )}
 
-      <div className="section-label">Recent Results</div>
-      {recentGames.length === 0 ? (
-        <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No recent results yet.</p>
-      ) : (
-        <div className="table-scroll">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th className="th-left">Date</th>
-              <th className="col-sticky th-left">Opponent</th>
-              <th>Score</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recentGames.map((game, i) => {
-              const isHome = game.homeTeamId === teamId
-              const opponentAbbrev = isHome ? game.awayTeamAbbreviation : game.homeTeamAbbreviation
-              const opponentName = isHome ? game.awayTeamName : game.homeTeamName
-              const myScore = isHome ? (game.homeScore ?? 0) : (game.awayScore ?? 0)
-              const theirScore = isHome ? (game.awayScore ?? 0) : (game.homeScore ?? 0)
-              const won = myScore > theirScore
-              return (
-                <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                  <td className="td-left td-muted">{formatGameDate(game.gameDate)}</td>
-                  <td className="col-sticky td-left">
-                    {isHome ? 'vs' : '@'}{' '}
-                    <Link href={`/teams/${opponentAbbrev.toLowerCase()}`} className="table-link">
-                      {opponentName}
-                    </Link>
-                  </td>
-                  <td className="td-muted">{myScore}–{theirScore}</td>
-                  <td className={won ? 'td-metric-pos' : 'td-metric-neg'} style={{ fontWeight: 600 }}>
-                    {won ? 'W' : 'L'}
-                  </td>
+      {bench.length > 0 && (
+        <details className="section-disclosure">
+          <summary>Bench ({bench.length})</summary>
+          <BatterTable batters={bench} variant="bench" leagueRanks={leagueRanks.batters} />
+        </details>
+      )}
+
+      {recentGames.length > 0 && (
+        <details className="section-disclosure">
+          <summary>Recent Results ({recentGames.length})</summary>
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th className="th-left">Date</th>
+                  <th className="col-sticky th-left">Opponent</th>
+                  <th>Score</th>
+                  <th>Result</th>
                 </tr>
-              )
-            })}
-          </tbody>
-        </table>
-        </div>
+              </thead>
+              <tbody>
+                {recentGames.map((game, i) => {
+                  const isHome = game.homeTeamId === teamId
+                  const opponentAbbrev = isHome ? game.awayTeamAbbreviation : game.homeTeamAbbreviation
+                  const opponentName = isHome ? game.awayTeamName : game.homeTeamName
+                  const myScore = isHome ? (game.homeScore ?? 0) : (game.awayScore ?? 0)
+                  const theirScore = isHome ? (game.awayScore ?? 0) : (game.homeScore ?? 0)
+                  const won = myScore > theirScore
+                  return (
+                    <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
+                      <td className="td-left td-muted">{formatGameDate(game.gameDate)}</td>
+                      <td className="col-sticky td-left">
+                        {isHome ? 'vs' : '@'}{' '}
+                        <Link href={`/teams/${opponentAbbrev.toLowerCase()}`} className="table-link">
+                          {opponentName}
+                        </Link>
+                      </td>
+                      <td className="td-muted">{myScore}–{theirScore}</td>
+                      <td className={won ? 'td-metric-pos' : 'td-metric-neg'} style={{ fontWeight: 600 }}>
+                        {won ? 'W' : 'L'}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </details>
       )}
 
       <div className="section-label">Upcoming Schedule</div>
