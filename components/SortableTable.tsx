@@ -180,9 +180,6 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
             <th style={{ ...stickyTh, width: '1px' }} title="Win percentage (W / G)">
               <SortBtn sortK="winPct" label="W%" />
             </th>
-            <th style={{ ...stickyTh, width: '1px' }} title="Pythagorean expected W-L based on run differential">
-              <SortBtn sortK="pythWins" label="xW–xL" />
-            </th>
             {METRICS.map(m => (
               <th
                 key={m.key}
@@ -279,16 +276,6 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                   whiteSpace: 'nowrap',
                 }}>
                   {winPctOf(team).toFixed(3).replace(/^0/, '')}
-                </td>
-                <td style={{
-                  fontFamily: 'var(--font-mono)',
-                  color: 'var(--color-text-muted)',
-                  textAlign: 'center',
-                  padding: '4px 8px',
-                  borderBottom: '1px solid var(--color-border)',
-                  whiteSpace: 'nowrap',
-                }}>
-                  {trimZeros(team.pythWins.toFixed(1))}–{trimZeros((team.gamesPlayed - team.pythWins).toFixed(1))}
                 </td>
                 {METRICS.map(m => {
                   const val = m.key === 'luck' ? luckOf(team) : teamVal(team, m.key)
