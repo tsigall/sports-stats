@@ -11,13 +11,26 @@ function formatIP(ip: number): string {
   return `${whole}.${outs}`
 }
 
-function RankBadge({ rank }: { rank: number | undefined }) {
-  if (!rank) return null
-  return (
-    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '3px' }}>
-      #{rank}
-    </span>
-  )
+// Top/bottom quartile coloring based on league rank (out of `total` ranked players)
+function qColor(rank: number | undefined, total: number): string {
+  if (rank === undefined) return ''
+  if (rank <= Math.round(total * 0.25)) return 'td-metric-pos'
+  if (rank > Math.round(total * 0.75)) return 'td-metric-neg'
+  return ''
+}
+
+// Higher is better
+function hiColor(val: number, green: number, red: number): string {
+  if (val >= green) return 'td-metric-pos'
+  if (val < red) return 'td-metric-neg'
+  return ''
+}
+
+// Lower is better (ERA, FIP, BB/9)
+function loColor(val: number, green: number, red: number): string {
+  if (val <= green) return 'td-metric-pos'
+  if (val > red) return 'td-metric-neg'
+  return ''
 }
 
 export default function StarterTable({ starters, leagueRanks }: Props) {
@@ -49,23 +62,20 @@ export default function StarterTable({ starters, leagueRanks }: Props) {
       </thead>
       <tbody>
         {sorted.map((s, i) => {
-          const ranks = leagueRanks?.[s.pitcherId]
+          const r = leagueRanks?.[s.pitcherId]
           const star = isStar(s)
           return (
             <tr key={s.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
               <td className="col-sticky td-left td-primary" style={star ? { fontWeight: 700 } : undefined}>
                 {s.pitcherName}
               </td>
-              <td className={s.war >= 1 ? 'td-metric-pos' : s.war < 0.3 ? 'td-metric-neg' : ''}>
-                {s.war.toFixed(1)}
-              </td>
-              <td>{s.fip.toFixed(2)}</td>
+              <td className={hiColor(s.war, 1, 0.3)}>{s.war.toFixed(1)}</td>
+              <td className={loColor(s.fip, 3.50, 4.50)}>{s.fip.toFixed(2)}</td>
               <td>{formatIP(s.inningsPitched)}</td>
-              <td style={{ whiteSpace: 'nowrap' }}>{s.strikeoutsPer9.toFixed(1)}<RankBadge rank={ranks?.k9} /></td>
-              <td>{s.walksPer9.toFixed(1)}</td>
-              <td style={{ whiteSpace: 'nowrap' }}>
+              <td className={qColor(r?.k9, 200)}>{s.strikeoutsPer9.toFixed(1)}</td>
+              <td className={loColor(s.walksPer9, 2.5, 4.0)}>{s.walksPer9.toFixed(1)}</td>
+              <td className={qColor(r?.era, 200)}>
                 {s.era !== undefined ? s.era.toFixed(2) : '—'}
-                {ranks?.era && <RankBadge rank={ranks.era} />}
               </td>
             </tr>
           )

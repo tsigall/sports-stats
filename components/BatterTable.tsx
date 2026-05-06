@@ -1,6 +1,5 @@
 import type { BatterStats, BatterLeagueRanks } from '@/lib/types'
 
-
 interface Props {
   batters: BatterStats[]
   variant: 'regulars' | 'bench' | 'lineup'
@@ -11,13 +10,19 @@ function fmtRate(v: number): string {
   return v.toFixed(3).replace(/^0/, '')
 }
 
-function RankBadge({ rank }: { rank: number | undefined }) {
-  if (!rank) return null
-  return (
-    <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '3px' }}>
-      #{rank}
-    </span>
-  )
+// Top/bottom quartile coloring based on league rank (out of `total` ranked players)
+function qColor(rank: number | undefined, total: number): string {
+  if (rank === undefined) return ''
+  if (rank <= Math.round(total * 0.25)) return 'td-metric-pos'
+  if (rank > Math.round(total * 0.75)) return 'td-metric-neg'
+  return ''
+}
+
+// Higher is better (WAR, wOBA)
+function hiColor(val: number, green: number, red: number): string {
+  if (val >= green) return 'td-metric-pos'
+  if (val < red) return 'td-metric-neg'
+  return ''
 }
 
 export default function BatterTable({ batters, variant, leagueRanks }: Props) {
@@ -65,7 +70,7 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
       </thead>
       <tbody>
         {sorted.map((b, i) => {
-          const ranks = leagueRanks?.[b.batterId]
+          const r = leagueRanks?.[b.batterId]
           const star = isStar(b)
           return (
             <tr key={b.batterId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
@@ -76,28 +81,18 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
               </td>
               <td className="td-muted">{b.position}</td>
               <td className="td-muted">{b.batHand ?? '—'}</td>
-              {!showOrder && <td className={b.oWar >= 1 ? 'td-metric-pos' : b.oWar < 0 ? 'td-metric-neg' : ''}>
-                {b.oWar.toFixed(1)}
-              </td>}
+              {!showOrder && <td className={hiColor(b.oWar, 1, 0)}>{b.oWar.toFixed(1)}</td>}
               {!showOrder && <td>{b.plateAppearances}</td>}
               {!showOrder && <td>{b.atBats}</td>}
-              <td style={{ whiteSpace: 'nowrap' }}>{b.homeRuns}<RankBadge rank={ranks?.hr} /></td>
-              {!showOrder && <td style={{ whiteSpace: 'nowrap' }}>{b.rbi}<RankBadge rank={ranks?.rbi} /></td>}
-              {!showOrder && <td style={{ whiteSpace: 'nowrap' }}>{b.walks}<RankBadge rank={ranks?.bb} /></td>}
+              <td className={qColor(r?.hr, 100)}>{b.homeRuns}</td>
+              {!showOrder && <td className={qColor(r?.rbi, 100)}>{b.rbi}</td>}
+              {!showOrder && <td className={qColor(r?.bb, 100)}>{b.walks}</td>}
               {!showOrder && <td>{b.strikeouts}</td>}
-              <td style={{ whiteSpace: 'nowrap' }}>
-                {fmtRate(b.avg)}<RankBadge rank={ranks?.avg} />
-              </td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                {fmtRate(b.obp)}<RankBadge rank={ranks?.obp} />
-              </td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                {fmtRate(b.slg)}<RankBadge rank={ranks?.slg} />
-              </td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                {fmtRate(b.ops)}<RankBadge rank={ranks?.ops} />
-              </td>
-              {!showOrder && <td>{fmtRate(b.woba)}</td>}
+              <td className={qColor(r?.avg, 100)}>{fmtRate(b.avg)}</td>
+              <td className={qColor(r?.obp, 100)}>{fmtRate(b.obp)}</td>
+              <td className={qColor(r?.slg, 100)}>{fmtRate(b.slg)}</td>
+              <td className={qColor(r?.ops, 100)}>{fmtRate(b.ops)}</td>
+              {!showOrder && <td className={hiColor(b.woba, 0.370, 0.290)}>{fmtRate(b.woba)}</td>}
             </tr>
           )
         })}
