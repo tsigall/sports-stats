@@ -41,8 +41,12 @@ const METRICS: {
   { key: 'luck',            label: 'Luck',     tooltip: 'Wins minus Pythagorean expected wins. Positive = winning more games than run differential predicts.', divide: true },
 ]
 
+function trimZeros(s: string): string {
+  return s.includes('.') ? s.replace(/\.?0+$/, '') : s
+}
+
 function fmtSigned(n: number): string {
-  return (n >= 0 ? '+' : '') + n.toFixed(2)
+  return (n >= 0 ? '+' : '') + trimZeros(n.toFixed(2))
 }
 
 function luckOf(t: TeamMetrics): number {
@@ -107,34 +111,6 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
     padding: 0,
   }
 
-  function thBtn(key: SortKey, align: 'left' | 'right' | 'center' = 'right') {
-    const active = sortKey === key
-    return (
-      <button
-        onClick={() => handleSort(key)}
-        className="sort-btn"
-        style={{
-          background: 'none',
-          border: 'none',
-          width: '100%',
-          textAlign: align,
-          padding: align === 'left' ? '6px 8px 5px 8px' : '6px 8px 5px 4px',
-          fontSize: '9px',
-          fontWeight: 500,
-          fontFamily: 'var(--font-sans)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.9px',
-          color: active ? 'var(--color-accent)' : 'var(--color-text-muted)',
-          cursor: 'pointer',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {active ? '▼ ' : ''}{key === sortKey && !sortDesc ? '▲ ' : active ? '' : ''}
-        {/* label injected by caller */}
-      </button>
-    )
-  }
-
   function SortBtn({ sortK, label, align = 'right' }: { sortK: SortKey; label: string; align?: 'left' | 'right' | 'center' }) {
     const active = sortKey === sortK
     const indicator = active ? (sortDesc ? ' ▼' : ' ▲') : ''
@@ -147,9 +123,9 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
           border: 'none',
           width: '100%',
           textAlign: align,
-          padding: align === 'left' ? '6px 8px 5px 8px' : '6px 8px 5px 4px',
-          fontSize: '9px',
-          fontWeight: 500,
+          padding: align === 'left' ? '5px 8px' : '5px 8px 5px 4px',
+          fontSize: '10px',
+          fontWeight: 600,
           fontFamily: 'var(--font-sans)',
           textTransform: 'uppercase',
           letterSpacing: '0.9px',
@@ -174,40 +150,26 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
             <th style={{ ...stickyTh }} className="col-sticky-team">
               <SortBtn sortK="wins" label="Team" align="left" />
             </th>
-            <th style={{ ...stickyTh, width: '1px' }}>
-              <span style={{
-                display: 'block',
-                fontSize: '9px',
-                fontWeight: 500,
-                fontFamily: 'var(--font-sans)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.9px',
-                color: 'var(--color-text-muted)',
-                textAlign: 'center',
-                padding: '6px 8px 5px',
-                whiteSpace: 'nowrap',
-              }}>Div</span>
-            </th>
             <th style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }}>
               <div style={{ display: 'flex', justifyContent: 'center', gap: '2px' }}>
                 <button
                   onClick={() => handleSort('wins')}
                   className="sort-btn"
                   style={{
-                    background: 'none', border: 'none', cursor: 'pointer', padding: '6px 4px 5px',
-                    fontSize: '9px', fontWeight: 500, fontFamily: 'var(--font-sans)',
+                    background: 'none', border: 'none', cursor: 'pointer', padding: '5px 4px',
+                    fontSize: '10px', fontWeight: 600, fontFamily: 'var(--font-sans)',
                     textTransform: 'uppercase', letterSpacing: '0.9px',
                     color: sortKey === 'wins' ? 'var(--color-accent)' : 'var(--color-text-muted)',
                     whiteSpace: 'nowrap',
                   }}
                 >W{sortKey === 'wins' ? (sortDesc ? ' ▼' : ' ▲') : ''}</button>
-                <span style={{ color: 'var(--color-text-muted)', fontSize: '9px', alignSelf: 'center' }}>–</span>
+                <span style={{ color: 'var(--color-text-muted)', fontSize: '10px', alignSelf: 'center' }}>–</span>
                 <button
                   onClick={() => handleSort('losses')}
                   className="sort-btn"
                   style={{
-                    background: 'none', border: 'none', cursor: 'pointer', padding: '6px 4px 5px',
-                    fontSize: '9px', fontWeight: 500, fontFamily: 'var(--font-sans)',
+                    background: 'none', border: 'none', cursor: 'pointer', padding: '5px 4px',
+                    fontSize: '10px', fontWeight: 600, fontFamily: 'var(--font-sans)',
                     textTransform: 'uppercase', letterSpacing: '0.9px',
                     color: sortKey === 'losses' ? 'var(--color-accent)' : 'var(--color-text-muted)',
                     whiteSpace: 'nowrap',
@@ -236,6 +198,7 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
           {sorted.map((team, i) => {
             const pipColor = TEAM_COLORS[team.abbreviation] ?? '#888888'
             const isOdd = i % 2 === 1
+            const delta = rankChange(team.teamId)
             return (
               <tr
                 key={team.teamId}
@@ -244,38 +207,28 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
               >
                 <td className="col-sticky-rank" style={{
                   fontFamily: 'var(--font-mono)',
-                  fontSize: '10px',
+                  fontSize: '11px',
                   color: 'var(--color-text-muted)',
                   textAlign: 'center',
-                  padding: '2px 8px 2px 4px',
-                  lineHeight: '17px',
+                  padding: '4px 6px',
                   borderBottom: '1px solid var(--color-border)',
                   verticalAlign: 'middle',
+                  whiteSpace: 'nowrap',
                 }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px' }}>
-                    <span>{i + 1}</span>
-                    {(() => {
-                      const delta = rankChange(team.teamId)
-                      if (delta === null) return null
-                      if (delta === 0) return (
-                        <span style={{ fontSize: '7px', color: 'var(--color-text-muted)', letterSpacing: '0.2px' }}>—</span>
-                      )
-                      return (
-                        <span style={{
-                          fontSize: '7px',
-                          fontFamily: 'var(--font-sans)',
-                          color: delta > 0 ? 'var(--color-rank-up)' : 'var(--color-rank-down)',
-                          letterSpacing: '0.2px',
-                        }}>
-                          {delta > 0 ? '▲' : '▼'}{Math.abs(delta)}
-                        </span>
-                      )
-                    })()}
-                  </div>
+                  {i + 1}
+                  {delta !== null && delta !== 0 && (
+                    <span style={{
+                      fontSize: '8px',
+                      fontFamily: 'var(--font-sans)',
+                      color: delta > 0 ? 'var(--color-rank-up)' : 'var(--color-rank-down)',
+                      marginLeft: '3px',
+                    }}>
+                      {delta > 0 ? '▲' : '▼'}{Math.abs(delta)}
+                    </span>
+                  )}
                 </td>
                 <td className="col-sticky-team" style={{
-                  padding: '3px 8px 3px 4px',
-                  lineHeight: '19px',
+                  padding: '4px 10px 4px 4px',
                   borderBottom: '1px solid var(--color-border)',
                 }}>
                   <Link href={`/teams/${team.abbreviation}`} style={{
@@ -287,16 +240,16 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                     <span style={{
                       display: 'inline-block',
                       width: '3px',
-                      height: '14px',
+                      height: '15px',
                       borderRadius: '2px',
                       background: pipColor,
-                      opacity: 0.7,
+                      opacity: 0.75,
                       flexShrink: 0,
                     }} />
                     <span style={{
                       fontFamily: 'var(--font-serif)',
-                      fontSize: '12.5px',
-                      fontWeight: 400,
+                      fontSize: '14px',
+                      fontWeight: 500,
                       color: 'var(--color-text-primary)',
                       letterSpacing: '-0.1px',
                       whiteSpace: 'nowrap',
@@ -308,23 +261,9 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                   </Link>
                 </td>
                 <td style={{
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: '9px',
-                  letterSpacing: '0.3px',
-                  color: 'var(--color-text-muted)',
-                  textAlign: 'center',
-                  padding: '3px 8px 3px 4px',
-                  lineHeight: '19px',
-                  borderBottom: '1px solid var(--color-border)',
-                  whiteSpace: 'nowrap',
-                }}>
-                  {divisionMap[team.teamId] ?? ''}
-                </td>
-                <td style={{
                   color: 'var(--color-text-secondary)',
                   textAlign: 'center',
-                  padding: '3px 8px 3px 4px',
-                  lineHeight: '19px',
+                  padding: '4px 8px',
                   borderBottom: '1px solid var(--color-border)',
                   borderLeft: '1px solid var(--color-border)',
                   whiteSpace: 'nowrap',
@@ -333,11 +272,9 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                 </td>
                 <td style={{
                   fontFamily: 'var(--font-mono)',
-                  fontSize: '10.5px',
                   color: sortKey === 'winPct' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
                   textAlign: 'center',
-                  padding: '3px 8px 3px 4px',
-                  lineHeight: '19px',
+                  padding: '4px 8px',
                   borderBottom: '1px solid var(--color-border)',
                   whiteSpace: 'nowrap',
                 }}>
@@ -345,21 +282,19 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                 </td>
                 <td style={{
                   fontFamily: 'var(--font-mono)',
-                  fontSize: '10.5px',
                   color: 'var(--color-text-muted)',
                   textAlign: 'center',
-                  padding: '3px 8px 3px 4px',
-                  lineHeight: '19px',
+                  padding: '4px 8px',
                   borderBottom: '1px solid var(--color-border)',
                   whiteSpace: 'nowrap',
                 }}>
-                  {team.pythWins.toFixed(1)}–{(team.gamesPlayed - team.pythWins).toFixed(1)}
+                  {trimZeros(team.pythWins.toFixed(1))}–{trimZeros((team.gamesPlayed - team.pythWins).toFixed(1))}
                 </td>
                 {METRICS.map(m => {
                   const val = m.key === 'luck' ? luckOf(team) : teamVal(team, m.key)
                   const rank = ranks[m.key]?.get(team.teamId)
                   const displayVal = m.key === 'luck'
-                    ? (val >= 0 ? '+' : '') + val.toFixed(1)
+                    ? (val >= 0 ? '+' : '') + trimZeros(val.toFixed(1))
                     : fmtSigned(val)
                   return (
                     <td
@@ -367,8 +302,7 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                       style={{
                         color: 'var(--color-text-secondary)',
                         textAlign: 'right',
-                        padding: '3px 8px 3px 4px',
-                        lineHeight: '19px',
+                        padding: '4px 8px',
                         borderBottom: '1px solid var(--color-border)',
                         whiteSpace: 'nowrap',
                         ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}),
@@ -378,7 +312,7 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                       {m.showRank && rank !== undefined && (
                         <span style={{
                           fontFamily: 'var(--font-mono)',
-                          fontSize: '8.5px',
+                          fontSize: '9px',
                           color: 'var(--color-text-muted)',
                           marginLeft: '3px',
                           fontWeight: 400,
