@@ -56,7 +56,7 @@ export default function KeyPlayers({ batters, rotation, bullpen, batterRanks, pi
       stats: (
         <>
           <span className="kp-stat">{b.oWar.toFixed(1)} oWAR</span>
-          <span className="kp-stat">{b.homeRuns} HR<RankBadge rank={ranks?.hr} /></span>
+          <span className="kp-stat">{b.homeRuns} HR</span>
           <span className="kp-stat">{fmtRate(b.avg)}<RankBadge rank={ranks?.avg} /></span>
           <span className="kp-stat">{fmtRate(b.obp)}<RankBadge rank={ranks?.obp} /></span>
           <span className="kp-stat">{fmtRate(b.slg)}<RankBadge rank={ranks?.slg} /></span>
