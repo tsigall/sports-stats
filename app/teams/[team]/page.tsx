@@ -306,6 +306,12 @@ export default async function TeamPage({ params }: Props) {
               )
             })}
 
+            {(liveGame || upcomingGames.length > 0) && (
+              <tr className="schedule-divider-row">
+                <td colSpan={4}>Upcoming</td>
+              </tr>
+            )}
+
             {liveGame && (
               <tr className="schedule-live-row">
                 <td className="td-left">{formatGameDate(liveGame.gameDate)}</td>

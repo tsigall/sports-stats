@@ -139,9 +139,6 @@ export interface BatterLeagueRanks {
   slg?: number
   ops?: number
   avg?: number
-  hr?: number
-  rbi?: number
-  bb?: number
 }
 
 export interface PitcherLeagueRanks {

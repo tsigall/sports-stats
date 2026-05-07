@@ -328,11 +328,21 @@ a:hover .team-name-link {
 /* Schedule unified view */
 .schedule-next-row td {
   background: var(--color-playoff-row);
-  border-top: 1px solid var(--color-metric-pos);
 }
 .schedule-live-row td {
   background: var(--color-playoff-row);
   font-weight: 600;
+}
+.schedule-divider-row td {
+  background: var(--color-body-bg);
+  border-top: 2px solid var(--color-border);
+  padding: 6px 6px 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
 }
 
 /* Footnote row spanning all columns */

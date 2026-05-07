@@ -1,11 +1,27 @@
 @AGENTS.md
 
+## Design System
+
+Before making any UI, layout, or styling changes, read `DESIGN.md`. It defines the full color system, typography scale, component reference, interaction rules, and what not to do. Always use CSS custom properties — never hardcode hex values.
+
+## Shared Knowledge Base
+
+Before starting work, read `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/brain/wiki/index.md` for personal context — project history, ideas backlog, and running notes for this app live there under `personal/projects/` (check ideas.md and any relevant project page).
+
 ## Deployment
 
 - Vercel auto-deploys on every push to `main` — never run `npx vercel --prod`
 - After completing any task that changes code: commit and push to `main`
 - Commit message should be descriptive; always include `Co-Authored-By: Claude` footer
 - Never leave uncommitted changes at the end of a session
+- **`docs/IMPROVEMENTS.md` is docs-only — do not push standalone commits for it.** If it's updated alongside a code change, include it in that commit. If updated alone, commit it locally but do not push.
+
+## Improvements Backlog (`docs/IMPROVEMENTS.md`)
+
+When logging any new item to `docs/IMPROVEMENTS.md`:
+1. Guess **Priority** (High / Medium / Low), **Lift** (effort: High / Medium / Low), and **Impact** (High / Medium / Low)
+2. Present the guesses to the user and wait for confirmation or corrections
+3. Only then write the entry — include the confirmed scores inline: `**Priority: X · Lift: X · Impact: X**`
 
 ---
 

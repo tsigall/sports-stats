@@ -9,6 +9,11 @@ Improvements and feature requests, logged in order received. Move items to a pla
 ### AI / "What to Watch"
 - **AI overview improvement**: Two levers to pull — (1) better model (upgrade from current), (2) better input data passed to the model. The second likely has more impact. Useful context to add: recent batting/pitching trends vs. L/R splits, park factor effects, last-10 form for both teams, starter's last 3 outings, bullpen usage/fatigue. May require new stat calculations not currently in the pipeline. Should evaluate what data is already available in the API vs. what needs to be computed. **Priority: Medium · Lift: High · Impact: High** *(2026-05-06)*
 
+### Team Pages
+- **Performance — reduce batter rank calculations to key stats only**: Only fetch/apply league ranks for WAR, AVG, OBP, SLG, OPS, wOBA. Drop HR, RBI, BB from the API call and coloring logic. Currently calculating ranks for every stat which is slowing team page load times. **Priority: High · Lift: Low · Impact: Medium** *(2026-05-06)*
+- **Schedule readability**: Past and upcoming games are hard to distinguish at a glance. Needs a clearer visual separator between completed and upcoming games (divider row or section break). Currently only the green highlighted "next game" row signals the transition. **Priority: High · Lift: Low · Impact: Medium** *(2026-05-06)*
+- **Color legend / explainer**: Green/red cell coloring on stat tables is unexplained. Add a small footnote or legend near the tables explaining it means top/bottom quartile among ranked MLB players. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-06)*
+
 ### Matchup Pages
 - **League rank badges — expand to matchup pages**: Rank badges exist on team pages but are missing on player and team stats on matchup pages. Raw numbers (e.g. 3.45 FIP) have no context without a rank. Badge data is already fetched — display-only change. **Priority: High · Lift: Low · Impact: High** *(2026-05-06)*
 

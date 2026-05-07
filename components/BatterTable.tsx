@@ -84,9 +84,9 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
               {!showOrder && <td className={hiColor(b.oWar, 1, 0)}>{b.oWar.toFixed(1)}</td>}
               {!showOrder && <td>{b.plateAppearances}</td>}
               {!showOrder && <td>{b.atBats}</td>}
-              <td className={qColor(r?.hr, 100)}>{b.homeRuns}</td>
-              {!showOrder && <td className={qColor(r?.rbi, 100)}>{b.rbi}</td>}
-              {!showOrder && <td className={qColor(r?.bb, 100)}>{b.walks}</td>}
+              <td>{b.homeRuns}</td>
+              {!showOrder && <td>{b.rbi}</td>}
+              {!showOrder && <td>{b.walks}</td>}
               {!showOrder && <td>{b.strikeouts}</td>}
               <td className={qColor(r?.avg, 100)}>{fmtRate(b.avg)}</td>
               <td className={qColor(r?.obp, 100)}>{fmtRate(b.obp)}</td>

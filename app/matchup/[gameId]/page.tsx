@@ -374,6 +374,7 @@ export default async function MatchupPage({ params }: Props) {
               { starter: homeStarter, abbrev: game.homeTeamAbbreviation },
             ].map(({ starter: s, abbrev }, i) => {
               const eraRank = s ? leagueRanks.pitchers[s.pitcherId]?.era : undefined
+              const k9Rank = s ? leagueRanks.pitchers[s.pitcherId]?.k9 : undefined
               return (
                 <tr key={abbrev} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
                   <td className="col-sticky td-left td-primary">{s ? s.pitcherName : <span style={{ color: 'var(--color-text-muted)' }}>TBD</span>}</td>
@@ -383,7 +384,10 @@ export default async function MatchupPage({ params }: Props) {
                   </td>
                   <td>{s ? s.fip.toFixed(2) : '—'}</td>
                   <td>{s ? formatIP(s.inningsPitched) : '—'}</td>
-                  <td>{s ? s.strikeoutsPer9.toFixed(1) : '—'}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    {s ? s.strikeoutsPer9.toFixed(1) : '—'}
+                    {k9Rank && <span style={{ fontSize: '10px', color: k9Rank <= 10 ? 'var(--color-metric-pos)' : 'var(--color-text-muted)', marginLeft: '3px' }}>#{k9Rank}</span>}
+                  </td>
                   <td>{s ? s.walksPer9.toFixed(1) : '—'}</td>
                   <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
                     {s?.era !== undefined ? s.era.toFixed(2) : '—'}
@@ -499,7 +503,7 @@ export default async function MatchupPage({ params }: Props) {
               ? `Posted lineup for ${name}`
               : 'Likely — top 9 by PA (lineup not yet posted)'}
           </div>
-          <BatterTable batters={lineup.players} variant="lineup" />
+          <BatterTable batters={lineup.players} variant="lineup" leagueRanks={leagueRanks.batters} />
         </div>
       ))}
     </div>
