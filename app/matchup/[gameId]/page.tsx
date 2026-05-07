@@ -424,79 +424,76 @@ export default async function MatchupPage({ params }: Props) {
       />
       </div>
 
-      <KeyPlayers
-        batters={awayBatters}
-        rotation={awaySplit.rotation}
-        bullpen={awaySplit.bullpen}
-        batterRanks={leagueRanks.batters}
-        pitcherRanks={leagueRanks.pitchers}
-        label={game.awayTeamName}
-        starter={null}
-      />
-      <KeyPlayers
-        batters={homeBatters}
-        rotation={homeSplit.rotation}
-        bullpen={homeSplit.bullpen}
-        batterRanks={leagueRanks.batters}
-        pitcherRanks={leagueRanks.pitchers}
-        label={game.homeTeamName}
-        starter={null}
-      />
-
-      {/* Bullpen */}
       {[
-        { abbrev: game.awayTeamAbbreviation, bullpen: awaySplit.bullpen },
-        { abbrev: game.homeTeamAbbreviation, bullpen: homeSplit.bullpen },
-      ].map(({ abbrev, bullpen }) => bullpen.length > 0 && (
-        <div key={`${abbrev}-bullpen`} style={{ marginTop: '16px' }}>
-          <div className="section-label">{abbrev} Bullpen</div>
-          <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th className="col-sticky th-left">Pitcher</th>
-                <th>L/R</th>
-                <th>G</th>
-                <th>IP</th>
-                <th>ERA</th>
-                <th>FIP</th>
-                <th>K/9</th>
-                <th>WAR</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bullpen.map((p, i) => {
-                const eraRank = leagueRanks.pitchers[p.pitcherId]?.era
-                return (
-                  <tr key={p.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                    <td className="col-sticky td-left td-primary">{p.pitcherName}</td>
-                    <td className="td-muted">{p.pitchHand ?? '—'}</td>
-                    <td>{p.gamesPlayed ?? '—'}</td>
-                    <td>{formatIP(p.inningsPitched)}</td>
-                    <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
-                      {p.era !== undefined ? p.era.toFixed(2) : '—'}
-                      {eraRank && <span style={{ fontSize: '10px', color: eraRank <= 10 ? 'var(--color-metric-pos)' : 'var(--color-text-muted)', marginLeft: '3px' }}>#{eraRank}</span>}
-                    </td>
-                    <td>{p.fip.toFixed(2)}</td>
-                    <td>{p.strikeoutsPer9.toFixed(1)}</td>
-                    <td className={p.war >= 0.5 ? 'td-metric-pos' : p.war < 0.1 ? 'td-metric-neg' : ''}>
-                      {p.war.toFixed(1)}
-                    </td>
+        {
+          name: game.awayTeamName,
+          abbrev: game.awayTeamAbbreviation,
+          batters: awayBatters,
+          split: awaySplit,
+          lineup: awayLineup,
+        },
+        {
+          name: game.homeTeamName,
+          abbrev: game.homeTeamAbbreviation,
+          batters: homeBatters,
+          split: homeSplit,
+          lineup: homeLineup,
+        },
+      ].map(({ name, abbrev, batters, split, lineup }) => (
+        <div key={abbrev}>
+          <div className="section-group">{name}</div>
+          <KeyPlayers
+            batters={batters}
+            rotation={split.rotation}
+            bullpen={split.bullpen}
+            batterRanks={leagueRanks.batters}
+            pitcherRanks={leagueRanks.pitchers}
+            starter={null}
+          />
+          {split.bullpen.length > 0 && (
+            <>
+              <div className="section-label">Bullpen</div>
+              <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th className="col-sticky th-left">Pitcher</th>
+                    <th>L/R</th>
+                    <th>G</th>
+                    <th>IP</th>
+                    <th>ERA</th>
+                    <th>FIP</th>
+                    <th>K/9</th>
+                    <th>WAR</th>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          </div>
-        </div>
-      ))}
-
-      {[
-        { abbrev: game.awayTeamAbbreviation, name: game.awayTeamName, lineup: awayLineup },
-        { abbrev: game.homeTeamAbbreviation, name: game.homeTeamName, lineup: homeLineup },
-      ].map(({ abbrev, name, lineup }) => (
-        <div key={abbrev} style={{ marginTop: '16px' }}>
-          <div className="section-label">{abbrev} Lineup</div>
+                </thead>
+                <tbody>
+                  {split.bullpen.map((p, i) => {
+                    const eraRank = leagueRanks.pitchers[p.pitcherId]?.era
+                    return (
+                      <tr key={p.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
+                        <td className="col-sticky td-left td-primary">{p.pitcherName}</td>
+                        <td className="td-muted">{p.pitchHand ?? '—'}</td>
+                        <td>{p.gamesPlayed ?? '—'}</td>
+                        <td>{formatIP(p.inningsPitched)}</td>
+                        <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
+                          {p.era !== undefined ? p.era.toFixed(2) : '—'}
+                          {eraRank && <span style={{ fontSize: '10px', color: eraRank <= 10 ? 'var(--color-metric-pos)' : 'var(--color-text-muted)', marginLeft: '3px' }}>#{eraRank}</span>}
+                        </td>
+                        <td>{p.fip.toFixed(2)}</td>
+                        <td>{p.strikeoutsPer9.toFixed(1)}</td>
+                        <td className={p.war >= 0.5 ? 'td-metric-pos' : p.war < 0.1 ? 'td-metric-neg' : ''}>
+                          {p.war.toFixed(1)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              </div>
+            </>
+          )}
+          <div className="section-label">Lineup</div>
           <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginBottom: '6px' }}>
             {lineup.posted
               ? `Posted lineup for ${name}`
