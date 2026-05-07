@@ -278,7 +278,6 @@ export default async function TeamPage({ params }: Props) {
               <th className="th-left">Date</th>
               <th className="col-sticky th-left">Opponent</th>
               <th>Score / Time</th>
-              <th>Result</th>
             </tr>
           </thead>
           <tbody>
@@ -298,9 +297,8 @@ export default async function TeamPage({ params }: Props) {
                       {opponentName}
                     </Link>
                   </td>
-                  <td className="td-muted">{myScore}–{theirScore}</td>
                   <td className={won ? 'td-metric-pos' : 'td-metric-neg'} style={{ fontWeight: 600 }}>
-                    {won ? 'W' : 'L'}
+                    {myScore}–{theirScore}
                   </td>
                 </tr>
               )
@@ -308,7 +306,7 @@ export default async function TeamPage({ params }: Props) {
 
             {(liveGame || upcomingGames.length > 0) && (
               <tr className="schedule-divider-row">
-                <td colSpan={4}>Upcoming</td>
+                <td colSpan={3}>Upcoming</td>
               </tr>
             )}
 
@@ -324,8 +322,9 @@ export default async function TeamPage({ params }: Props) {
                     {liveGame.homeTeamId === teamId ? liveGame.awayTeamName : liveGame.homeTeamName}
                   </Link>
                 </td>
-                <td style={{ color: 'var(--color-accent)' }}>Live</td>
                 <td>
+                  <span style={{ color: 'var(--color-accent)' }}>Live</span>
+                  {' · '}
                   <Link href={`/matchup/${liveGame.gameId}`} className="table-link-action">Matchup →</Link>
                 </td>
               </tr>
@@ -345,11 +344,10 @@ export default async function TeamPage({ params }: Props) {
                       {opponentName}
                     </Link>
                   </td>
-                  <td>{game.gameTime}</td>
                   <td>
-                    <Link href={`/matchup/${game.gameId}`} className="table-link-action">
-                      Matchup →
-                    </Link>
+                    {game.gameTime}
+                    {' · '}
+                    <Link href={`/matchup/${game.gameId}`} className="table-link-action">Matchup →</Link>
                   </td>
                 </tr>
               )
