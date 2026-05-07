@@ -41,9 +41,16 @@ export default function RootLayout({
           {children}
         </main>
         <footer className="site-footer">
-          Net AdjR (pace) = park-adjusted offensive + pitching WAR projected to 162 games.{' '}
-          Off WAR uses wOBA vs. league average; Pit WAR uses FIP vs. replacement level.{' '}
-          Data: MLB Stats API. Updated hourly.
+          <div>
+            Cell colors show league rank quartile —{' '}
+            <span style={{ color: 'var(--color-metric-pos)', fontWeight: 600 }}>green</span> = top 25%,{' '}
+            <span style={{ color: 'var(--color-metric-neg)', fontWeight: 600 }}>red</span> = bottom 25% among ranked MLB players.
+          </div>
+          <div>
+            Net AdjR (pace) = park-adjusted offensive + pitching WAR projected to 162 games.{' '}
+            Off WAR uses wOBA vs. league average; Pit WAR uses FIP vs. replacement level.{' '}
+            Data: MLB Stats API. Updated hourly.
+          </div>
         </footer>
         <SpeedInsights />
         <Analytics />

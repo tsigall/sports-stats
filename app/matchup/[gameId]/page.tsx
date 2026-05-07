@@ -486,7 +486,7 @@ export default async function MatchupPage({ params }: Props) {
                         </td>
                         <td>{p.fip.toFixed(2)}</td>
                         <td>{p.strikeoutsPer9.toFixed(1)}</td>
-                        <td className={p.war >= 0.5 ? 'td-metric-pos' : p.war < 0.1 ? 'td-metric-neg' : ''}>
+                        <td className={p.war >= 0.3 ? 'td-metric-pos' : p.war < 0.0 ? 'td-metric-neg' : ''}>
                           {p.war.toFixed(1)}
                         </td>
                       </tr>

@@ -96,9 +96,6 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
             </tr>
           )
         })}
-        <tr>
-          <td colSpan={99} className="table-footnote">Green = top 25% · Red = bottom 25% among ranked MLB players</td>
-        </tr>
       </tbody>
     </table>
     </div>

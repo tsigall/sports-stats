@@ -266,7 +266,7 @@ export default async function TeamPage({ params }: Props) {
       {sortedBullpen.length > 0 && (
         <>
           <div className="section-label">Bullpen</div>
-          <StarterTable starters={sortedBullpen} leagueRanks={leagueRanks.pitchers} />
+          <StarterTable starters={sortedBullpen} leagueRanks={leagueRanks.pitchers} variant="bullpen" />
         </>
       )}
 
