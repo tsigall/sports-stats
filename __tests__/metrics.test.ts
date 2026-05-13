@@ -202,16 +202,19 @@ describe('calculateWraa', () => {
 })
 
 describe('calculateOffensiveWarForPlayer', () => {
-  it('returns 0 for a league-average hitter', () => {
-    expect(calculateOffensiveWarForPlayer(LINEAR_WEIGHTS.lgwOBA, 600, 'NYY')).toBeCloseTo(0, 5)
+  it('returns ~1.5 oWAR for a league-average hitter (replacement level credit)', () => {
+    // wRAA = 0 for average wOBA; replacement credit = 14.4 runs / 9.5 RPW ≈ 1.5 WAR park-adjusted
+    const oWar = calculateOffensiveWarForPlayer(LINEAR_WEIGHTS.lgwOBA, 600, 'NYY')
+    expect(oWar).toBeGreaterThan(1.0)
+    expect(oWar).toBeLessThan(2.0)
   })
 
-  it('returns ~5 oWAR for a .400 wOBA hitter with 600 PA in a neutral park', () => {
-    // Rough FanGraphs-style expectation: ((0.400-0.310)/1.157)*600 ~= 46.7 runs
-    // divided by ~9.5 runs/win ~= 4.9 oWAR
+  it('returns ~6.4 oWAR for a .400 wOBA hitter with 600 PA in a neutral park', () => {
+    // wRAA ≈ 46.7 runs above average + 14.4 replacement = 61.1 runs above replacement
+    // divided by ~9.5 runs/win ~= 6.4 oWAR
     const oWar = calculateOffensiveWarForPlayer(0.400, 600, 'LAA') // LAA park factor = 1.00
-    expect(oWar).toBeGreaterThan(4)
-    expect(oWar).toBeLessThan(6)
+    expect(oWar).toBeGreaterThan(5)
+    expect(oWar).toBeLessThan(8)
   })
 
   it('shrinks oWAR in a hitter-friendly park (Coors) vs. a neutral one', () => {

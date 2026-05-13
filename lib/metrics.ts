@@ -5,6 +5,7 @@ import {
   FIP_CONSTANT,
   REPLACEMENT_FIP,
   RUNS_PER_WIN,
+  BATTING_REPLACEMENT_RUNS_PER_600_PA,
 } from './constants'
 
 // Convert park factor integer (100 = neutral) to decimal multiplier
@@ -53,9 +54,10 @@ export function calculateWraa(
   return ((woba - lgwOBA) / wOBAScale) * plateAppearances
 }
 
-// Calculate batting runs above average per game, park-adjusted.
+// Calculate batting runs above replacement per game, park-adjusted.
 // Uses FanGraphs fWAR methodology:
 //   wRAA = ((wOBA - lgwOBA) / wOBAScale) * PA   [runs above average]
+//   Add replacement-level runs to convert above-average → above-replacement
 //   Park-adjust by dividing by park factor (hitter park inflates raw offense)
 //   Convert to per-game WAR: / gamesPlayed / RUNS_PER_WIN
 export function calculateBattingRunsPerGame(
@@ -82,10 +84,11 @@ export function calculateBattingRunsPerGame(
   const parkFactor = calculateParkFactor(homeAbbreviation)
 
   const wraa = calculateWraa(woba, batting.plateAppearances, lgwOBA, wOBAScale)
-  const parkAdjustedWraa = wraa / parkFactor
+  const replacementRuns = (batting.plateAppearances / 600) * BATTING_REPLACEMENT_RUNS_PER_600_PA
+  const parkAdjustedRAR = (wraa + replacementRuns) / parkFactor
 
   if (batting.gamesPlayed === 0) return 0
-  return parkAdjustedWraa / batting.gamesPlayed / RUNS_PER_WIN
+  return parkAdjustedRAR / batting.gamesPlayed / RUNS_PER_WIN
 }
 
 // Per-player offensive WAR — season total (not per-game).
@@ -99,8 +102,9 @@ export function calculateOffensiveWarForPlayer(
   const { lgwOBA, wOBAScale } = LINEAR_WEIGHTS
   const parkFactor = calculateParkFactor(homeAbbreviation)
   const wraa = calculateWraa(woba, plateAppearances, lgwOBA, wOBAScale)
-  const parkAdjustedWraa = wraa / parkFactor
-  return parkAdjustedWraa / RUNS_PER_WIN
+  const replacementRuns = (plateAppearances / 600) * BATTING_REPLACEMENT_RUNS_PER_600_PA
+  const parkAdjustedRAR = (wraa + replacementRuns) / parkFactor
+  return parkAdjustedRAR / RUNS_PER_WIN
 }
 
 // Calculate team FIP for the season

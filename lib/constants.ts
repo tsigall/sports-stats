@@ -57,5 +57,10 @@ export const REPLACEMENT_FIP = 5.00
 // Runs per win conversion (~9.5 in current era)
 export const RUNS_PER_WIN = 9.5
 
+// Replacement-level runs added to batting wRAA to convert from above-average to above-replacement.
+// Calibrated so an average team (wRAA=0, lgFIP pitching) produces Net AdjR ≈ 33 → 81 projected wins.
+// ~14.4 runs per 600 PA in this system (FanGraphs uses ~20 but includes positional adjustments separately).
+export const BATTING_REPLACEMENT_RUNS_PER_600_PA = 14.4
+
 // Home field advantage scaled to 162-game pace (matches netAdjRPerGame scale)
 export const HOME_FIELD_ADVANTAGE_RUNS = 16.2
