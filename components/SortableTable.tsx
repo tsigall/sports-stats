@@ -58,7 +58,7 @@ function winPctOf(t: TeamMetrics): number {
 }
 
 function projWOf(t: TeamMetrics): number {
-  return t.gamesPlayed > 0 ? Math.round((t.pythWins / t.gamesPlayed) * 162) : 0
+  return Math.round(48 + t.netAdjRPerGame)
 }
 
 function computePlayoffProjections(
