@@ -349,7 +349,8 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                 }}>
                   {(() => {
                     const label = playoffProjections.get(team.teamId) ?? 'Out'
-                    const cls = label.startsWith('D') ? 'playoff-badge playoff-badge-div'
+                    const cls = label === 'D3' ? 'playoff-badge playoff-badge-d3'
+                      : label.startsWith('D') ? 'playoff-badge playoff-badge-div'
                       : label.startsWith('W') ? 'playoff-badge playoff-badge-wc'
                       : 'playoff-badge playoff-badge-out'
                     return <span className={cls}>{label}</span>

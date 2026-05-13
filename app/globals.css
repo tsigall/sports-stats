@@ -24,6 +24,8 @@
   /* Playoff projection badge — three tiers */
   --color-badge-div-text:  #1a7a3a;                    /* division winner — green */
   --color-badge-div-bg:    rgba(26, 122, 58, 0.09);
+  --color-badge-d3-text:   #7a5c00;                    /* D3 — amber, no bye */
+  --color-badge-d3-bg:     rgba(160, 120, 0, 0.10);
   --color-badge-wc-text:   #2a6090;                    /* wild card — muted blue */
   --color-badge-wc-bg:     rgba(42, 96, 144, 0.09);
   --color-badge-out-text:  var(--color-text-muted);    /* not projecting in */
@@ -62,6 +64,8 @@
   /* Playoff projection badge — dark mode overrides */
   --color-badge-div-text:  #4caf7d;
   --color-badge-div-bg:    rgba(76, 175, 125, 0.12);
+  --color-badge-d3-text:   #d4a800;
+  --color-badge-d3-bg:     rgba(212, 168, 0, 0.12);
   --color-badge-wc-text:   #5b9bd5;
   --color-badge-wc-bg:     rgba(91, 155, 213, 0.12);
 }
@@ -429,6 +433,11 @@ a:hover .team-name-link {
 .playoff-badge-div {
   color: var(--color-badge-div-text);
   background: var(--color-badge-div-bg);
+}
+
+.playoff-badge-d3 {
+  color: var(--color-badge-d3-text);
+  background: var(--color-badge-d3-bg);
 }
 
 .playoff-badge-wc {
