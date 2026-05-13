@@ -299,7 +299,7 @@ async function fetchPitcherStats(pitcherId: number, pitcherName: string, teamId:
   const fip = ip > 0
     ? (13 * (stat.homeRuns ?? 0) + 3 * ((stat.baseOnBalls ?? 0) + (stat.hitByPitch ?? 0)) - 2 * (stat.strikeOuts ?? 0)) / ip + FIP_CONSTANT
     : REPLACEMENT_FIP
-  const war = Math.max(0, ((REPLACEMENT_FIP - fip) / 9) * ip / RUNS_PER_WIN)
+  const war = ((REPLACEMENT_FIP - fip) / 9) * ip / RUNS_PER_WIN
   const eraRaw = stat.era
   const era = typeof eraRaw === 'number' ? eraRaw : (typeof eraRaw === 'string' ? parseFloat(eraRaw) : undefined)
   const pitchHand: string | undefined = personData.people?.[0]?.pitchHand?.code

@@ -129,10 +129,7 @@ export function calculateFipWarPerGame(
   const parkFactor = calculateParkFactor(homeAbbreviation)
   const parkAdjustedFip = fip / parkFactor
 
-  const warSeason = Math.max(
-    0,
-    ((REPLACEMENT_FIP - parkAdjustedFip) / 9) * pitching.inningsPitched / RUNS_PER_WIN
-  )
+  const warSeason = ((REPLACEMENT_FIP - parkAdjustedFip) / 9) * pitching.inningsPitched / RUNS_PER_WIN
 
   if (pitching.gamesPlayed === 0) return 0
   return warSeason / pitching.gamesPlayed
