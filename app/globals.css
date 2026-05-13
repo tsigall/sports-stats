@@ -20,6 +20,19 @@
   --color-playoff-row-odd: #e4f0e5;
   --color-rank-up:   rgba(80, 200, 120, 0.75);
   --color-rank-down: rgba(220, 80, 80, 0.75);
+
+  /* Playoff projection badge — three tiers */
+  --color-badge-div-text:  #1a7a3a;                    /* division winner — green */
+  --color-badge-div-bg:    rgba(26, 122, 58, 0.09);
+  --color-badge-wc-text:   #2a6090;                    /* wild card — muted blue */
+  --color-badge-wc-bg:     rgba(42, 96, 144, 0.09);
+  --color-badge-out-text:  var(--color-text-muted);    /* not projecting in */
+  --color-badge-out-bg:    transparent;
+
+  /* Tonight's games banner */
+  --color-tonight-bg:      var(--color-surface);
+  --color-tonight-border:  var(--color-border);
+
   --font-serif: 'Newsreader', Georgia, serif;
   --font-sans: 'Inter', Arial, sans-serif;
   --font-mono: 'Roboto Mono', monospace;
@@ -45,6 +58,12 @@
   --color-playoff-row-odd: #0b160b;
   --color-rank-up:   rgba(76, 175, 125, 0.85);
   --color-rank-down: rgba(224, 80, 80, 0.85);
+
+  /* Playoff projection badge — dark mode overrides */
+  --color-badge-div-text:  #4caf7d;
+  --color-badge-div-bg:    rgba(76, 175, 125, 0.12);
+  --color-badge-wc-text:   #5b9bd5;
+  --color-badge-wc-bg:     rgba(91, 155, 213, 0.12);
 }
 
 /* Layout */
@@ -387,6 +406,39 @@ a:hover .team-name-link {
 .sort-link-btn.active {
   color: var(--color-accent);
   text-decoration: underline;
+}
+
+/* Tonight's games banner — game row hover */
+.tonight-game-row:hover {
+  color: var(--color-accent) !important;
+}
+
+/* Playoff projection badges — D1/D2/D3, WC1/WC2/WC3, Out */
+.playoff-badge {
+  display: inline-block;
+  font-size: 9px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.playoff-badge-div {
+  color: var(--color-badge-div-text);
+  background: var(--color-badge-div-bg);
+}
+
+.playoff-badge-wc {
+  color: var(--color-badge-wc-text);
+  background: var(--color-badge-wc-bg);
+}
+
+.playoff-badge-out {
+  color: var(--color-badge-out-text);
+  background: var(--color-badge-out-bg);
 }
 
 /* Rank badge — small rank shown next to metric values, inherits row color */

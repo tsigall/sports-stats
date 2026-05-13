@@ -1,9 +1,10 @@
 import React from 'react'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions } from '@/lib/mlb-api'
+import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate } from '@/lib/mlb-api'
 import { buildTeamMetrics } from '@/lib/metrics'
 import SortableTable from '@/components/SortableTable'
+import TonightsBanner, { type TonightGame } from '@/components/TonightsBanner'
 import type { TeamMetrics } from '@/lib/types'
 
 export const metadata = { title: 'Rankings' }
@@ -33,11 +34,13 @@ function loadPreviousRanks(): Record<number, number> {
 
 export default async function RankingsPage() {
   const previousRanks = loadPreviousRanks()
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
 
-  const [allBatting, allPitching, standings] = await Promise.all([
+  const [allBatting, allPitching, standings, todayGames] = await Promise.all([
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
     fetchStandingsWithDivisions(),
+    fetchScheduleForDate(today),
   ])
 
   const teams: TeamMetrics[] = []
@@ -51,13 +54,43 @@ export default async function RankingsPage() {
     divisionMap[batting.teamId] = DIVISION_SHORT[record.divisionName] ?? ''
   }
 
+  // Overall rank by netAdjRPerGame for tonight's banner
+  const overallRank = new Map(
+    [...teams].sort((a, b) => b.netAdjRPerGame - a.netAdjRPerGame).map((t, i) => [t.teamId, i + 1])
+  )
+
+  // Tonight's top 3 games by quality score
+  const metricsMap = new Map(teams.map(t => [t.teamId, t]))
+  const topGamesTonight: TonightGame[] = todayGames
+    .filter(g => g.status !== 'Final')
+    .map(g => {
+      const home = metricsMap.get(g.homeTeamId)
+      const away = metricsMap.get(g.awayTeamId)
+      const homeNet = home?.netAdjRPerGame ?? 0
+      const awayNet = away?.netAdjRPerGame ?? 0
+      const qualityScore = (homeNet + awayNet) / 2 - 0.5 * Math.abs(homeNet - awayNet)
+      return {
+        gameId: g.gameId,
+        homeAbbrev: g.homeTeamAbbreviation,
+        awayAbbrev: g.awayTeamAbbreviation,
+        homeRank: overallRank.get(g.homeTeamId),
+        awayRank: overallRank.get(g.awayTeamId),
+        gameTime: g.gameTime,
+        qualityScore,
+      }
+    })
+    .sort((a, b) => b.qualityScore - a.qualityScore)
+    .slice(0, 3)
+    .map(({ qualityScore: _qs, ...rest }) => rest)
+
   // Division leaders: top team by Net AdjR per division
   const DIVISION_ORDER = ['AL E', 'AL C', 'AL W', 'NL E', 'NL C', 'NL W']
   const divisionLeaderMap: Record<string, TeamMetrics> = {}
   for (const team of teams) {
     const div = divisionMap[team.teamId]
     if (!div) continue
-    if (!divisionLeaderMap[div] || team.netAdjRPerGame > divisionLeaderMap[div].netAdjRPerGame) {
+    const cur = divisionLeaderMap[div]
+    if (!cur || team.wins > cur.wins || (team.wins === cur.wins && team.losses < cur.losses)) {
       divisionLeaderMap[div] = team
     }
   }
@@ -67,6 +100,7 @@ export default async function RankingsPage() {
 
   return (
     <div>
+      <TonightsBanner games={topGamesTonight} />
       {/* Hero strip */}
       <div className="hero-strip" style={{
         margin: '0 -12px 20px',
@@ -106,24 +140,41 @@ export default async function RankingsPage() {
             }}>
               Click any column to sort · Updated hourly · {teams.length} teams
             </span>
+            <span style={{
+              fontSize: '9px',
+              color: 'var(--color-hero-subtext)',
+              fontFamily: 'var(--font-sans)',
+              textTransform: 'uppercase',
+              letterSpacing: '1.2px',
+              marginTop: '3px',
+              display: 'block',
+            }}>
+              Net AdjR = park-adjusted offense + pitching WAR, projected to 162 games
+            </span>
           </div>
 
           {/* Division leaders — hidden on mobile */}
           {divisionLeaders.length > 0 && (
-            <div className="hero-division-leaders hero-callouts">
-              {divisionLeaders.map(({ div, team }) => (
-                <div key={div} className="hero-division-card">
-                  <span className="hero-division-card-div">{div}</span>
-                  <span className="hero-division-card-team">{team.nickname}</span>
-                  <span className="hero-division-card-record">
-                    {team.wins}–{team.losses}
-                    {' '}
-                    <span style={{ color: 'var(--color-accent)', fontVariantNumeric: 'tabular-nums' }}>
-                      {team.netAdjRPerGame >= 0 ? '+' : ''}{team.netAdjRPerGame.toFixed(1)}
-                    </span>
-                  </span>
-                </div>
-              ))}
+            <div className="hero-callouts" style={{ textAlign: 'right' }}>
+              <div style={{
+                fontSize: '7px',
+                fontFamily: 'var(--font-sans)',
+                textTransform: 'uppercase',
+                letterSpacing: '1.4px',
+                color: 'var(--color-hero-subtext)',
+                marginBottom: '6px',
+              }}>
+                Division Leaders
+              </div>
+              <div className="hero-division-leaders">
+                {divisionLeaders.map(({ div, team }) => (
+                  <div key={div} className="hero-division-card">
+                    <span className="hero-division-card-div">{div}</span>
+                    <span className="hero-division-card-team">{team.nickname}</span>
+                    <span className="hero-division-card-record">{team.wins}–{team.losses}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
