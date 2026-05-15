@@ -12,6 +12,7 @@ import {
   fetchTeamPitchers,
   fetchRecentResults,
   fetchLeaguePlayerRanks,
+  fetchAllTeamHittingSplits,
 } from '@/lib/mlb-api'
 import type { Linescore, BatterStats, StarterStats, ScheduleGame, TeamMetrics } from '@/lib/types'
 import { buildTeamMetrics } from '@/lib/metrics'
@@ -171,7 +172,7 @@ export default async function MatchupPage({ params }: Props) {
     homeBatters, awayBatters,
     homePitcherList, awayPitcherList,
     homeRecentResults, awayRecentResults,
-    leagueRanks,
+    leagueRanks, allHittingSplits,
   ] = await Promise.all([
     fetchProbablePitchers(gameId),
     isStarted ? fetchLinescore(gameId) : Promise.resolve(null),
@@ -183,6 +184,7 @@ export default async function MatchupPage({ params }: Props) {
     fetchRecentResults(game.homeTeamId, 5),
     fetchRecentResults(game.awayTeamId, 5),
     fetchLeaguePlayerRanks(),
+    fetchAllTeamHittingSplits(),
   ])
   const homeStarter = probablePitchers.home
   const awayStarter = probablePitchers.away
@@ -212,6 +214,37 @@ export default async function MatchupPage({ params }: Props) {
   const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
   const isFutureGame = game.gameDate > todayET
 
+  const homeHittingSplits = allHittingSplits[game.homeTeamId] ?? { vsL: null, vsR: null }
+  const awayHittingSplits = allHittingSplits[game.awayTeamId] ?? { vsL: null, vsR: null }
+
+  // Build each team's displayed lineup.
+  // Prefer the actual posted order from /boxscore; otherwise fall back to top-9-by-PA
+  // using the same sort rule as the team page.
+  function buildLineup(
+    lineupEntries: typeof lineups.home,
+    batters: BatterStats[],
+  ): { players: BatterStats[]; posted: boolean } {
+    const byId = new Map(batters.map(b => [b.batterId, b]))
+    if (lineupEntries.length >= 9) {
+      const resolved: BatterStats[] = []
+      for (const entry of lineupEntries.slice(0, 9)) {
+        const stats = byId.get(entry.batterId)
+        if (stats) {
+          // Override position with the lineup's defensive assignment for this game.
+          resolved.push({ ...stats, position: entry.position || stats.position, batHand: entry.batHand ?? stats.batHand })
+        }
+      }
+      if (resolved.length === 9) return { players: resolved, posted: true }
+    }
+    const topNine = [...batters]
+      .sort((a, b) => b.plateAppearances - a.plateAppearances || b.gamesPlayed - a.gamesPlayed)
+      .slice(0, 9)
+    return { players: topNine, posted: false }
+  }
+
+  const awayLineup = buildLineup(lineups.away, awayBatters)
+  const homeLineup = buildLineup(lineups.home, homeBatters)
+
   const narrative = isFutureGame ? null : await generateGameNarrative(gameId, {
     awayName: game.awayTeamName,
     homeName: game.homeTeamName,
@@ -232,40 +265,16 @@ export default async function MatchupPage({ params }: Props) {
     awayStarter,
     homeStarter,
     pitcherRanks: leagueRanks.pitchers,
-    homeBatters,
-    awayBatters,
     batterRanks: leagueRanks.batters,
     homeRecentResults,
     awayRecentResults,
+    homeBullpen: homeSplit.bullpen.slice(0, 2),
+    awayBullpen: awaySplit.bullpen.slice(0, 2),
+    homeHittingSplits,
+    awayHittingSplits,
+    homeLineupOrdered: homeLineup.players,
+    awayLineupOrdered: awayLineup.players,
   })
-
-  // Build each team's displayed lineup.
-  // Prefer the actual posted order from /boxscore; otherwise fall back to top-9-by-PA
-  // using the same sort rule as the team page.
-  function buildLineup(
-    lineupEntries: typeof lineups.home,
-    batters: BatterStats[],
-  ): { players: BatterStats[]; posted: boolean } {
-    const byId = new Map(batters.map(b => [b.batterId, b]))
-    if (lineupEntries.length >= 9) {
-      const resolved: BatterStats[] = []
-      for (const entry of lineupEntries.slice(0, 9)) {
-        const stats = byId.get(entry.batterId)
-        if (stats) {
-          // Override position with the lineup's defensive assignment for this game.
-          resolved.push({ ...stats, position: entry.position || stats.position })
-        }
-      }
-      if (resolved.length === 9) return { players: resolved, posted: true }
-    }
-    const topNine = [...batters]
-      .sort((a, b) => b.plateAppearances - a.plateAppearances || b.gamesPlayed - a.gamesPlayed)
-      .slice(0, 9)
-    return { players: topNine, posted: false }
-  }
-
-  const awayLineup = buildLineup(lineups.away, awayBatters)
-  const homeLineup = buildLineup(lineups.home, homeBatters)
 
   const projRd = (homeMetrics.netAdjRPerGame + HOME_FIELD_ADVANTAGE_RUNS) - awayMetrics.netAdjRPerGame
   const projRdPerGame = projRd / 162
