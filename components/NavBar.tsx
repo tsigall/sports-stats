@@ -12,6 +12,7 @@ export default function NavBar() {
     if (href === '/') active = pathname === '/'
     else if (href === '/games') active = pathname.startsWith('/games')
     else if (href === '/divisions') active = pathname === '/divisions' || pathname.startsWith('/divisions/')
+    else if (href === '/leaderboards') active = pathname.startsWith('/leaderboards')
     return active ? 'nav-link nav-link-active' : 'nav-link'
   }
 
@@ -50,6 +51,9 @@ export default function NavBar() {
       </Link>
       <Link href="/divisions" className={navClass('/divisions')}>
         Divisions
+      </Link>
+      <Link href="/leaderboards" className={navClass('/leaderboards')}>
+        Leaderboards
       </Link>
       <ThemeToggle />
     </nav>

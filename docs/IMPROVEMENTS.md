@@ -12,8 +12,13 @@ Improvements and feature requests, logged in order received. Move items to a pla
 ### Division Standings
 - **Division standings — tighter stat + rank layout**: Rank badge and stat value sit in separate cells that feel visually disconnected. Should combine into a single cell so rank reads as context for the number rather than a standalone column. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-06)*
 
+### Leaderboards (filters — phase 2)
+- **Leaderboard — search/filter by player name**: "Where does X rank?" use case. Simple text input filtering the visible rows. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-15)*
+- **Leaderboard — filter by team**: Show only players from a selected team. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-15)*
+- **Leaderboard — filter by position**: Filter batter leaderboard by fielding position. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-15)*
+
 ### New Pages
-- **Individual player pages + leaderboards** (`/players/[id]` + leaderboard view): Full player pages and a leaderboard destination. Natural next step after team pages. Note: user will provide KenPom reference screenshots before building — ask for them when starting this. **Priority: Medium · Lift: High · Impact: High** *(2026-05-06)*
+- **Individual player pages** (`/players/[id]`): Full player profile pages. Requires game logs and career stats not currently in the pipeline. Note: user will provide KenPom reference screenshots before building — ask for them when starting. **Priority: Medium · Lift: High · Impact: High** *(2026-05-06)*
 
 ### Future Research
 - **College baseball KenPom-style site**: A site replicating KenPom for college baseball exists. Review their methods, evaluate whether worth implementing, and extract any learnings. *(2026-04-22)*

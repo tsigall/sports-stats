@@ -634,6 +634,35 @@ export async function fetchRecentTeamLineups(
   return lineups
 }
 
+// Canonical abbreviation per team ID — used for park factor lookups and display
+export const CANONICAL_TEAM_ABBREV: Record<number, string> = {
+  109: 'ARI', 144: 'ATL', 110: 'BAL', 111: 'BOS', 112: 'CHC',
+  145: 'CWS', 113: 'CIN', 114: 'CLE', 115: 'COL', 116: 'DET',
+  117: 'HOU', 118: 'KC',  108: 'LAA', 119: 'LAD', 146: 'MIA',
+  158: 'MIL', 142: 'MIN', 121: 'NYM', 147: 'NYY', 133: 'ATH',
+  143: 'PHI', 134: 'PIT', 135: 'SDP', 137: 'SF',  136: 'SEA',
+  138: 'STL', 139: 'TB',  140: 'TEX', 141: 'TOR', 120: 'WSH',
+}
+
+// Fetch all qualified batters (100+ PA) across all 30 teams.
+// Reuses per-team fetch with cached results — no extra API calls beyond what team pages use.
+export async function fetchLeagueBatters(): Promise<BatterStats[]> {
+  const teamIds = [...new Set(Object.values(TEAM_IDS))]
+  const results = await Promise.all(
+    teamIds.map(id => fetchTeamBatters(id, CANONICAL_TEAM_ABBREV[id] ?? 'NYY'))
+  )
+  return results.flat().filter(b => b.plateAppearances >= 100)
+}
+
+// Fetch all qualified pitchers (20+ IP) across all 30 teams.
+export async function fetchLeaguePitchers(): Promise<StarterStats[]> {
+  const teamIds = [...new Set(Object.values(TEAM_IDS))]
+  const results = await Promise.all(
+    teamIds.map(id => fetchTeamPitchers(id))
+  )
+  return results.flat().filter(p => p.inningsPitched >= 20)
+}
+
 export async function fetchRecentResults(teamId: number, count = 5): Promise<ScheduleGame[]> {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
   const startOfSeason = `${SEASON}-03-01`
