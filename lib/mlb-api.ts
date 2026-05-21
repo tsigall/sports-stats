@@ -324,7 +324,7 @@ async function fetchPitcherStats(pitcherId: number, pitcherName: string, teamId:
 // gamesStarted/gamesPlayed. Callers split into rotation vs. bullpen at the page level.
 export async function fetchTeamPitchers(teamId: number): Promise<StarterStats[]> {
   const rosterRes = await fetch(
-    `${BASE_URL}/teams/${teamId}/roster?rosterType=active&season=${SEASON}`,
+    `${BASE_URL}/teams/${teamId}/roster?rosterType=40Man&season=${SEASON}`,
     { next: { revalidate: 3600 } }
   )
   const rosterData = await rosterRes.json()
@@ -407,7 +407,7 @@ async function fetchBatterStats(
 // Fetch every non-pitcher on a team's active roster with season batting stats.
 export async function fetchTeamBatters(teamId: number, homeAbbrev: string): Promise<BatterStats[]> {
   const rosterRes = await fetch(
-    `${BASE_URL}/teams/${teamId}/roster?rosterType=active&season=${SEASON}`,
+    `${BASE_URL}/teams/${teamId}/roster?rosterType=40Man&season=${SEASON}`,
     { next: { revalidate: 3600 } }
   )
   const rosterData = await rosterRes.json()
