@@ -68,6 +68,18 @@ function formatIP(ip: number): string {
   return `${whole}.${outs}`
 }
 
+function hiColor(val: number, green: number, red: number): string {
+  if (val >= green) return 'td-metric-pos'
+  if (val < red) return 'td-metric-neg'
+  return ''
+}
+
+function loColor(val: number, green: number, red: number): string {
+  if (val <= green) return 'td-metric-pos'
+  if (val > red) return 'td-metric-neg'
+  return ''
+}
+
 function teamBadge(abbrev: string): React.CSSProperties {
   const color = TEAM_COLORS[abbrev] ?? '#666666'
   return {
@@ -176,8 +188,8 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
           <table className="data-table">
             <thead>
               <tr>
-                <th style={{ width: '40px', color: 'var(--color-text-muted)', fontSize: '10px' }}>#</th>
-                <th className="th-left" style={{ minWidth: '200px', paddingLeft: '8px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.9px', color: 'var(--color-text-muted)' }}>Player</th>
+                <th className="col-sticky-rank" style={{ width: '40px', color: 'var(--color-text-muted)', fontSize: '10px' }}>#</th>
+                <th className="th-left col-sticky-team" style={{ minWidth: '140px', paddingLeft: '8px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.9px', color: 'var(--color-text-muted)' }}>Player</th>
                 {BATTER_COLS.map(col => {
                   const active = batterSort === col.key
                   return (
@@ -195,16 +207,16 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
                 const abbrev = teamAbbrevs[b.teamId] ?? ''
                 return (
                   <tr key={b.batterId} className={i % 2 === 1 ? 'row-odd' : 'row-even'} style={{ '--row-index': i } as React.CSSProperties}>
-                    <td className="td-muted" style={rankCellStyle(abbrev)}>{i + 1}</td>
-                    <td className="td-left td-primary">
+                    <td className="td-muted col-sticky-rank" style={rankCellStyle(abbrev)}>{i + 1}</td>
+                    <td className="td-left td-primary col-sticky-team">
                       {b.batterName}
                       <span style={teamBadge(abbrev)}>{abbrev}</span>
                     </td>
-                    <td>{b.oWar.toFixed(1)}</td>
+                    <td className={hiColor(b.oWar, 1.0, 0)}>{b.oWar.toFixed(1)}</td>
                     <td>{b.plateAppearances}</td>
-                    <td>{fmtRate(b.avg)}</td>
-                    <td>{fmtRate(b.ops)}</td>
-                    <td>{fmtRate(b.woba)}</td>
+                    <td className={hiColor(b.avg, 0.280, 0.220)}>{fmtRate(b.avg)}</td>
+                    <td className={hiColor(b.ops, 0.850, 0.700)}>{fmtRate(b.ops)}</td>
+                    <td className={hiColor(b.woba, 0.370, 0.290)}>{fmtRate(b.woba)}</td>
                     <td>{b.homeRuns}</td>
                     <td>{b.walks}</td>
                     <td>{b.strikeouts}</td>
@@ -221,8 +233,8 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
           <table className="data-table">
             <thead>
               <tr>
-                <th style={{ width: '40px', color: 'var(--color-text-muted)', fontSize: '10px' }}>#</th>
-                <th className="th-left" style={{ minWidth: '200px', paddingLeft: '8px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.9px', color: 'var(--color-text-muted)' }}>Player</th>
+                <th className="col-sticky-rank" style={{ width: '40px', color: 'var(--color-text-muted)', fontSize: '10px' }}>#</th>
+                <th className="th-left col-sticky-team" style={{ minWidth: '140px', paddingLeft: '8px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.9px', color: 'var(--color-text-muted)' }}>Player</th>
                 {PITCHER_COLS.map(col => {
                   const active = pitcherSort === col.key
                   return (
@@ -240,17 +252,17 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
                 const abbrev = teamAbbrevs[p.teamId] ?? ''
                 return (
                   <tr key={p.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'} style={{ '--row-index': i } as React.CSSProperties}>
-                    <td className="td-muted" style={rankCellStyle(abbrev)}>{i + 1}</td>
-                    <td className="td-left td-primary">
+                    <td className="td-muted col-sticky-rank" style={rankCellStyle(abbrev)}>{i + 1}</td>
+                    <td className="td-left td-primary col-sticky-team">
                       {p.pitcherName}
                       <span style={teamBadge(abbrev)}>{abbrev}</span>
                     </td>
-                    <td>{p.war.toFixed(1)}</td>
+                    <td className={hiColor(p.war, 1.0, 0.3)}>{p.war.toFixed(1)}</td>
                     <td>{formatIP(p.inningsPitched)}</td>
-                    <td>{p.era !== undefined ? p.era.toFixed(2) : '—'}</td>
-                    <td>{p.fip.toFixed(2)}</td>
-                    <td>{p.strikeoutsPer9.toFixed(1)}</td>
-                    <td>{p.walksPer9.toFixed(1)}</td>
+                    <td className={p.era !== undefined ? loColor(p.era, 3.50, 4.50) : ''}>{p.era !== undefined ? p.era.toFixed(2) : '—'}</td>
+                    <td className={loColor(p.fip, 3.50, 4.50)}>{p.fip.toFixed(2)}</td>
+                    <td className={hiColor(p.strikeoutsPer9, 9.0, 7.0)}>{p.strikeoutsPer9.toFixed(1)}</td>
+                    <td className={loColor(p.walksPer9, 2.5, 4.0)}>{p.walksPer9.toFixed(1)}</td>
                   </tr>
                 )
               })}
