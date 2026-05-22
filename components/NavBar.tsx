@@ -55,7 +55,9 @@ export default function NavBar() {
       <Link href="/leaderboards" className={navClass('/leaderboards')}>
         Leaderboards
       </Link>
-      <ThemeToggle />
+      <div style={{ marginLeft: 'auto', flexShrink: 0 }}>
+        <ThemeToggle />
+      </div>
     </nav>
   )
 }
