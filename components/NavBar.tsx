@@ -53,7 +53,8 @@ export default function NavBar() {
         Divisions
       </Link>
       <Link href="/leaderboards" className={navClass('/leaderboards')}>
-        Leaderboards
+        <span className="nav-lb-full">Leaderboards</span>
+        <span className="nav-lb-short">Leaders</span>
       </Link>
       <div style={{ marginLeft: 'auto', flexShrink: 0 }}>
         <ThemeToggle />

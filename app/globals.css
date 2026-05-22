@@ -627,6 +627,14 @@ a:hover .team-name-link {
   display: inline;
 }
 
+.nav-lb-short {
+  display: none;
+}
+
+.nav-lb-full {
+  display: inline;
+}
+
 /* Mobile responsive */
 @media (max-width: 768px) {
   /* Table scroll: disable flex centering on mobile so table starts at left edge */
@@ -636,12 +644,13 @@ a:hover .team-name-link {
 
   /* Nav */
   .nav-brand {
-    font-size: 14px !important;
+    font-size: 13px !important;
+    margin-right: 12px !important;
   }
 
   .nav-link {
-    font-size: 13px;
-    padding: 0.65rem 0.5rem;
+    font-size: 12px;
+    padding: 0.65rem 6px;
   }
 
   .nav-games-full {
@@ -649,6 +658,14 @@ a:hover .team-name-link {
   }
 
   .nav-games-short {
+    display: inline;
+  }
+
+  .nav-lb-full {
+    display: none;
+  }
+
+  .nav-lb-short {
     display: inline;
   }
 
