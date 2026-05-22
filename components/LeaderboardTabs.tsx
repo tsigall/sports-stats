@@ -129,6 +129,7 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
   const [batterDesc, setBatterDesc] = useState(true)
   const [pitcherSort, setPitcherSort] = useState<PitcherSort>('war')
   const [pitcherDesc, setPitcherDesc] = useState(true)
+  const [search, setSearch] = useState('')
 
   function handleBatterSort(key: BatterSort) {
     if (key === batterSort) {
@@ -151,26 +152,50 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
   }
 
   const topBatters = useMemo(() => {
+    const q = search.trim().toLowerCase()
     const sorted = [...batters].sort((a, b) => {
       const av = a[batterSort] as number
       const bv = b[batterSort] as number
       return batterDesc ? bv - av : av - bv
     })
+    if (q) return sorted.filter(b => b.batterName.toLowerCase().includes(q))
     return sorted.slice(0, 50)
-  }, [batters, batterSort, batterDesc])
+  }, [batters, batterSort, batterDesc, search])
 
   const topPitchers = useMemo(() => {
+    const q = search.trim().toLowerCase()
     const sorted = [...pitchers].sort((a, b) => {
       const fallback = pitcherDesc ? -Infinity : Infinity
       const av = (a[pitcherSort] as number | undefined) ?? fallback
       const bv = (b[pitcherSort] as number | undefined) ?? fallback
       return pitcherDesc ? bv - av : av - bv
     })
+    if (q) return sorted.filter(p => p.pitcherName.toLowerCase().includes(q))
     return sorted.slice(0, 50)
-  }, [pitchers, pitcherSort, pitcherDesc])
+  }, [pitchers, pitcherSort, pitcherDesc, search])
 
   return (
     <div>
+      <div style={{ marginBottom: '12px' }}>
+        <input
+          type="text"
+          placeholder="Search players…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{
+            width: '100%',
+            maxWidth: '280px',
+            padding: '6px 10px',
+            fontSize: '13px',
+            fontFamily: 'var(--font-sans)',
+            color: 'var(--color-text-primary)',
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
+            borderRadius: '4px',
+            outline: 'none',
+          }}
+        />
+      </div>
       <div className="leaderboard-tabs">
         {(['batters', 'pitchers'] as Tab[]).map(t => (
           <button
