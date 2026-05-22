@@ -237,11 +237,11 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
                       {b.batterName}
                       <span style={teamBadge(abbrev)}>{abbrev}</span>
                     </td>
-                    <td className={hiColor(b.oWar, 1.0, 0)}>{b.oWar.toFixed(1)}</td>
+                    <td>{b.oWar.toFixed(1)}</td>
                     <td>{b.plateAppearances}</td>
-                    <td className={hiColor(b.avg, 0.280, 0.220)}>{fmtRate(b.avg)}</td>
-                    <td className={hiColor(b.ops, 0.850, 0.700)}>{fmtRate(b.ops)}</td>
-                    <td className={hiColor(b.woba, 0.370, 0.290)}>{fmtRate(b.woba)}</td>
+                    <td>{fmtRate(b.avg)}</td>
+                    <td>{fmtRate(b.ops)}</td>
+                    <td>{fmtRate(b.woba)}</td>
                     <td>{b.homeRuns}</td>
                     <td>{b.walks}</td>
                     <td>{b.strikeouts}</td>
@@ -282,12 +282,12 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
                       {p.pitcherName}
                       <span style={teamBadge(abbrev)}>{abbrev}</span>
                     </td>
-                    <td className={hiColor(p.war, 1.0, 0.3)}>{p.war.toFixed(1)}</td>
+                    <td>{p.war.toFixed(1)}</td>
                     <td>{formatIP(p.inningsPitched)}</td>
-                    <td className={p.era !== undefined ? loColor(p.era, 3.50, 4.50) : ''}>{p.era !== undefined ? p.era.toFixed(2) : '—'}</td>
-                    <td className={loColor(p.fip, 3.50, 4.50)}>{p.fip.toFixed(2)}</td>
-                    <td className={hiColor(p.strikeoutsPer9, 9.0, 7.0)}>{p.strikeoutsPer9.toFixed(1)}</td>
-                    <td className={loColor(p.walksPer9, 2.5, 4.0)}>{p.walksPer9.toFixed(1)}</td>
+                    <td>{p.era !== undefined ? p.era.toFixed(2) : '—'}</td>
+                    <td>{p.fip.toFixed(2)}</td>
+                    <td>{p.strikeoutsPer9.toFixed(1)}</td>
+                    <td>{p.walksPer9.toFixed(1)}</td>
                   </tr>
                 )
               })}
