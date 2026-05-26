@@ -92,7 +92,7 @@ function teamBadge(abbrev: string): React.CSSProperties {
     letterSpacing: '0.4px',
     padding: '2px 5px',
     borderRadius: '3px',
-    marginLeft: '8px',
+    marginRight: '8px',
     verticalAlign: 'middle',
   }
 }
@@ -234,8 +234,8 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
                   <tr key={b.batterId} className={i % 2 === 1 ? 'row-odd' : 'row-even'} style={{ '--row-index': i } as React.CSSProperties}>
                     <td className="td-muted col-sticky-rank" style={rankCellStyle(abbrev)}>{i + 1}</td>
                     <td className="td-left td-primary col-sticky-team" style={{ whiteSpace: 'nowrap' }}>
-                      {b.batterName}
                       <span style={teamBadge(abbrev)}>{abbrev}</span>
+                      {b.batterName}
                     </td>
                     <td>{b.oWar.toFixed(1)}</td>
                     <td>{b.plateAppearances}</td>
@@ -279,8 +279,8 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
                   <tr key={p.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'} style={{ '--row-index': i } as React.CSSProperties}>
                     <td className="td-muted col-sticky-rank" style={rankCellStyle(abbrev)}>{i + 1}</td>
                     <td className="td-left td-primary col-sticky-team" style={{ whiteSpace: 'nowrap' }}>
-                      {p.pitcherName}
                       <span style={teamBadge(abbrev)}>{abbrev}</span>
+                      {p.pitcherName}
                     </td>
                     <td>{p.war.toFixed(1)}</td>
                     <td>{formatIP(p.inningsPitched)}</td>
