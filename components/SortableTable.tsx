@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import type { TeamMetrics } from '@/lib/types'
 
-type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'winPctVsAvg' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct'
+type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct'
 
 interface Props {
   teams: TeamMetrics[]
@@ -38,10 +38,6 @@ function fmtRate(n: number): string {
   return n.toFixed(2)
 }
 
-function fmtWinPct(n: number): string {
-  return n.toFixed(3).replace(/^0/, '')
-}
-
 function fmtLuck(n: number): string {
   return (n >= 0 ? '+' : '') + trimZeros(n.toFixed(1))
 }
@@ -56,7 +52,6 @@ const METRICS: {
   format: (n: number) => string
 }[] = [
   { key: 'adjRunMarginPerGame', label: 'AdjRM/G',   tooltip: 'Adjusted Run Margin per game: park-adjusted runs scored minus runs allowed. How many runs better than a league-average team, per game. The headline ranking metric.', divide: true, showRank: true, format: fmtSigned },
-  { key: 'winPctVsAvg',         label: 'Win% vAvg', tooltip: 'Expected win percentage against a league-average team, from park-adjusted run rates (Pythagorean).', format: fmtWinPct },
   { key: 'adjRunsScoredPerGame', label: 'Off',      tooltip: 'Offense rating: park-adjusted runs scored per game. Higher is better.', divide: true, showRank: true, format: fmtRate },
   { key: 'adjRunsAllowedPerGame', label: 'Pit',     tooltip: 'Pitching/defense rating: park-adjusted runs allowed per game. Lower is better.', showRank: true, lowerBetter: true, format: fmtRate },
   { key: 'luck',                label: 'Luck',      tooltip: 'Wins minus Pythagorean expected wins. Positive = winning more games than run differential predicts.', divide: true, showRank: true, format: fmtLuck },
@@ -269,7 +264,7 @@ export default function SortableTable({ teams, previousRanks = {} }: Props) {
                     }}
                     className="team-name-link"
                     >
-                      {team.teamName}
+                      {team.nickname}
                     </span>
                   </Link>
                 </td>

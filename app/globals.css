@@ -792,12 +792,12 @@ a:hover .team-name-link {
   }
 
   .data-table th {
-    padding: 4px 6px;
+    padding: 4px 4px;
     font-size: 10px;
   }
 
   .data-table td {
-    padding: 2px 6px;
+    padding: 2px 4px;
     font-size: 13px;
     line-height: 1.3;
   }

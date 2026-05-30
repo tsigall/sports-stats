@@ -49,8 +49,7 @@ export default function RootLayout({
           <div>
             AdjRM/G = park-adjusted run margin per game — how many runs a team would outscore a
             league-average team by, at a neutral park. Off = adjusted runs scored per game; Pit =
-            adjusted runs allowed per game (lower is better). Win% vAvg = expected win rate vs. an
-            average team. Data: MLB Stats API. Updated hourly.
+            adjusted runs allowed per game (lower is better). Data: MLB Stats API. Updated hourly.
           </div>
         </footer>
         <SpeedInsights />
