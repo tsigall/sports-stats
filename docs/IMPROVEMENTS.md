@@ -1,40 +1,79 @@
 # Improvements Backlog
 
-Improvements and feature requests, logged in order received. Move items to a plan doc when work begins.
+Single source of truth for all pending work on this project. When an item ships, move it to `docs/DONE.md`. When starting on something, reference this file to pick the next task.
+
+Each item includes: **Priority** (High/Medium/Low) · **Lift** (effort) · **Impact** (user value).
 
 ---
 
-## Pending
+## Metrics & Algorithm
 
-### AI / "What to Watch"
-- **AI overview improvement**: Two levers to pull — (1) better model (upgrade from current), (2) better input data passed to the model. The second likely has more impact. Useful context to add: recent batting/pitching trends vs. L/R splits, park factor effects, last-10 form for both teams, starter's last 3 outings, bullpen usage/fatigue. May require new stat calculations not currently in the pipeline. Should evaluate what data is already available in the API vs. what needs to be computed. **Priority: Medium · Lift: High · Impact: High** *(2026-05-06)*
+- **Injury + recent form adjustments to team metrics**: Current Net AdjR/G uses flat season WAR, which doesn't reflect today's actual roster or recent performance. Two changes proposed: (1) **Injury adjustment** — exclude IL players from team WAR totals and recalculate based on the active roster (MLB API exposes IL status); (2) **Recent form weighting** — blend season WAR with a rolling last-15-game window rather than replacing it outright, to capture momentum without introducing noise. Keep the main rankings page on season WAR (it's the right answer to "who's the best team"), but surface the adjusted/blended metric on matchup and daily games pages where current-state accuracy matters most. **Priority: High · Lift: High · Impact: High** *(2026-05-21)*
 
-### Division Standings
+- **Park factors stale**: `constants.ts` has 2024 FanGraphs park factors but the site is running the 2026 season. These affect every offensive and pitching metric calculation. Should be updated to 2025/2026 values each April. **Priority: High · Lift: Low · Impact: High** *(2026-05-29)*
+
+- **Season year hardcoded**: `'2026'` is hardcoded in `mlb-api.ts` and "2026 MLB Rankings" is hardcoded in `app/page.tsx`. Will silently break at the next season boundary. Should derive from current date. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-29)*
+
+---
+
+## Reliability & Code Health
+
+- **No API error handling on any page**: Every page uses `Promise.all()` with no try/catch. If any one API call fails, the entire page crashes to the error boundary. Should handle partial failures gracefully — show what loaded, surface a soft error for what didn't. **Priority: High · Lift: Medium · Impact: High** *(2026-05-29)*
+
+- **Matchup page 30-second timeout**: `export const maxDuration = 30` on the matchup page is a workaround for slow API calls, not a fix. Page likely takes 10+ seconds regularly. Should audit which of the ~11 parallel calls is slow and optimize (cache, reduce, or parallelize differently). **Priority: Medium · Lift: Medium · Impact: Medium** *(2026-05-29)*
+
+- **Timezone inconsistency across pages**: Some pages use `new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' })`, others use `new Date().toISOString()`. For a baseball site where game dates matter, a mismatch can show wrong games near midnight. Should be one shared utility function. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-29)*
+
+- **Code duplication — shared utilities missing**: `TEAM_COLORS` map appears verbatim in `LeaderboardTabs.tsx` and `SortableTable.tsx`. `fmtRate()` formatter is copy-pasted into 4+ components. Color helpers (`qColor`, `hiColor`, `loColor`) are duplicated across `BatterTable`, `StarterTable`, and `LeaderboardTabs`. Date utilities (DAYS/MONTHS arrays) are redefined in multiple files. Should live in `lib/formatters.ts` and `lib/teamConstants.ts`. **Priority: Low · Lift: Medium · Impact: Medium** *(2026-05-29)*
+
+- **Magic numbers scattered across codebase**: Thresholds like star player rank (20), notable win/loss streak (3/4 games), leaderboard display limit (50), quality gap threshold (15), Pythagorean exponent (1.83) are hardcoded inline throughout components with no explanation. Should all be named constants in `lib/constants.ts`. **Priority: Low · Lift: Medium · Impact: Medium** *(2026-05-29)*
+
+- **Groq narrative cache too long for live games**: AI preview is cached for 24 hours (`revalidate: 86400`). For a game that starts at 7pm, the narrative is stale by the middle innings. Should drop to a shorter window on game day. **Priority: Low · Lift: Low · Impact: Medium** *(2026-05-29)*
+
+---
+
+## UX & Design
+
+- **Loading states — no skeleton screens**: All `loading.tsx` files show plain text only. During the 3–5 second data fetch, users see essentially a blank screen. Skeleton screens or placeholder rows would significantly improve perceived performance. **Priority: Medium · Lift: Medium · Impact: Medium** *(2026-05-29)*
+
+- **"What to Watch" blank before game day**: For upcoming games, the "What to Watch" section renders empty with no explanation. Should show a placeholder (e.g. "Preview available on game day") or a rule-based preview using season stats. **Priority: Low · Lift: Low · Impact: Medium** *(2026-05-29)*
+
+- **AI narrative has no disclosure**: No indication anywhere that "What to Watch" narratives are AI-generated. Should add a small label for transparency. **Priority: Medium · Lift: Low · Impact: Low** *(2026-05-29)*
+
+- **"Quality" score unexplained in games table**: The quality column is never defined for users. Should add a tooltip or footnote similar to how Net AdjR is explained in the footer. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-29)*
+
+- **Sort/tab state not persisted on refresh**: Games table sort order and leaderboard tab (batters vs. pitchers) both reset on page refresh. Should persist to localStorage like the theme toggle does. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-29)*
+
+- **Hardcoded hex colors in components**: `LineupGrid.tsx` hardcodes `#4a7fb5` and `#c8432d` for handedness borders. `ThemeToggle.tsx` hardcodes `rgba(255,255,255,0.12)` for the slider. Violates the design system rule: always use CSS custom properties, never hardcode hex. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-29)*
+
 - **Division standings — tighter stat + rank layout**: Rank badge and stat value sit in separate cells that feel visually disconnected. Should combine into a single cell so rank reads as context for the number rather than a standalone column. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-06)*
 
-### Leaderboards (filters — phase 2)
-- **Leaderboard — search/filter by player name**: "Where does X rank?" use case. Simple text input filtering the visible rows. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-15)*
-- **Leaderboard — filter by team**: Show only players from a selected team. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-15)*
-- **Leaderboard — filter by position**: Filter batter leaderboard by fielding position. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-15)*
-
-### New Pages
-- **Individual player pages** (`/players/[id]`): Full player profile pages. Requires game logs and career stats not currently in the pipeline. Note: user will provide KenPom reference screenshots before building — ask for them when starting. **Priority: Medium · Lift: High · Impact: High** *(2026-05-06)*
-
-### Future Research
-- **College baseball KenPom-style site**: A site replicating KenPom for college baseball exists. Review their methods, evaluate whether worth implementing, and extract any learnings. *(2026-04-22)*
+- **Dark/light mode toggle hidden by leaderboard nav items on mobile**: New leaderboard links pushed the toggle out of view on small screens. **Priority: Medium · Lift: Low · Impact: Medium** *(logged earlier)*
 
 ---
 
-## Completed
+## Leaderboards
 
-- **Performance — reduce batter rank calculations to key stats only**: Dropped HR, RBI, BB from rank API calls and coloring logic; only WAR, AVG, OBP, SLG, OPS, wOBA now fetched. *(shipped 2026-05-12)*
-- **Schedule readability**: Added clear visual separator between completed and upcoming games; section headers distinguish past/future. *(shipped 2026-05-12)*
-- **Color legend / explainer**: Added footnote/legend on batter stat tables explaining green/red = top/bottom quartile among ranked MLB players. *(shipped 2026-05-12)*
-- **League rank badges — expand to matchup pages**: Rank badges now shown on player and team stats on matchup pages. *(shipped 2026-05-12)*
-- **ERA display**: Show actual ERA value + rank. Expanded pitcher leaderboard limit to 200; removed muted styling from ERA cell. *(shipped 2026-04-24)*
-- **Bullpen section (matchup pages)**: Bullpen table with L/R designations already present. *(shipped pre-2026-04-24)*
-- **Bullpen table (team pages)**: Already consolidated as single table. *(shipped pre-2026-04-24)*
-- **Missing rank numbers on stat cards**: Added rank badges inline (HR, AVG, OBP, SLG for batters; K/9 for pitchers). *(shipped 2026-04-24)*
-- **Stat selection review / WAR to front**: Moved oWAR to front of batter stat cards. *(shipped 2026-04-24)*
-- **Day of week in dates**: Dates on team page (Recent Results + Upcoming Schedule) and matchup page now show "Fri Apr 25" format. *(shipped 2026-04-24)*
-- **Lineup table simplification**: Lineup variant on matchup pages now shows fewer columns (PA and RBI removed). *(shipped 2026-04-24)*
+- **Search/filter by player name**: "Where does X rank?" use case. Simple text input filtering the visible rows. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-15)*
+- **Filter by team**: Show only players from a selected team. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-15)*
+- **Filter by position**: Filter batter leaderboard by fielding position. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-15)*
+
+---
+
+## New Pages & Features
+
+- **Individual player pages** (`/players/[id]`): Full player profile pages. Requires game logs and career stats not currently in the pipeline. Note: user will provide KenPom reference screenshots before building — ask for them when starting. **Priority: Medium · Lift: High · Impact: High** *(2026-05-06)*
+
+- **Team pages — "Who Should I Watch?" player highlights**: Surface 2–3 key players at the top of each team page with a role label (e.g. "Ace", "Lineup anchor", "Hot bat"). Rank by oWAR / pitching WAR. This is the core value-prop of the site — connecting good teams to the players that make them good. **Priority: High · Lift: Medium · Impact: High** *(logged earlier)*
+
+---
+
+## AI / "What to Watch"
+
+- **AI overview improvement**: Two levers: (1) better model, (2) better input data — the second likely has more impact. Useful context to add: recent batting/pitching trends vs. L/R splits, park factor effects, last-10 form for both teams, starter's last 3 outings, bullpen usage/fatigue. May require new stat calculations not currently in the pipeline. **Priority: Medium · Lift: High · Impact: High** *(2026-05-06)*
+
+---
+
+## Future Research
+
+- **College baseball KenPom-style site**: A site tried to replicate KenPom for college baseball. Review their methods, evaluate whether worth implementing, extract any learnings. *(2026-04-22)*
