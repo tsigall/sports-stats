@@ -54,9 +54,9 @@ export default async function RankingsPage() {
     divisionMap[batting.teamId] = DIVISION_SHORT[record.divisionName] ?? ''
   }
 
-  // Overall rank by netAdjRPerGame for tonight's banner
+  // Overall rank by adjusted run margin for tonight's banner
   const overallRank = new Map(
-    [...teams].sort((a, b) => b.netAdjRPerGame - a.netAdjRPerGame).map((t, i) => [t.teamId, i + 1])
+    [...teams].sort((a, b) => b.adjRunMarginPerGame - a.adjRunMarginPerGame).map((t, i) => [t.teamId, i + 1])
   )
 
   // Tonight's top 3 games by quality score
@@ -66,8 +66,8 @@ export default async function RankingsPage() {
     .map(g => {
       const home = metricsMap.get(g.homeTeamId)
       const away = metricsMap.get(g.awayTeamId)
-      const homeNet = home?.netAdjRPerGame ?? 0
-      const awayNet = away?.netAdjRPerGame ?? 0
+      const homeNet = home?.adjRunMarginPerGame ?? 0
+      const awayNet = away?.adjRunMarginPerGame ?? 0
       const qualityScore = (homeNet + awayNet) / 2 - 0.5 * Math.abs(homeNet - awayNet)
       return {
         gameId: g.gameId,
@@ -149,7 +149,7 @@ export default async function RankingsPage() {
               marginTop: '3px',
               display: 'block',
             }}>
-              Net AdjR = park-adjusted offense + pitching WAR, projected to 162 games
+              AdjRM/G = park-adjusted run margin per game — runs better than an average team. Win% vAvg = expected win rate vs. an average team.
             </span>
           </div>
 
@@ -180,7 +180,7 @@ export default async function RankingsPage() {
         </div>
       </div>
 
-      <SortableTable teams={teams} divisionMap={divisionMap} previousRanks={previousRanks} />
+      <SortableTable teams={teams} previousRanks={previousRanks} />
     </div>
   )
 }

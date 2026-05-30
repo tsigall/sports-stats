@@ -11,11 +11,11 @@ export interface GameRow {
   awayAbbrev: string
   homeScore?: number
   awayScore?: number
-  homeNet: number         // netAdjRPerGame (0 if unknown)
+  homeNet: number         // season adjRunMarginPerGame (0 if unknown)
   awayNet: number
   homeRank?: number
   awayRank?: number
-  qualityScore: number    // homeNet + awayNet
+  qualityScore: number    // matchup quality from season strength of both teams
   projFavored: string     // e.g. "LAD +0.12" — blank for completed games
   projWinPct?: number     // win probability for the favored team (0-1), preview games only
   projFavoredAbbrev?: string  // abbrev of the favored team for win pct display

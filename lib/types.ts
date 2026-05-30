@@ -44,6 +44,10 @@ export interface TeamMetrics {
   netAdjRPerGame: number        // offWarPerGame - pitWarPerGame
   actualRdPerGame: number       // raw (runs scored - runs allowed) / G
   pythWins: number              // Pythagorean expected wins (RS^1.83 / (RS^1.83 + RA^1.83) * G)
+  adjRunsScoredPerGame: number  // park-adjusted runs scored per game (offense rating)
+  adjRunsAllowedPerGame: number // park-adjusted runs allowed per game (pitching rating — lower is better)
+  adjRunMarginPerGame: number   // headline: adjRunsScored - adjRunsAllowed, "runs better than average per game"
+  winPctVsAvg: number           // Pythagorean expected win% vs a league-average team (0–1)
 }
 
 // MLB API schedule game

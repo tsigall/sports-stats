@@ -15,8 +15,8 @@ import {
   fetchAllTeamHittingSplits,
 } from '@/lib/mlb-api'
 import type { Linescore, BatterStats, StarterStats, ScheduleGame, TeamMetrics } from '@/lib/types'
-import { buildTeamMetrics } from '@/lib/metrics'
-import { HOME_FIELD_ADVANTAGE_RUNS } from '@/lib/constants'
+import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin } from '@/lib/metrics'
+import { HOME_FIELD_ADVANTAGE_RUNS_PER_GAME } from '@/lib/constants'
 import BatterTable from '@/components/BatterTable'
 import KeyPlayers from '@/components/KeyPlayers'
 import WhatToWatch from '@/components/WhatToWatch'
@@ -181,8 +181,8 @@ export default async function MatchupPage({ params }: Props) {
     fetchTeamBatters(game.awayTeamId, game.awayTeamAbbreviation),
     fetchTeamPitchers(game.homeTeamId),
     fetchTeamPitchers(game.awayTeamId),
-    fetchRecentResults(game.homeTeamId, 5),
-    fetchRecentResults(game.awayTeamId, 5),
+    fetchRecentResults(game.homeTeamId, 15),
+    fetchRecentResults(game.awayTeamId, 15),
     fetchLeaguePlayerRanks(),
     fetchAllTeamHittingSplits(),
   ])
@@ -201,15 +201,21 @@ export default async function MatchupPage({ params }: Props) {
     const r = standings[b.teamId]
     allMetricsList.push(buildTeamMetrics(b, p, r?.wins ?? 0, r?.losses ?? 0, p.earnedRunAverage))
   }
-  function rankTeam(teamId: number, key: 'netAdjRPerGame' | 'offWarPerGame' | 'pitWarPerGame'): number {
-    return [...allMetricsList].sort((a, b) => b[key] - a[key]).findIndex(m => m.teamId === teamId) + 1
+  function rankTeam(
+    teamId: number,
+    key: 'adjRunMarginPerGame' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame',
+    lowerBetter = false,
+  ): number {
+    return [...allMetricsList]
+      .sort((a, b) => lowerBetter ? a[key] - b[key] : b[key] - a[key])
+      .findIndex(m => m.teamId === teamId) + 1
   }
-  const homeNetRank = rankTeam(game.homeTeamId, 'netAdjRPerGame')
-  const homeOffRank = rankTeam(game.homeTeamId, 'offWarPerGame')
-  const homePitRank = rankTeam(game.homeTeamId, 'pitWarPerGame')
-  const awayNetRank = rankTeam(game.awayTeamId, 'netAdjRPerGame')
-  const awayOffRank = rankTeam(game.awayTeamId, 'offWarPerGame')
-  const awayPitRank = rankTeam(game.awayTeamId, 'pitWarPerGame')
+  const homeNetRank = rankTeam(game.homeTeamId, 'adjRunMarginPerGame')
+  const homeOffRank = rankTeam(game.homeTeamId, 'adjRunsScoredPerGame')
+  const homePitRank = rankTeam(game.homeTeamId, 'adjRunsAllowedPerGame', true)
+  const awayNetRank = rankTeam(game.awayTeamId, 'adjRunMarginPerGame')
+  const awayOffRank = rankTeam(game.awayTeamId, 'adjRunsScoredPerGame')
+  const awayPitRank = rankTeam(game.awayTeamId, 'adjRunsAllowedPerGame', true)
 
   const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
   const isFutureGame = game.gameDate > todayET
@@ -276,8 +282,16 @@ export default async function MatchupPage({ params }: Props) {
     awayLineupOrdered: awayLineup.players,
   })
 
-  const projRd = (homeMetrics.netAdjRPerGame + HOME_FIELD_ADVANTAGE_RUNS) - awayMetrics.netAdjRPerGame
-  const projRdPerGame = projRd / 162
+  // Current-state strength: season AdjRM/G blended with recent-form run margin
+  const homeCurrentMargin = blendRunMargin(
+    homeMetrics.adjRunMarginPerGame,
+    calculateRecentRunMargin(homeRecentResults, game.homeTeamId)?.margin ?? null,
+  )
+  const awayCurrentMargin = blendRunMargin(
+    awayMetrics.adjRunMarginPerGame,
+    calculateRecentRunMargin(awayRecentResults, game.awayTeamId)?.margin ?? null,
+  )
+  const projRdPerGame = (homeCurrentMargin + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME) - awayCurrentMargin
   const favored = projRdPerGame >= 0
     ? `${game.homeTeamAbbreviation} favored by +${projRdPerGame.toFixed(2)} R`
     : `${game.awayTeamAbbreviation} favored by +${Math.abs(projRdPerGame).toFixed(2)} R`
@@ -316,9 +330,9 @@ export default async function MatchupPage({ params }: Props) {
         <thead>
           <tr>
             <th className="col-sticky th-left"></th>
-            <th>Net AdjR/162</th>
-            <th>Off WAR/162</th>
-            <th>Pit WAR/162</th>
+            <th title="Adjusted Run Margin per game — runs better than an average team">AdjRM/G</th>
+            <th title="Offense rating: park-adjusted runs scored per game">Off</th>
+            <th title="Pitching rating: park-adjusted runs allowed per game (lower is better)">Pit</th>
             <th>W-L</th>
             <th>Form</th>
             <th>Proj Adv</th>
@@ -336,16 +350,16 @@ export default async function MatchupPage({ params }: Props) {
                 </Link>
                 {i === 1 && <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>(home)</span>}
               </td>
-              <td className={m.netAdjRPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'} style={{ whiteSpace: 'nowrap' }}>
-                {(m.netAdjRPerGame >= 0 ? '+' : '')}{m.netAdjRPerGame.toFixed(2)}
+              <td className={m.adjRunMarginPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'} style={{ whiteSpace: 'nowrap' }}>
+                {(m.adjRunMarginPerGame >= 0 ? '+' : '')}{m.adjRunMarginPerGame.toFixed(2)}
                 <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>#{netRank}</span>
               </td>
               <td style={{ whiteSpace: 'nowrap' }}>
-                {m.offWarPerGame.toFixed(2)}
+                {m.adjRunsScoredPerGame.toFixed(2)}
                 <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>#{offRank}</span>
               </td>
               <td style={{ whiteSpace: 'nowrap' }}>
-                {m.pitWarPerGame.toFixed(2)}
+                {m.adjRunsAllowedPerGame.toFixed(2)}
                 <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>#{pitRank}</span>
               </td>
               <td>{m.wins}-{m.losses}</td>

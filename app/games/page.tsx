@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { fetchScheduleForDate, fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandings } from '@/lib/mlb-api'
-import { buildTeamMetrics } from '@/lib/metrics'
-import { HOME_FIELD_ADVANTAGE_RUNS } from '@/lib/constants'
-import type { TeamMetrics } from '@/lib/types'
+import { fetchScheduleForDate, fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandings, fetchRecentResults } from '@/lib/mlb-api'
+import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin } from '@/lib/metrics'
+import { HOME_FIELD_ADVANTAGE_RUNS_PER_GAME, WIN_PROB_LOGISTIC_K } from '@/lib/constants'
+import type { TeamMetrics, ScheduleGame } from '@/lib/types'
 import GamesTable, { type GameRow } from '@/components/GamesTable'
 
 // Shift a YYYY-MM-DD date string by +/- days without timezone issues
@@ -60,25 +60,43 @@ export default async function GamesPage({ searchParams }: Props) {
     metricsMap.set(batting.teamId, buildTeamMetrics(batting, pitching, record.wins, record.losses, pitching.earnedRunAverage))
   }
 
-  // Overall rank by netAdjRPerGame (1 = best)
+  // Recent results for every team playing on this date, for the current-state projection
+  const slateTeamIds = [...new Set(games.flatMap(g => [g.homeTeamId, g.awayTeamId]))]
+  const recentByTeam = new Map<number, ScheduleGame[]>()
+  await Promise.all(
+    slateTeamIds.map(async id => { recentByTeam.set(id, await fetchRecentResults(id, 15)) })
+  )
+
+  // Current-state run margin = season AdjRM/G blended with recent-form run margin
+  function currentStateMargin(teamId: number): number {
+    const season = metricsMap.get(teamId)?.adjRunMarginPerGame ?? 0
+    const recent = calculateRecentRunMargin(recentByTeam.get(teamId) ?? [], teamId)
+    return blendRunMargin(season, recent?.margin ?? null)
+  }
+
+  // Overall rank by season AdjRM/G (matches the main rankings page)
   const overallRank = new Map(
     [...metricsMap.values()]
-      .sort((a, b) => b.netAdjRPerGame - a.netAdjRPerGame)
+      .sort((a, b) => b.adjRunMarginPerGame - a.adjRunMarginPerGame)
       .map((t, i) => [t.teamId, i + 1])
   )
 
-  // Logistic win probability: k=0.3 calibrated so +1 run/game ≈ 57% win probability
-  function projRunsToWinPct(projRdPerGame: number): number {
-    return 1 / (1 + Math.exp(-0.3 * projRdPerGame * 9))
+  // Single-game win probability from an expected per-game run margin
+  function projRunsToWinPct(margin: number): number {
+    return 1 / (1 + Math.exp(-WIN_PROB_LOGISTIC_K * margin))
   }
 
   // Build serializable rows for the client component (already in API time order)
   const rows: GameRow[] = games.map(game => {
     const home = metricsMap.get(game.homeTeamId)
     const away = metricsMap.get(game.awayTeamId)
-    const homeNet = home?.netAdjRPerGame ?? 0
-    const awayNet = away?.netAdjRPerGame ?? 0
-    const projRd = ((homeNet + HOME_FIELD_ADVANTAGE_RUNS) - awayNet) / 162
+    // Season strength drives the quality-of-matchup score and rank badges
+    const homeNet = home?.adjRunMarginPerGame ?? 0
+    const awayNet = away?.adjRunMarginPerGame ?? 0
+    // Current-state strength (season blended with recent form) drives tonight's projection
+    const homeCur = currentStateMargin(game.homeTeamId)
+    const awayCur = currentStateMargin(game.awayTeamId)
+    const projRd = (homeCur + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME) - awayCur
     const projFavored = projRd >= 0
       ? `${game.homeTeamAbbreviation} +${projRd.toFixed(2)}`
       : `${game.awayTeamAbbreviation} +${Math.abs(projRd).toFixed(2)}`

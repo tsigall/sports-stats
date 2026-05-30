@@ -4,6 +4,12 @@ Items moved here from `IMPROVEMENTS.md` after shipping. Most recent at top.
 
 ---
 
+## 2026-05-29 Ranking Metric Redesign (Phase 1 + 2)
+
+- **New headline metric — AdjRM/G + Win% vs Avg**: Replaced the WAR-based `Net AdjR` season-win projection with a KenPom-style current-quality metric. `AdjRM/G` = park-adjusted runs scored/game − runs allowed/game; `Win% vAvg` = Pythagorean win% vs a league-average team. Main rankings table now shows AdjRM/G · Win% vAvg · Off (adj runs scored) · Pit (adj runs allowed) · Luck; dropped the Proj W and Playoff-seed columns. Fixed park-factor application to half-game weighting `(1 + rawPF)/2`. (Phase 1)
+- **Recent-form blending on games & matchup**: Games and matchup pages now project with a current-state run margin = `0.3 × recent-form margin + 0.7 × season AdjRM/G`, with a recalibrated single-game win-probability logistic. Rank badges stay on the season metric for site-wide consistency. Matchup head-to-head table migrated to AdjRM/G · Off · Pit. (Phase 2)
+- Full reasoning and decisions recorded in `docs/decisions/2026-05-29-ranking-metric-redesign.md`. Injuries (Phase 3) and Team/Divisions migration remain in the backlog.
+
 ## 2026-05-29 Review Session
 
 - **AI-Generated "What to Watch" narratives**: Built using Groq (llama-3.3-70b-versatile, free tier) via `lib/groq.ts`. Replaces rule-based bullets on matchup pages with a 2–3 sentence AI preview. Falls back to bullets if Groq unavailable. Key: `GROQ_API_KEY` in Vercel env vars. *(shipped 2026-04-25)*

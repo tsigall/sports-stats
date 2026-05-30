@@ -57,10 +57,19 @@ export const REPLACEMENT_FIP = 5.00
 // Runs per win conversion (~9.5 in current era)
 export const RUNS_PER_WIN = 9.5
 
+// Pythagorean exponent for expected win% from runs (RS^x / (RS^x + RA^x)).
+// 1.83 is the standard Baseball-Reference value for the modern run environment.
+export const PYTHAGOREAN_EXPONENT = 1.83
+
+// Logistic steepness converting an expected per-game run margin to a single-game
+// win probability: winPct = 1 / (1 + e^(-k · margin)). Calibrated so a +1.0
+// run/game edge ≈ 57% — single MLB games are high-variance, so this stays gentle.
+export const WIN_PROB_LOGISTIC_K = 0.28
+
+// Home-field advantage in runs per game (home teams win ~54%, ≈ +0.1 run/game).
+export const HOME_FIELD_ADVANTAGE_RUNS_PER_GAME = 0.1
+
 // Replacement-level runs added to batting wRAA to convert from above-average to above-replacement.
 // Calibrated so an average team (wRAA=0, lgFIP pitching) produces Net AdjR ≈ 33 → 81 projected wins.
 // ~14.4 runs per 600 PA in this system (FanGraphs uses ~20 but includes positional adjustments separately).
 export const BATTING_REPLACEMENT_RUNS_PER_600_PA = 14.4
-
-// Home field advantage scaled to 162-game pace (matches netAdjRPerGame scale)
-export const HOME_FIELD_ADVANTAGE_RUNS = 16.2

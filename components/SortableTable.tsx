@@ -4,11 +4,10 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import type { TeamMetrics } from '@/lib/types'
 
-type SortKey = keyof Pick<TeamMetrics, 'netAdjRPerGame' | 'offWarPerGame' | 'pitWarPerGame' | 'actualRdPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct' | 'projW'
+type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'winPctVsAvg' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct'
 
 interface Props {
   teams: TeamMetrics[]
-  divisionMap: Record<number, string>
   previousRanks?: Record<number, number>
 }
 
@@ -27,20 +26,6 @@ const TEAM_COLORS: Record<string, string> = {
   CLE: '#00385D', WSH: '#AB0003', WAS: '#AB0003',
 }
 
-const METRICS: {
-  key: Exclude<SortKey, 'wins' | 'losses' | 'pythWins'>
-  label: string
-  tooltip: string
-  divide?: boolean
-  showRank?: boolean
-}[] = [
-  { key: 'netAdjRPerGame', label: 'Net AdjR',  tooltip: 'Park-adjusted wins above replacement per game — offense + pitching combined. Higher is better.', divide: true, showRank: true },
-  { key: 'offWarPerGame',  label: 'Off WAR',   tooltip: 'Offensive WAR per game: park-adjusted wOBA-based runs above average, converted to wins.', divide: true, showRank: true },
-  { key: 'pitWarPerGame',  label: 'Pit WAR',   tooltip: 'Pitching WAR per game: FIP-based wins above replacement, park-adjusted.', showRank: true },
-  { key: 'actualRdPerGame', label: 'RD/G',     tooltip: 'Actual run differential per game (runs scored minus runs allowed).', divide: true },
-  { key: 'luck',            label: 'Luck',     tooltip: 'Wins minus Pythagorean expected wins. Positive = winning more games than run differential predicts.', divide: true, showRank: true },
-]
-
 function trimZeros(s: string): string {
   return s.includes('.') ? s.replace(/\.?0+$/, '') : s
 }
@@ -48,6 +33,34 @@ function trimZeros(s: string): string {
 function fmtSigned(n: number): string {
   return (n >= 0 ? '+' : '') + trimZeros(n.toFixed(2))
 }
+
+function fmtRate(n: number): string {
+  return n.toFixed(2)
+}
+
+function fmtWinPct(n: number): string {
+  return n.toFixed(3).replace(/^0/, '')
+}
+
+function fmtLuck(n: number): string {
+  return (n >= 0 ? '+' : '') + trimZeros(n.toFixed(1))
+}
+
+const METRICS: {
+  key: Exclude<SortKey, 'wins' | 'losses' | 'pythWins'>
+  label: string
+  tooltip: string
+  divide?: boolean
+  showRank?: boolean
+  lowerBetter?: boolean
+  format: (n: number) => string
+}[] = [
+  { key: 'adjRunMarginPerGame', label: 'AdjRM/G',   tooltip: 'Adjusted Run Margin per game: park-adjusted runs scored minus runs allowed. How many runs better than a league-average team, per game. The headline ranking metric.', divide: true, showRank: true, format: fmtSigned },
+  { key: 'winPctVsAvg',         label: 'Win% vAvg', tooltip: 'Expected win percentage against a league-average team, from park-adjusted run rates (Pythagorean).', format: fmtWinPct },
+  { key: 'adjRunsScoredPerGame', label: 'Off',      tooltip: 'Offense rating: park-adjusted runs scored per game. Higher is better.', divide: true, showRank: true, format: fmtRate },
+  { key: 'adjRunsAllowedPerGame', label: 'Pit',     tooltip: 'Pitching/defense rating: park-adjusted runs allowed per game. Lower is better.', showRank: true, lowerBetter: true, format: fmtRate },
+  { key: 'luck',                label: 'Luck',      tooltip: 'Wins minus Pythagorean expected wins. Positive = winning more games than run differential predicts.', divide: true, showRank: true, format: fmtLuck },
+]
 
 function luckOf(t: TeamMetrics): number {
   return t.gamesPlayed > 0 ? t.wins - t.pythWins : 0
@@ -57,49 +70,9 @@ function winPctOf(t: TeamMetrics): number {
   return t.gamesPlayed > 0 ? t.wins / t.gamesPlayed : 0
 }
 
-function projWOf(t: TeamMetrics): number {
-  return Math.round(48 + t.netAdjRPerGame)
-}
-
-function computePlayoffProjections(
-  teams: TeamMetrics[],
-  divisionMap: Record<number, string>,
-): Map<number, string> {
-  const result = new Map<number, string>()
-  const leagues = ['AL', 'NL']
-
-  for (const league of leagues) {
-    const leagueTeams = teams.filter(t => (divisionMap[t.teamId] ?? '').startsWith(league))
-
-    // Best team by projW per division
-    const divWinners = new Map<string, TeamMetrics>()
-    for (const t of leagueTeams) {
-      const div = divisionMap[t.teamId]
-      if (!div) continue
-      const cur = divWinners.get(div)
-      if (!cur || projWOf(t) > projWOf(cur)) divWinners.set(div, t)
-    }
-
-    // Seed division winners 1–3 by projW
-    const sortedDivWinners = [...divWinners.values()].sort((a, b) => projWOf(b) - projWOf(a))
-    sortedDivWinners.forEach((t, i) => result.set(t.teamId, `D${i + 1}`))
-
-    const divWinnerIds = new Set(sortedDivWinners.map(t => t.teamId))
-
-    // Wild cards: remaining teams by projW
-    leagueTeams
-      .filter(t => !divWinnerIds.has(t.teamId))
-      .sort((a, b) => projWOf(b) - projWOf(a))
-      .forEach((t, i) => result.set(t.teamId, i < 3 ? `WC${i + 1}` : 'Out'))
-  }
-
-  return result
-}
-
 function teamVal(t: TeamMetrics, key: SortKey): number {
   if (key === 'luck') return luckOf(t)
   if (key === 'winPct') return winPctOf(t)
-  if (key === 'projW') return projWOf(t)
   return t[key as keyof TeamMetrics] as number
 }
 
@@ -111,19 +84,17 @@ function computeRanks(teams: TeamMetrics[], key: SortKey, desc = true): Map<numb
   return ranks
 }
 
-export default function SortableTable({ teams, divisionMap, previousRanks = {} }: Props) {
-  const [sortKey, setSortKey] = useState<SortKey>('netAdjRPerGame')
+export default function SortableTable({ teams, previousRanks = {} }: Props) {
+  const [sortKey, setSortKey] = useState<SortKey>('adjRunMarginPerGame')
   const [sortDesc, setSortDesc] = useState(true)
+
+  // Columns where a lower value is better (sort ascending by default, rank ascending)
+  const LOWER_BETTER = new Set<SortKey>(['losses', 'adjRunsAllowedPerGame'])
 
   function handleSort(key: SortKey) {
     if (sortKey === key) setSortDesc(d => !d)
-    else { setSortKey(key); setSortDesc(key !== 'losses') }
+    else { setSortKey(key); setSortDesc(!LOWER_BETTER.has(key)) }
   }
-
-  const playoffProjections = useMemo(
-    () => computePlayoffProjections(teams, divisionMap),
-    [teams, divisionMap],
-  )
 
   const sorted = useMemo(
     () => [...teams].sort((a, b) => sortDesc ? teamVal(b, sortKey) - teamVal(a, sortKey) : teamVal(a, sortKey) - teamVal(b, sortKey)),
@@ -132,14 +103,14 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
 
   const ranks = useMemo(() => {
     const result: Record<string, Map<number, number>> = {}
-    for (const m of METRICS) result[m.key] = computeRanks(teams, m.key)
+    for (const m of METRICS) result[m.key] = computeRanks(teams, m.key, !m.lowerBetter)
     result['wins']     = computeRanks(teams, 'wins')
     result['losses']   = computeRanks(teams, 'losses', false)
     result['pythWins'] = computeRanks(teams, 'pythWins')
     return result
   }, [teams])
 
-  const netAdjRRanks = ranks['netAdjRPerGame']
+  const netAdjRRanks = ranks['adjRunMarginPerGame']
   const hasPrevRanks = Object.keys(previousRanks).length > 0
 
   function rankChange(teamId: number): number | null {
@@ -224,14 +195,6 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
             </th>
             <th style={{ ...stickyTh, width: '1px' }} title="Win percentage (W / G)">
               <SortBtn sortK="winPct" label="W%" />
-            </th>
-            <th style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }} title="Pythagorean wins projected to 162 games (based on run differential, not actual W-L)">
-              <SortBtn sortK="projW" label="Proj W" />
-            </th>
-            <th style={{ ...stickyTh, width: '1px' }} title="Projected playoff seeding based on Proj W: D1–D3 = division winners, WC1–WC3 = wild cards">
-              <div style={{ padding: '5px 8px', fontSize: '10px', fontWeight: 600, fontFamily: 'var(--font-sans)', textTransform: 'uppercase', letterSpacing: '0.9px', color: 'var(--color-text-muted)', whiteSpace: 'nowrap', textAlign: 'center' }}>
-                Playoff
-              </div>
             </th>
             {METRICS.map(m => (
               <th
@@ -330,38 +293,10 @@ export default function SortableTable({ teams, divisionMap, previousRanks = {} }
                 }}>
                   {winPctOf(team).toFixed(3).replace(/^0/, '')}
                 </td>
-                <td style={{
-                  fontFamily: 'var(--font-mono)',
-                  color: sortKey === 'projW' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-                  textAlign: 'center',
-                  padding: '4px 8px',
-                  borderBottom: '1px solid var(--color-border)',
-                  borderLeft: '1px solid var(--color-border)',
-                  whiteSpace: 'nowrap',
-                }}>
-                  {projWOf(team)}
-                </td>
-                <td style={{
-                  textAlign: 'center',
-                  padding: '4px 6px',
-                  borderBottom: '1px solid var(--color-border)',
-                  whiteSpace: 'nowrap',
-                }}>
-                  {(() => {
-                    const label = playoffProjections.get(team.teamId) ?? 'Out'
-                    const cls = label === 'D3' ? 'playoff-badge playoff-badge-d3'
-                      : label.startsWith('D') ? 'playoff-badge playoff-badge-div'
-                      : label.startsWith('W') ? 'playoff-badge playoff-badge-wc'
-                      : 'playoff-badge playoff-badge-out'
-                    return <span className={cls}>{label}</span>
-                  })()}
-                </td>
                 {METRICS.map(m => {
-                  const val = m.key === 'luck' ? luckOf(team) : teamVal(team, m.key)
+                  const val = teamVal(team, m.key)
                   const rank = ranks[m.key]?.get(team.teamId)
-                  const displayVal = m.key === 'luck'
-                    ? (val >= 0 ? '+' : '') + trimZeros(val.toFixed(1))
-                    : fmtSigned(val)
+                  const displayVal = m.format(val)
                   return (
                     <td
                       key={m.key}

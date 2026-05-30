@@ -47,9 +47,10 @@ export default function RootLayout({
             <span style={{ color: 'var(--color-metric-neg)', fontWeight: 600 }}>red</span> = bottom 25% among ranked MLB players.
           </div>
           <div>
-            Net AdjR (pace) = park-adjusted offensive + pitching WAR projected to 162 games.{' '}
-            Off WAR uses wOBA vs. league average; Pit WAR uses FIP vs. replacement level.{' '}
-            Data: MLB Stats API. Updated hourly.
+            AdjRM/G = park-adjusted run margin per game — how many runs a team would outscore a
+            league-average team by, at a neutral park. Off = adjusted runs scored per game; Pit =
+            adjusted runs allowed per game (lower is better). Win% vAvg = expected win rate vs. an
+            average team. Data: MLB Stats API. Updated hourly.
           </div>
         </footer>
         <SpeedInsights />

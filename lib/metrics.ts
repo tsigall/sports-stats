@@ -1,4 +1,4 @@
-import type { TeamBattingStats, TeamPitchingStats, TeamMetrics } from './types'
+import type { TeamBattingStats, TeamPitchingStats, TeamMetrics, ScheduleGame } from './types'
 import {
   LINEAR_WEIGHTS,
   PARK_FACTORS,
@@ -6,6 +6,7 @@ import {
   REPLACEMENT_FIP,
   RUNS_PER_WIN,
   BATTING_REPLACEMENT_RUNS_PER_600_PA,
+  PYTHAGOREAN_EXPONENT,
 } from './constants'
 
 // Convert park factor integer (100 = neutral) to decimal multiplier
@@ -13,6 +14,82 @@ export function calculateParkFactor(abbreviation: string): number {
   const pf = PARK_FACTORS[abbreviation]
   if (!pf) return 1.0
   return pf / 100
+}
+
+// A team plays roughly half its games at home, so the season-long park effect on
+// its run totals is the average of its home park and a neutral road environment.
+// e.g. Coors raw 1.15 → effective 1.075; Petco raw 0.95 → effective 0.975.
+export function effectiveParkFactor(abbreviation: string): number {
+  return (1 + calculateParkFactor(abbreviation)) / 2
+}
+
+// Park-neutralize a team's runs scored/allowed per game by dividing both by the
+// effective (half-weighted) park factor. A hitter's park inflates both sides, so
+// both rates get the same correction.
+export function calculateAdjustedRunRates(
+  runsScoredPerGame: number,
+  runsAllowedPerGame: number,
+  abbreviation: string,
+): { adjRS: number; adjRA: number } {
+  const pf = effectiveParkFactor(abbreviation)
+  return { adjRS: runsScoredPerGame / pf, adjRA: runsAllowedPerGame / pf }
+}
+
+// Adjusted Run Margin per game — the headline team-quality metric.
+// "How many runs this team would outscore a league-average team by, per game,
+// at a neutral park." The baseball analogue of KenPom's AdjEM.
+export function calculateAdjRunMargin(adjRS: number, adjRA: number): number {
+  return adjRS - adjRA
+}
+
+// Expected win% against a league-average team, from park-adjusted run rates
+// (Pythagorean). Ranks teams identically to AdjRM/G but reads as a probability.
+export function calculateWinPctVsAvg(
+  adjRS: number,
+  adjRA: number,
+  exponent: number = PYTHAGOREAN_EXPONENT,
+): number {
+  const rs = Math.pow(Math.max(adjRS, 0), exponent)
+  const ra = Math.pow(Math.max(adjRA, 0), exponent)
+  if (rs + ra === 0) return 0.5
+  return rs / (rs + ra)
+}
+
+// Recent-form run margin from a team's recent completed games, park-adjusted by
+// each game's home park. Returns null if no completed games with scores.
+// `games` should be recent ScheduleGame[] (any order) involving this team.
+export function calculateRecentRunMargin(
+  games: ScheduleGame[],
+  teamId: number,
+): { adjRS: number; adjRA: number; margin: number; gameCount: number } | null {
+  let rsSum = 0
+  let raSum = 0
+  let n = 0
+  for (const g of games) {
+    if (g.homeScore === undefined || g.awayScore === undefined) continue
+    const pf = effectiveParkFactor(g.homeTeamAbbreviation)
+    const isHome = g.homeTeamId === teamId
+    const forRuns = isHome ? g.homeScore : g.awayScore
+    const againstRuns = isHome ? g.awayScore : g.homeScore
+    rsSum += forRuns / pf
+    raSum += againstRuns / pf
+    n++
+  }
+  if (n === 0) return null
+  const adjRS = rsSum / n
+  const adjRA = raSum / n
+  return { adjRS, adjRA, margin: adjRS - adjRA, gameCount: n }
+}
+
+// Blend a season run margin with a recent-form run margin. Falls back to the
+// season value when there's no recent data. Default weight leans on the season.
+export function blendRunMargin(
+  seasonMargin: number,
+  recentMargin: number | null,
+  recentWeight = 0.3,
+): number {
+  if (recentMargin === null) return seasonMargin
+  return recentWeight * recentMargin + (1 - recentWeight) * seasonMargin
 }
 
 // Calculate wOBA from counting stats
@@ -160,11 +237,20 @@ export function buildTeamMetrics(
   const g = batting.gamesPlayed
   const rs = batting.runsScoredPerGame * g
   const ra = actualRunsAllowedPerGame * g
-  const rsExp = Math.pow(rs, 1.83)
-  const raExp = Math.pow(ra, 1.83)
+  const rsExp = Math.pow(rs, PYTHAGOREAN_EXPONENT)
+  const raExp = Math.pow(ra, PYTHAGOREAN_EXPONENT)
   const pythWins = g > 0 && (rsExp + raExp) > 0
     ? Math.round((rsExp / (rsExp + raExp)) * g * 10) / 10
     : 0
+
+  // Headline metric: park-adjusted run margin per game + win% vs an average team
+  const { adjRS, adjRA } = calculateAdjustedRunRates(
+    batting.runsScoredPerGame,
+    actualRunsAllowedPerGame,
+    batting.abbreviation,
+  )
+  const adjRunMarginPerGame = Math.round(calculateAdjRunMargin(adjRS, adjRA) * 1000) / 1000
+  const winPctVsAvg = Math.round(calculateWinPctVsAvg(adjRS, adjRA) * 1000) / 1000
 
   return {
     teamId: batting.teamId,
@@ -179,5 +265,9 @@ export function buildTeamMetrics(
     netAdjRPerGame,
     actualRdPerGame: Math.round((batting.runsScoredPerGame - actualRunsAllowedPerGame) * 100) / 100,
     pythWins,
+    adjRunsScoredPerGame: Math.round(adjRS * 100) / 100,
+    adjRunsAllowedPerGame: Math.round(adjRA * 100) / 100,
+    adjRunMarginPerGame,
+    winPctVsAvg,
   }
 }
