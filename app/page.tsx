@@ -1,6 +1,6 @@
 import React from 'react'
-import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate } from '@/lib/mlb-api'
-import { buildTeamMetrics } from '@/lib/metrics'
+import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate, fetchRecentResults } from '@/lib/mlb-api'
+import { buildTeamMetrics, calculateRecentRunMargin } from '@/lib/metrics'
 import SortableTable from '@/components/SortableTable'
 import TonightsBanner, { type TonightGame } from '@/components/TonightsBanner'
 import type { TeamMetrics } from '@/lib/types'
@@ -41,6 +41,16 @@ export default async function RankingsPage() {
   const overallRank = new Map(
     [...teams].sort((a, b) => b.adjRunMarginPerGame - a.adjRunMarginPerGame).map((t, i) => [t.teamId, i + 1])
   )
+
+  // Last-15-games park-adjusted run margin per team, for the recent-form (L15) column
+  const recentEntries = await Promise.all(
+    teams.map(async t => {
+      const games = await fetchRecentResults(t.teamId, 15)
+      const recent = calculateRecentRunMargin(games, t.teamId)
+      return [t.teamId, recent?.margin ?? null] as const
+    })
+  )
+  const recentMargins: Record<number, number | null> = Object.fromEntries(recentEntries)
 
   // Tonight's top 3 games by quality score
   const metricsMap = new Map(teams.map(t => [t.teamId, t]))
@@ -153,7 +163,7 @@ export default async function RankingsPage() {
         </div>
       </div>
 
-      <SortableTable teams={teams} />
+      <SortableTable teams={teams} recentMargins={recentMargins} />
     </div>
   )
 }

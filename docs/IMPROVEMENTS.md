@@ -14,6 +14,8 @@ Each item includes: **Priority** (High/Medium/Low) · **Lift** (effort) · **Imp
 
 - **Season year hardcoded**: `'2026'` is hardcoded in `mlb-api.ts` and "2026 MLB Rankings" is hardcoded in `app/page.tsx`. Will silently break at the next season boundary. Should derive from current date. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-29)*
 
+- **Matchup prediction formula seems miscalibrated**: The single-game projection on the matchup page (`projRd = homeCurrentState + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME − awayCurrentState`, run through a win-probability logistic) produces margins that feel off — e.g. a clearly stronger team shown as "favored by 0.24 runs." Audit the home-field constant, the recent-form blend weight, and the logistic slope `k` against actual game outcomes. **Priority: Medium · Lift: High · Impact: High** *(2026-05-30)*
+
 ---
 
 ## Reliability & Code Health
@@ -33,6 +35,8 @@ Each item includes: **Priority** (High/Medium/Low) · **Lift** (effort) · **Imp
 ---
 
 ## UX & Design
+
+- **Matchup page layout refresh**: The matchup page layout needs rework — visual hierarchy, spacing, and section ordering all feel off. Do a full design pass on how the head-to-head metrics, lineups, starters, and "What to Watch" are arranged. **Priority: High · Lift: Medium · Impact: Medium** *(2026-05-30)*
 
 - **Loading states — no skeleton screens**: All `loading.tsx` files show plain text only. During the 3–5 second data fetch, users see essentially a blank screen. Skeleton screens or placeholder rows would significantly improve perceived performance. **Priority: Medium · Lift: Medium · Impact: Medium** *(2026-05-29)*
 

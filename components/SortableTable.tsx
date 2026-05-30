@@ -1,13 +1,14 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, Fragment } from 'react'
 import Link from 'next/link'
 import type { TeamMetrics } from '@/lib/types'
 
-type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct'
+type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct' | 'l15'
 
 interface Props {
   teams: TeamMetrics[]
+  recentMargins?: Record<number, number | null>
 }
 
 const TEAM_COLORS: Record<string, string> = {
@@ -40,6 +41,14 @@ function fmtRate(n: number): string {
 function fmtLuck(n: number): string {
   return (n >= 0 ? '+' : '') + trimZeros(n.toFixed(1))
 }
+
+function fmtForm(n: number): string {
+  return (n >= 0 ? '+' : '') + n.toFixed(1)
+}
+
+// Recent form must beat/trail the season AdjRM/G by at least this many runs/game
+// before we show a hot/cold (↑/↓) arrow — avoids flagging teams near their norm.
+const FORM_ARROW_THRESHOLD = 0.5
 
 const METRICS: {
   key: Exclude<SortKey, 'wins' | 'losses' | 'pythWins'>
@@ -78,7 +87,7 @@ function computeRanks(teams: TeamMetrics[], key: SortKey, desc = true): Map<numb
   return ranks
 }
 
-export default function SortableTable({ teams }: Props) {
+export default function SortableTable({ teams, recentMargins = {} }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('adjRunMarginPerGame')
   const [sortDesc, setSortDesc] = useState(true)
 
@@ -90,10 +99,11 @@ export default function SortableTable({ teams }: Props) {
     else { setSortKey(key); setSortDesc(!LOWER_BETTER.has(key)) }
   }
 
-  const sorted = useMemo(
-    () => [...teams].sort((a, b) => sortDesc ? teamVal(b, sortKey) - teamVal(a, sortKey) : teamVal(a, sortKey) - teamVal(b, sortKey)),
-    [teams, sortKey, sortDesc]
-  )
+  const sorted = useMemo(() => {
+    const val = (t: TeamMetrics) =>
+      sortKey === 'l15' ? (recentMargins[t.teamId] ?? -Infinity) : teamVal(t, sortKey)
+    return [...teams].sort((a, b) => sortDesc ? val(b) - val(a) : val(a) - val(b))
+  }, [teams, sortKey, sortDesc, recentMargins])
 
   const ranks = useMemo(() => {
     const result: Record<string, Map<number, number>> = {}
@@ -179,14 +189,23 @@ export default function SortableTable({ teams }: Props) {
             <th style={{ ...stickyTh, width: '1px' }} title="Win percentage (W / G)">
               <SortBtn sortK="winPct" label="W%" />
             </th>
-            {METRICS.map(m => (
-              <th
-                key={m.key}
-                style={{ ...stickyTh, width: '1px', ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}) }}
-                title={m.tooltip}
-              >
-                <SortBtn sortK={m.key} label={m.label} />
-              </th>
+            {METRICS.map((m, idx) => (
+              <Fragment key={m.key}>
+                <th
+                  style={{ ...stickyTh, width: '1px', ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}) }}
+                  title={m.tooltip}
+                >
+                  <SortBtn sortK={m.key} label={m.label} />
+                </th>
+                {idx === 0 && (
+                  <th
+                    style={{ ...stickyTh, width: '1px' }}
+                    title="Recent form — park-adjusted run margin over the team's last 15 games. ↑ / ↓ shows whether it's playing better or worse than its season AdjRM/G."
+                  >
+                    <SortBtn sortK="l15" label="L15" />
+                  </th>
+                )}
+              </Fragment>
             ))}
           </tr>
         </thead>
@@ -265,35 +284,67 @@ export default function SortableTable({ teams }: Props) {
                 }}>
                   {winPctOf(team).toFixed(3).replace(/^0/, '')}
                 </td>
-                {METRICS.map(m => {
+                {METRICS.map((m, idx) => {
                   const val = teamVal(team, m.key)
                   const rank = ranks[m.key]?.get(team.teamId)
                   const displayVal = m.format(val)
+                  const rm = recentMargins[team.teamId]
+                  const formDiff = rm == null ? 0 : rm - team.adjRunMarginPerGame
+                  const showFormArrow = rm != null && Math.abs(formDiff) >= FORM_ARROW_THRESHOLD
                   return (
-                    <td
-                      key={m.key}
-                      style={{
-                        color: 'var(--color-text-secondary)',
-                        textAlign: 'right',
-                        padding: '4px 8px',
-                        borderBottom: '1px solid var(--color-border)',
-                        whiteSpace: 'nowrap',
-                        ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}),
-                      }}
-                    >
-                      {displayVal}
-                      {m.showRank && rank !== undefined && (
-                        <span style={{
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: '9px',
-                          color: 'var(--color-text-muted)',
-                          marginLeft: '3px',
-                          fontWeight: 400,
-                        }}>
-                          {rank}
-                        </span>
+                    <Fragment key={m.key}>
+                      <td
+                        style={{
+                          color: 'var(--color-text-secondary)',
+                          textAlign: 'right',
+                          padding: '4px 8px',
+                          borderBottom: '1px solid var(--color-border)',
+                          whiteSpace: 'nowrap',
+                          ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}),
+                        }}
+                      >
+                        {displayVal}
+                        {m.showRank && rank !== undefined && (
+                          <span style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '9px',
+                            color: 'var(--color-text-muted)',
+                            marginLeft: '3px',
+                            fontWeight: 400,
+                          }}>
+                            {rank}
+                          </span>
+                        )}
+                      </td>
+                      {idx === 0 && (
+                        <td
+                          style={{
+                            color: 'var(--color-text-secondary)',
+                            textAlign: 'right',
+                            padding: '4px 8px',
+                            borderBottom: '1px solid var(--color-border)',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {rm == null ? (
+                            <span style={{ color: 'var(--color-text-muted)' }}>—</span>
+                          ) : (
+                            <>
+                              {fmtForm(rm)}
+                              {showFormArrow && (
+                                <span style={{
+                                  fontSize: '9px',
+                                  marginLeft: '3px',
+                                  color: formDiff > 0 ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)',
+                                }}>
+                                  {formDiff > 0 ? '↑' : '↓'}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </td>
                       )}
-                    </td>
+                    </Fragment>
                   )
                 })}
               </tr>
