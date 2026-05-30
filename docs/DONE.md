@@ -4,11 +4,17 @@ Items moved here from `IMPROVEMENTS.md` after shipping. Most recent at top.
 
 ---
 
+## 2026-05-30 Team & Divisions migration to AdjRM/G
+
+- **Migrated Team & Divisions pages off the WAR-based fields**: `/teams/[team]`, `/divisions`, and `/divisions/[division]` now display AdjRM/G plus park-adjusted Off/Pit run rates, matching the main rankings, games, and matchup pages. Pit (runs allowed) ranks ascending since lower is better. Removed the dead `netAdjRPerGame` / `offWarPerGame` / `pitWarPerGame` fields and the `calculateNetAdjRPerGame` helper from `lib/metrics.ts` and `lib/types.ts`.
+- **Snapshot consistency**: `scripts/save-snapshot.mjs` now ranks teams by AdjRM/G instead of the old WAR-based net, so the main page's week-over-week rank-change arrows compare like-for-like.
+- **Mobile rankings density**: Rankings table switched to team nicknames, dropped the Win% vAvg column, and tightened mobile cell padding — rank, record, and AdjRM/G now fit without horizontal scrolling.
+
 ## 2026-05-29 Ranking Metric Redesign (Phase 1 + 2)
 
 - **New headline metric — AdjRM/G + Win% vs Avg**: Replaced the WAR-based `Net AdjR` season-win projection with a KenPom-style current-quality metric. `AdjRM/G` = park-adjusted runs scored/game − runs allowed/game; `Win% vAvg` = Pythagorean win% vs a league-average team. Main rankings table now shows AdjRM/G · Win% vAvg · Off (adj runs scored) · Pit (adj runs allowed) · Luck; dropped the Proj W and Playoff-seed columns. Fixed park-factor application to half-game weighting `(1 + rawPF)/2`. (Phase 1)
 - **Recent-form blending on games & matchup**: Games and matchup pages now project with a current-state run margin = `0.3 × recent-form margin + 0.7 × season AdjRM/G`, with a recalibrated single-game win-probability logistic. Rank badges stay on the season metric for site-wide consistency. Matchup head-to-head table migrated to AdjRM/G · Off · Pit. (Phase 2)
-- Full reasoning and decisions recorded in `docs/decisions/2026-05-29-ranking-metric-redesign.md`. Injuries (Phase 3) and Team/Divisions migration remain in the backlog.
+- Full reasoning and decisions recorded in `docs/decisions/2026-05-29-ranking-metric-redesign.md`. Injuries (Phase 3) remain in the backlog.
 
 ## 2026-05-29 Review Session
 

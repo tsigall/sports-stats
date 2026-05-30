@@ -39,9 +39,6 @@ export interface TeamMetrics {
   wins: number
   losses: number
   gamesPlayed: number
-  offWarPerGame: number         // Batting runs per game / runsPerWin
-  pitWarPerGame: number         // FIP WAR per game
-  netAdjRPerGame: number        // offWarPerGame - pitWarPerGame
   actualRdPerGame: number       // raw (runs scored - runs allowed) / G
   pythWins: number              // Pythagorean expected wins (RS^1.83 / (RS^1.83 + RA^1.83) * G)
   adjRunsScoredPerGame: number  // park-adjusted runs scored per game (offense rating)

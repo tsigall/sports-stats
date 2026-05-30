@@ -212,16 +212,6 @@ export function calculateFipWarPerGame(
   return warSeason / pitching.gamesPlayed
 }
 
-// Net adjusted runs per game: the headline metric (analogous to KenPom's AdjEM)
-// Both offWAR and pitWAR are "above replacement" — higher is better for both.
-// Net = their sum: a great offense AND great pitching both contribute positively.
-export function calculateNetAdjRPerGame(
-  offWarPerGame: number,
-  pitWarPerGame: number,
-): number {
-  return offWarPerGame + pitWarPerGame
-}
-
 // Build a complete TeamMetrics object from batting + pitching stats
 export function buildTeamMetrics(
   batting: TeamBattingStats,
@@ -230,10 +220,6 @@ export function buildTeamMetrics(
   losses: number,
   actualRunsAllowedPerGame: number,
 ): TeamMetrics {
-  const offWarPerGame = Math.round(calculateBattingRunsPerGame(batting, batting.abbreviation) * 162 * 10) / 10
-  const pitWarPerGame = Math.round(calculateFipWarPerGame(pitching, batting.abbreviation) * 162 * 10) / 10
-  const netAdjRPerGame = Math.round((offWarPerGame + pitWarPerGame) * 10) / 10
-
   const g = batting.gamesPlayed
   const rs = batting.runsScoredPerGame * g
   const ra = actualRunsAllowedPerGame * g
@@ -260,9 +246,6 @@ export function buildTeamMetrics(
     wins,
     losses,
     gamesPlayed: g,
-    offWarPerGame,
-    pitWarPerGame,
-    netAdjRPerGame,
     actualRdPerGame: Math.round((batting.runsScoredPerGame - actualRunsAllowedPerGame) * 100) / 100,
     pythWins,
     adjRunsScoredPerGame: Math.round(adjRS * 100) / 100,

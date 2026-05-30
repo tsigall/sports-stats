@@ -10,8 +10,6 @@ Each item includes: **Priority** (High/Medium/Low) · **Lift** (effort) · **Imp
 
 - **Injury adjustment to current-state metric (Phase 3 of metric redesign)**: The games/matchup current-state metric now blends recent form, but does not yet account for injuries. Subtract IL players' established per-game run value (`seasonWAR ÷ teamGamesPlayed × runsPerWin`) from a team's current-state run margin. Requires pulling IL status from the MLB API. See `docs/decisions/2026-05-29-ranking-metric-redesign.md` for the full design. **Priority: High · Lift: High · Impact: High** *(2026-05-21)*
 
-- **Migrate Team & Divisions pages to AdjRM/G**: The main rankings, games, and matchup pages now use the new Adjusted Run Margin metric, but the Team pages (`/teams/[team]`) and Divisions pages still display the old WAR-based `netAdjRPerGame` / `offWarPerGame` / `pitWarPerGame` fields (kept alive on `TeamMetrics` for backward compatibility). Migrate these to `adjRunMarginPerGame` / `adjRunsScoredPerGame` / `adjRunsAllowedPerGame` for site-wide consistency, then remove the old fields. **Priority: Medium · Lift: Medium · Impact: Medium** *(2026-05-29)*
-
 - **Park factors stale (values only — weighting fixed)**: The half-game weighting fix shipped (effective PF = `(1 + rawPF)/2`), but the raw values in `constants.ts` are still 2024 FanGraphs figures while the site runs the 2026 season. Refresh to current-season values (and do so each April). **Priority: High · Lift: Low · Impact: High** *(2026-05-29)*
 
 - **Season year hardcoded**: `'2026'` is hardcoded in `mlb-api.ts` and "2026 MLB Rankings" is hardcoded in `app/page.tsx`. Will silently break at the next season boundary. Should derive from current date. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-29)*
