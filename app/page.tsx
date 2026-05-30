@@ -103,7 +103,7 @@ export default async function RankingsPage() {
       <TonightsBanner games={topGamesTonight} />
       {/* Hero strip */}
       <div className="hero-strip" style={{
-        margin: '0 -12px 20px',
+        margin: '0 -12px 16px',
         padding: '20px 24px 18px',
         background: 'var(--color-body-bg)',
         borderBottom: '1px solid var(--color-hero-border)',
@@ -129,28 +129,18 @@ export default async function RankingsPage() {
             }}>
               2026 MLB Rankings
             </h2>
-            <span className="hero-subtitle" style={{
-              fontSize: '9px',
-              color: 'var(--color-hero-subtext)',
+            <p className="hero-subtitle" style={{
+              fontSize: '11px',
+              lineHeight: 1.45,
+              color: 'var(--color-text-muted)',
               fontFamily: 'var(--font-sans)',
-              textTransform: 'uppercase',
-              letterSpacing: '1.2px',
-              marginTop: '6px',
-              display: 'block',
+              margin: '6px 0 0',
+              maxWidth: '540px',
             }}>
-              Click any column to sort · Updated hourly · {teams.length} teams
-            </span>
-            <span style={{
-              fontSize: '9px',
-              color: 'var(--color-hero-subtext)',
-              fontFamily: 'var(--font-sans)',
-              textTransform: 'uppercase',
-              letterSpacing: '1.2px',
-              marginTop: '3px',
-              display: 'block',
-            }}>
-              AdjRM/G = park-adjusted run margin per game — runs better than an average team. Win% vAvg = expected win rate vs. an average team.
-            </span>
+              {teams.length} teams ranked by{' '}
+              <strong style={{ fontWeight: 600, color: 'var(--color-hero-text)' }}>AdjRM/G</strong>
+              {' '}— runs better than an average team, per game. Tap any column to sort.
+            </p>
           </div>
 
           {/* Division leaders — hidden on mobile */}
