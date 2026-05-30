@@ -8,7 +8,6 @@ type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'adjRunsScoredPer
 
 interface Props {
   teams: TeamMetrics[]
-  previousRanks?: Record<number, number>
 }
 
 const TEAM_COLORS: Record<string, string> = {
@@ -79,7 +78,7 @@ function computeRanks(teams: TeamMetrics[], key: SortKey, desc = true): Map<numb
   return ranks
 }
 
-export default function SortableTable({ teams, previousRanks = {} }: Props) {
+export default function SortableTable({ teams }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('adjRunMarginPerGame')
   const [sortDesc, setSortDesc] = useState(true)
 
@@ -104,17 +103,6 @@ export default function SortableTable({ teams, previousRanks = {} }: Props) {
     result['pythWins'] = computeRanks(teams, 'pythWins')
     return result
   }, [teams])
-
-  const netAdjRRanks = ranks['adjRunMarginPerGame']
-  const hasPrevRanks = Object.keys(previousRanks).length > 0
-
-  function rankChange(teamId: number): number | null {
-    if (!hasPrevRanks) return null
-    const prev = previousRanks[teamId]
-    const curr = netAdjRRanks?.get(teamId)
-    if (prev === undefined || curr === undefined) return null
-    return prev - curr
-  }
 
   const stickyTh: React.CSSProperties = {
     background: 'var(--color-body-bg)',
@@ -206,7 +194,6 @@ export default function SortableTable({ teams, previousRanks = {} }: Props) {
           {sorted.map((team, i) => {
             const pipColor = TEAM_COLORS[team.abbreviation] ?? '#888888'
             const isOdd = i % 2 === 1
-            const delta = rankChange(team.teamId)
             return (
               <tr
                 key={team.teamId}
@@ -224,16 +211,6 @@ export default function SortableTable({ teams, previousRanks = {} }: Props) {
                   whiteSpace: 'nowrap',
                 }}>
                   {i + 1}
-                  {delta !== null && delta !== 0 && (
-                    <span style={{
-                      fontSize: '8px',
-                      fontFamily: 'var(--font-sans)',
-                      color: delta > 0 ? 'var(--color-rank-up)' : 'var(--color-rank-down)',
-                      marginLeft: '3px',
-                    }}>
-                      {delta > 0 ? '▲' : '▼'}{Math.abs(delta)}
-                    </span>
-                  )}
                 </td>
                 <td className="col-sticky-team" style={{
                   padding: '4px 10px 4px 4px',
