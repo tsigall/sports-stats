@@ -129,10 +129,10 @@ export default async function TeamPage({ params }: Props) {
     const r = standings[b.teamId] ?? { wins: 0, losses: 0 }
     allMetrics.push(buildTeamMetrics(b, p, r.wins, r.losses, p.earnedRunAverage))
   }
-  const sortedByNet = [...allMetrics].sort((a, b) => b.netAdjRPerGame - a.netAdjRPerGame)
+  const sortedByNet = [...allMetrics].sort((a, b) => b.adjRunMarginPerGame - a.adjRunMarginPerGame)
   const rank = sortedByNet.findIndex(m => m.teamId === teamId) + 1
-  const offRank = [...allMetrics].sort((a, b) => b.offWarPerGame - a.offWarPerGame).findIndex(m => m.teamId === teamId) + 1
-  const pitRank = [...allMetrics].sort((a, b) => b.pitWarPerGame - a.pitWarPerGame).findIndex(m => m.teamId === teamId) + 1
+  const offRank = [...allMetrics].sort((a, b) => b.adjRunsScoredPerGame - a.adjRunsScoredPerGame).findIndex(m => m.teamId === teamId) + 1
+  const pitRank = [...allMetrics].sort((a, b) => a.adjRunsAllowedPerGame - b.adjRunsAllowedPerGame).findIndex(m => m.teamId === teamId) + 1
 
   // Division rank: sort other teams in same division by win pct
   let divisionRankStr = ''
@@ -216,22 +216,22 @@ export default async function TeamPage({ params }: Props) {
 
       <div className="stat-boxes">
         <StatBox
-          label="Net AdjR/162"
-          value={(metrics.netAdjRPerGame >= 0 ? '+' : '') + metrics.netAdjRPerGame.toFixed(2)}
-          valueColor={metrics.netAdjRPerGame >= 0 ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)'}
+          label="AdjRM/G"
+          value={(metrics.adjRunMarginPerGame >= 0 ? '+' : '') + metrics.adjRunMarginPerGame.toFixed(2)}
+          valueColor={metrics.adjRunMarginPerGame >= 0 ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)'}
           sub={`W-L: ${metrics.wins}-${metrics.losses}`}
           rank={rank}
         />
         <StatBox
-          label="Off WAR/162"
-          value={metrics.offWarPerGame.toFixed(2)}
+          label="Off (R/G)"
+          value={metrics.adjRunsScoredPerGame.toFixed(2)}
           sub={`RD/G: ${(metrics.actualRdPerGame >= 0 ? '+' : '')}${metrics.actualRdPerGame.toFixed(2)}`}
           rank={offRank}
         />
         <StatBox
-          label="Pit WAR/162"
-          value={metrics.pitWarPerGame.toFixed(2)}
-          sub="Pitching"
+          label="Pit (R/G)"
+          value={metrics.adjRunsAllowedPerGame.toFixed(2)}
+          sub="Runs allowed"
           rank={pitRank}
         />
       </div>

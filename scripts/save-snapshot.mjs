@@ -24,37 +24,23 @@ const PARK_FACTORS = {
   KC: 101, LAA: 100, NYM: 100, CHC: 100, TOR: 100, CLE: 99, DET: 99,
   OAK: 99, PIT: 99, STL: 98, TB: 98, WSH: 97, CWS: 97, SF: 96, LAD: 96, SDP: 95,
 }
-const LW = { wBB: 0.690, wHBP: 0.720, w1B: 0.870, w2B: 1.217, w3B: 1.529, wHR: 1.940, wOBAScale: 1.157, lgwOBA: 0.310 }
-const FIP_CONSTANT = 3.10
-const REPLACEMENT_FIP = 5.00
-const RUNS_PER_WIN = 9.5
-
 function parkFactor(abbrev) {
   return (PARK_FACTORS[abbrev] ?? 100) / 100
 }
 
-function parseIP(ip) {
-  const [whole, thirds] = String(ip).split('.').map(Number)
-  return whole + (thirds || 0) / 3
+// A team plays ~half its games at home, so the season-long park effect is the
+// average of its home park and a neutral road environment. Mirrors lib/metrics.ts.
+function effectiveParkFactor(abbrev) {
+  return (1 + parkFactor(abbrev)) / 2
 }
 
-function offWarPerGame(s, abbrev) {
-  const nonIbbBB = (s.baseOnBalls ?? 0) - (s.intentionalWalks ?? 0)
-  const singles = (s.hits ?? 0) - (s.doubles ?? 0) - (s.triples ?? 0) - (s.homeRuns ?? 0)
-  const denom = (s.atBats ?? 0) + nonIbbBB + (s.sacFlies ?? 0) + (s.hitByPitch ?? 0)
-  if (denom === 0 || (s.gamesPlayed ?? 0) === 0) return 0
-  const woba = (LW.wBB * nonIbbBB + LW.wHBP * (s.hitByPitch ?? 0) + LW.w1B * singles +
-    LW.w2B * (s.doubles ?? 0) + LW.w3B * (s.triples ?? 0) + LW.wHR * (s.homeRuns ?? 0)) / denom
-  const wraa = ((woba - LW.lgwOBA) / LW.wOBAScale) * (s.plateAppearances ?? 0)
-  return Math.round(wraa / parkFactor(abbrev) / s.gamesPlayed / RUNS_PER_WIN * 162 * 10) / 10
-}
-
-function pitWarPerGame(s, abbrev) {
-  const ip = parseIP(s.inningsPitched ?? '0.0')
-  if (ip === 0 || (s.gamesPlayed ?? 0) === 0) return 0
-  const fip = (13 * (s.homeRuns ?? 0) + 3 * ((s.baseOnBalls ?? 0) + (s.hitByPitch ?? 0)) - 2 * (s.strikeOuts ?? 0)) / ip + FIP_CONSTANT
-  const warSeason = Math.max(0, ((REPLACEMENT_FIP - fip / parkFactor(abbrev)) / 9) * ip / RUNS_PER_WIN)
-  return Math.round(warSeason / s.gamesPlayed * 162 * 10) / 10
+// Adjusted Run Margin per game — the headline ranking metric (mirrors lib/metrics.ts):
+// park-adjusted runs scored per game minus park-adjusted runs allowed per game.
+function adjRunMargin(batting, pitching, abbrev) {
+  const pf = effectiveParkFactor(abbrev)
+  const rsPerG = (batting.gamesPlayed ?? 0) > 0 ? batting.runs / batting.gamesPlayed : 0
+  const raPerG = (pitching.gamesPlayed ?? 0) > 0 ? pitching.runs / pitching.gamesPlayed : 0
+  return rsPerG / pf - raPerG / pf
 }
 
 async function fetchTeam(id) {
@@ -74,7 +60,7 @@ async function fetchTeam(id) {
 
   if (!batting || !pitching || !(batting.gamesPlayed > 0)) return null
 
-  const net = Math.round((offWarPerGame(batting, abbrev) + pitWarPerGame(pitching, abbrev)) * 10) / 10
+  const net = adjRunMargin(batting, pitching, abbrev)
   return { teamId: id, net }
 }
 

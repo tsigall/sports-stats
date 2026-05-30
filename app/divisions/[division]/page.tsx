@@ -48,7 +48,11 @@ export async function generateMetadata({ params }: { params: Promise<{ division:
 }
 
 function fmt(val: number): string {
-  return (val >= 0 ? '+' : '') + val.toFixed(1)
+  return (val >= 0 ? '+' : '') + val.toFixed(2)
+}
+
+function fmtRate(val: number): string {
+  return val.toFixed(2)
 }
 
 function winPct(w: number, l: number): string {
@@ -141,20 +145,22 @@ export default async function DivisionPage({ params }: Props) {
 
   // Overall rank (all 30 teams) for all 4 metric columns
   const allTeams = DIVISION_ORDER.flatMap(d => divisionMap[d] ?? [])
-  function nationalRankMap(key: keyof TeamRow): Map<number, number> {
-    const sorted = [...allTeams].sort((a, b) => (b[key] as number) - (a[key] as number))
+  function nationalRankMap(key: keyof TeamRow, lowerBetter = false): Map<number, number> {
+    const sorted = [...allTeams].sort((a, b) =>
+      lowerBetter ? (a[key] as number) - (b[key] as number) : (b[key] as number) - (a[key] as number)
+    )
     return new Map(sorted.map((t, i) => [t.teamId, i + 1]))
   }
-  const overallRank = nationalRankMap('netAdjRPerGame')
-  const offRank     = nationalRankMap('offWarPerGame')
-  const pitRank     = nationalRankMap('pitWarPerGame')
+  const overallRank = nationalRankMap('adjRunMarginPerGame')
+  const offRank     = nationalRankMap('adjRunsScoredPerGame')
+  const pitRank     = nationalRankMap('adjRunsAllowedPerGame', true)
   const rdRank      = nationalRankMap('actualRdPerGame')
 
   // Division strength rank
   const divAvgMap = new Map(
     DIVISION_ORDER.map(label => {
       const teams = divisionMap[label] ?? []
-      const avg = teams.length ? teams.reduce((s, t) => s + t.netAdjRPerGame, 0) / teams.length : 0
+      const avg = teams.length ? teams.reduce((s, t) => s + t.adjRunMarginPerGame, 0) / teams.length : 0
       return [label, avg]
     })
   )
@@ -219,9 +225,9 @@ export default async function DivisionPage({ params }: Props) {
             <th title="Overall win-loss record">W-L</th>
             <th title="Win-loss within this division">Div</th>
             <th title="Games behind division leader">GB</th>
-            <th colSpan={2} title="Park-adjusted projected season WAR — offense + pitching. Rank is national (all 30 teams).">Net AdjR/162</th>
-            <th colSpan={2} title="Offensive WAR, 162-game pace. Rank is national (all 30 teams).">Off WAR/162</th>
-            <th colSpan={2} title="Pitching WAR, 162-game pace. Rank is national (all 30 teams).">Pit WAR/162</th>
+            <th colSpan={2} title="Adjusted Run Margin per game — park-adjusted runs scored minus runs allowed. Rank is national (all 30 teams).">AdjRM/G</th>
+            <th colSpan={2} title="Park-adjusted runs scored per game (higher is better). Rank is national (all 30 teams).">Off</th>
+            <th colSpan={2} title="Park-adjusted runs allowed per game (lower is better). Rank is national (all 30 teams).">Pit</th>
             <th colSpan={2} title="Actual run differential per game. Rank is national (all 30 teams).">RD/G</th>
             <th title="Today's opponent">Today</th>
           </tr>
@@ -246,11 +252,11 @@ export default async function DivisionPage({ params }: Props) {
                 <td>{team.wins}-{team.losses}</td>
                 <td className="td-muted">{team.divisionWins}-{team.divisionLosses}</td>
                 <td className="td-muted">{team.gamesBack}</td>
-                <td className={`td-metric-value${team.netAdjRPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.netAdjRPerGame)}</td>
+                <td className={`td-metric-value${team.adjRunMarginPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.adjRunMarginPerGame)}</td>
                 <td className="rank-badge">{overallRank.get(team.teamId)}</td>
-                <td className="td-metric-value">{fmt(team.offWarPerGame)}</td>
+                <td className="td-metric-value">{fmtRate(team.adjRunsScoredPerGame)}</td>
                 <td className="rank-badge">{offRank.get(team.teamId)}</td>
-                <td className="td-metric-value">{fmt(team.pitWarPerGame)}</td>
+                <td className="td-metric-value">{fmtRate(team.adjRunsAllowedPerGame)}</td>
                 <td className="rank-badge">{pitRank.get(team.teamId)}</td>
                 <td className={`td-metric-value${team.actualRdPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.actualRdPerGame)}</td>
                 <td className="rank-badge">{rdRank.get(team.teamId)}</td>
@@ -274,7 +280,7 @@ export default async function DivisionPage({ params }: Props) {
             <th>W-L</th>
             <th title="Win percentage">.PCT</th>
             <th title="Games behind 6th place (last playoff spot)">GB</th>
-            <th colSpan={2}>Net AdjR/162</th>
+            <th colSpan={2} title="Adjusted Run Margin per game — park-adjusted runs scored minus runs allowed.">AdjRM/G</th>
           </tr>
         </thead>
         <tbody>
@@ -311,7 +317,7 @@ export default async function DivisionPage({ params }: Props) {
                 <td>{team.wins}-{team.losses}</td>
                 <td className="td-muted">{winPct(team.wins, team.losses)}</td>
                 <td className="td-muted">{i < 6 ? '—' : gbStr}</td>
-                <td className={`td-metric-value${team.netAdjRPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.netAdjRPerGame)}</td>
+                <td className={`td-metric-value${team.adjRunMarginPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.adjRunMarginPerGame)}</td>
                 <td className="rank-badge">{overallRank.get(team.teamId)}</td>
               </tr>
             )
@@ -327,7 +333,7 @@ export default async function DivisionPage({ params }: Props) {
           const slug = Object.entries(SLUG_TO_LABEL).find(([, v]) => v === label)?.[0] ?? ''
           const totalW = teams.reduce((s, t) => s + t.wins, 0)
           const totalL = teams.reduce((s, t) => s + t.losses, 0)
-          const avgNet = teams.length ? teams.reduce((s, t) => s + t.netAdjRPerGame, 0) / teams.length : 0
+          const avgNet = teams.length ? teams.reduce((s, t) => s + t.adjRunMarginPerGame, 0) / teams.length : 0
           const leader = teams[0]
           const divLeague = AL_DIVS.includes(label) ? 'AL' : 'NL'
           return { label, slug, totalW, totalL, avgNet, leader, divLeague }
@@ -344,9 +350,9 @@ export default async function DivisionPage({ params }: Props) {
                   <th className="col-sticky-team th-left">Division</th>
                   <th>Lg</th>
                   <th title="Combined record across all 5 teams">W-L</th>
-                  <th title="Average Net AdjR/162 across all teams in division">Avg Net AdjR/162</th>
+                  <th title="Average AdjRM/G across all teams in division">Avg AdjRM/G</th>
                   <th className="th-left" title="Division leader">Leader</th>
-                  <th title="Leader's Net AdjR/162">Net AdjR/162</th>
+                  <th title="Leader's AdjRM/G">AdjRM/G</th>
                 </tr>
               </thead>
               <tbody>
@@ -366,8 +372,8 @@ export default async function DivisionPage({ params }: Props) {
                           ? <Link href={`/teams/${leader.abbreviation.toLowerCase()}`} className="table-link">{leader.teamName}</Link>
                           : '—'}
                       </td>
-                      <td className={leader && leader.netAdjRPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
-                        {leader ? fmt(leader.netAdjRPerGame) : '—'}
+                      <td className={leader && leader.adjRunMarginPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
+                        {leader ? fmt(leader.adjRunMarginPerGame) : '—'}
                       </td>
                     </tr>
                   )

@@ -52,7 +52,7 @@ function computePlayoffStatus(divisionMap: Record<string, TeamRow[]>): Map<numbe
 }
 
 function fmt(val: number): string {
-  return (val >= 0 ? '+' : '') + val.toFixed(1)
+  return (val >= 0 ? '+' : '') + val.toFixed(2)
 }
 
 export default async function DivisionsPage() {
@@ -97,7 +97,7 @@ export default async function DivisionsPage() {
   const playoffStatus = computePlayoffStatus(divisionMap)
 
   const allTeams = DIVISION_ORDER.flatMap(d => divisionMap[d] ?? [])
-  const overallRanked = [...allTeams].sort((a, b) => b.netAdjRPerGame - a.netAdjRPerGame)
+  const overallRanked = [...allTeams].sort((a, b) => b.adjRunMarginPerGame - a.adjRunMarginPerGame)
   const overallRank = new Map(overallRanked.map((t, i) => [t.teamId, i + 1]))
 
   return (
@@ -128,7 +128,7 @@ export default async function DivisionsPage() {
                           <th className="col-sticky th-left">Team</th>
                           <th>W-L</th>
                           <th>GB</th>
-                          <th colSpan={2}>Net AdjR/162</th>
+                          <th colSpan={2} title="Adjusted Run Margin per game — park-adjusted runs scored minus runs allowed. Rank is national (all 30 teams).">AdjRM/G</th>
                           <th title="Today's opponent">Today</th>
                         </tr>
                       </thead>
@@ -146,7 +146,7 @@ export default async function DivisionsPage() {
                               </td>
                               <td style={{ fontSize: '12px' }}>{team.wins}-{team.losses}</td>
                               <td className="td-muted" style={{ fontSize: '12px' }}>{team.gamesBack}</td>
-                              <td className={`td-metric-value${team.netAdjRPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`} style={{ fontSize: '12px' }}>{fmt(team.netAdjRPerGame)}</td>
+                              <td className={`td-metric-value${team.adjRunMarginPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`} style={{ fontSize: '12px' }}>{fmt(team.adjRunMarginPerGame)}</td>
                               <td className="rank-badge">{overallRank.get(team.teamId)}</td>
                               <td className="td-muted" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>{team.nextOpponent ?? '—'}</td>
                             </tr>
