@@ -37,6 +37,16 @@ function formatGameDate(dateStr: string): string {
   return `${DAYS[d.getDay()]} ${MONTHS[d.getMonth()]} ${day}`
 }
 
+// Shorten a full MLB team name ("San Francisco Giants") to its nickname ("Giants").
+// Only three nicknames are two words; everything else is the final word.
+function teamNickname(fullName: string): string {
+  for (const nick of ['Red Sox', 'White Sox', 'Blue Jays']) {
+    if (fullName.endsWith(nick)) return nick
+  }
+  const parts = fullName.split(' ')
+  return parts[parts.length - 1] || fullName
+}
+
 function StatBox({
   label,
   value,
@@ -272,12 +282,12 @@ export default async function TeamPage({ params }: Props) {
 
       <div className="section-label">Schedule</div>
       <div className="table-scroll">
-        <table className="data-table">
+        <table className="data-table schedule-table">
           <thead>
             <tr>
               <th className="th-left">Date</th>
               <th className="col-sticky th-left">Opponent</th>
-              <th>Score / Time</th>
+              <th className="th-right">Result</th>
             </tr>
           </thead>
           <tbody>
@@ -290,15 +300,18 @@ export default async function TeamPage({ params }: Props) {
               const won = myScore > theirScore
               return (
                 <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                  <td className="td-left td-muted">{formatGameDate(game.gameDate)}</td>
-                  <td className="col-sticky td-left">
-                    {isHome ? 'vs' : '@'}{' '}
+                  <td className="td-left td-muted sched-date">{formatGameDate(game.gameDate)}</td>
+                  <td className="col-sticky td-left sched-opp">
+                    <span className="sched-loc">{isHome ? 'vs' : '@'}</span>
                     <Link href={`/teams/${opponentAbbrev.toLowerCase()}`} className="table-link">
-                      {opponentName}
+                      {teamNickname(opponentName)}
                     </Link>
                   </td>
-                  <td className={won ? 'td-metric-pos' : 'td-metric-neg'} style={{ fontWeight: 600 }}>
-                    {myScore}–{theirScore}
+                  <td className="sched-result">
+                    <span className={won ? 'sched-wl sched-wl-w' : 'sched-wl sched-wl-l'}>
+                      {won ? 'W' : 'L'}
+                    </span>
+                    <span className="sched-score">{myScore}–{theirScore}</span>
                   </td>
                 </tr>
               )
@@ -312,20 +325,19 @@ export default async function TeamPage({ params }: Props) {
 
             {liveGame && (
               <tr className="schedule-live-row">
-                <td className="td-left">{formatGameDate(liveGame.gameDate)}</td>
-                <td className="col-sticky td-left">
-                  {liveGame.homeTeamId === teamId ? 'vs' : '@'}{' '}
+                <td className="td-left sched-date">{formatGameDate(liveGame.gameDate)}</td>
+                <td className="col-sticky td-left sched-opp">
+                  <span className="sched-loc">{liveGame.homeTeamId === teamId ? 'vs' : '@'}</span>
                   <Link
                     href={`/teams/${(liveGame.homeTeamId === teamId ? liveGame.awayTeamAbbreviation : liveGame.homeTeamAbbreviation).toLowerCase()}`}
                     className="table-link"
                   >
-                    {liveGame.homeTeamId === teamId ? liveGame.awayTeamName : liveGame.homeTeamName}
+                    {teamNickname(liveGame.homeTeamId === teamId ? liveGame.awayTeamName : liveGame.homeTeamName)}
                   </Link>
                 </td>
-                <td>
-                  <span style={{ color: 'var(--color-accent)' }}>Live</span>
-                  {' · '}
-                  <Link href={`/matchup/${liveGame.gameId}`} className="table-link-action">Matchup →</Link>
+                <td className="sched-result">
+                  <span className="sched-live">LIVE</span>
+                  <Link href={`/matchup/${liveGame.gameId}`} className="sched-arrow" aria-label="Matchup preview">→</Link>
                 </td>
               </tr>
             )}
@@ -337,17 +349,16 @@ export default async function TeamPage({ params }: Props) {
               const isNext = !liveGame && i === 0
               return (
                 <tr key={game.gameId} className={isNext ? 'schedule-next-row' : i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                  <td className="td-left">{formatGameDate(game.gameDate)}</td>
-                  <td className="col-sticky td-left">
-                    {isHome ? 'vs' : '@'}{' '}
+                  <td className="td-left sched-date">{formatGameDate(game.gameDate)}</td>
+                  <td className="col-sticky td-left sched-opp">
+                    <span className="sched-loc">{isHome ? 'vs' : '@'}</span>
                     <Link href={`/teams/${opponentAbbrev.toLowerCase()}`} className="table-link">
-                      {opponentName}
+                      {teamNickname(opponentName)}
                     </Link>
                   </td>
-                  <td>
-                    {game.gameTime}
-                    {' · '}
-                    <Link href={`/matchup/${game.gameId}`} className="table-link-action">Matchup →</Link>
+                  <td className="sched-result">
+                    <span className="sched-time">{game.gameTime}</span>
+                    <Link href={`/matchup/${game.gameId}`} className="sched-arrow" aria-label="Matchup preview">→</Link>
                   </td>
                 </tr>
               )

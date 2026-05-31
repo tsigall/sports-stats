@@ -368,6 +368,71 @@ a:hover .team-name-link {
   font-family: var(--font-sans);
 }
 
+/* Schedule table — consistent date / opponent / result columns */
+.data-table th.th-right {
+  text-align: right;
+}
+
+.schedule-table td.sched-date {
+  white-space: nowrap;
+}
+
+/* Fixed-width vs/@ tag so opponent names align on one edge */
+.sched-opp .sched-loc {
+  display: inline-block;
+  width: 18px;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+/* Right-aligned "ledger" result column — never wraps */
+.data-table td.sched-result {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sched-wl {
+  display: inline-block;
+  width: 12px;
+  margin-right: 5px;
+  font-weight: 700;
+  font-size: 11px;
+  text-align: center;
+}
+.sched-wl-w { color: var(--color-metric-pos); }
+.sched-wl-l { color: var(--color-metric-neg); }
+
+.sched-score {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.sched-time {
+  color: var(--color-text-muted);
+  font-size: 11.5px;
+}
+
+.sched-live {
+  color: var(--color-accent);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+
+/* Compact arrow link to a game's matchup preview */
+.sched-arrow {
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 600;
+  margin-left: 8px;
+  padding: 2px 4px;
+  transition: color 0.15s ease;
+}
+.sched-arrow:hover {
+  text-decoration: underline;
+}
+
 /* Footnote row spanning all columns */
 .table-footnote {
   font-size: 10px;
