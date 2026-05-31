@@ -1172,11 +1172,14 @@ a:hover .team-name-link {
 /* Lineup grid (KenPom-style most-common batting orders) */
 .lineup-grid-wrap {
   margin-bottom: 16px;
+  max-width: 460px;
 }
 
 .lineup-grid {
   border-collapse: separate;
   border-spacing: 4px;
+  table-layout: fixed;
+  width: 100%;
   font-family: var(--font-sans);
   font-size: 11px;
 }
@@ -1191,19 +1194,38 @@ a:hover .team-name-link {
   padding: 2px 0;
 }
 
-.lineup-slot-header {
-  min-width: 92px;
+/* Pin only the slot column; lineup columns auto-divide the remaining width */
+.lineup-corner {
+  width: 20px;
 }
 
 .lineup-pct-header {
-  min-width: 56px;
+  width: auto;
 }
 
-.lineup-rownum {
+.lineup-pct-val {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.lineup-pct-sub {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  margin-top: 1px;
+}
+
+.lineup-slot-label {
+  width: 22px;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-text-muted);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .lineup-cell-td {
@@ -1214,8 +1236,7 @@ a:hover .team-name-link {
   background: var(--lc-bg);
   border-radius: 4px;
   padding: 4px 6px;
-  text-align: center;
-  min-height: 56px;
+  min-height: 34px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1226,12 +1247,12 @@ a:hover .team-name-link {
   background: var(--lc-bg-dark);
 }
 
-.lineup-cell-pos {
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
-  font-weight: 600;
-  text-transform: uppercase;
+/* Name + position on one line, like a box score */
+.lineup-cell-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
 }
 
 .lineup-cell-name {
@@ -1244,6 +1265,15 @@ a:hover .team-name-link {
   line-height: 1.2;
 }
 
+.lineup-cell-pos {
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
 .lineup-cell-stat {
   font-size: 10px;
   color: var(--color-text-secondary);
@@ -1254,23 +1284,6 @@ a:hover .team-name-link {
   font-size: 9px;
   color: var(--color-text-muted);
   margin-left: 2px;
-}
-
-.lineup-pct {
-  text-align: center;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  font-variant-numeric: tabular-nums;
-  vertical-align: middle;
-}
-
-.lineup-pct-sub {
-  display: block;
-  font-size: 9px;
-  font-weight: 400;
-  color: var(--color-text-muted);
-  margin-top: 1px;
 }
 
 .lineup-legend {
@@ -1300,4 +1313,12 @@ a:hover .team-name-link {
 
 .legend-swatch-s {
   border: 2px dashed #c8432d;
+}
+
+/* Mobile: drop the 4th lineup column so the 3 most-used fit without truncation */
+@media (max-width: 768px) {
+  .lineup-grid th:nth-child(5),
+  .lineup-grid td:nth-child(5) {
+    display: none;
+  }
 }

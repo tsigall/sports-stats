@@ -456,16 +456,31 @@ export async function fetchGameLineups(gameId: number): Promise<BoxscoreLineup> 
   const readSide = (side: 'home' | 'away'): BatterLineupEntry[] => {
     const team = data.teams?.[side]
     if (!team) return []
-    const order: number[] = team.battingOrder ?? []
-    if (!Array.isArray(order) || order.length === 0) return []
     const players = team.players ?? {}
-    return order.map((playerId, i) => {
-      const player = players[`ID${playerId}`]
-      const position = player?.position?.abbreviation ?? ''
-      const batterName: string | undefined = player?.person?.fullName
-      const batHand: string | undefined = player?.person?.batSide?.code
-      return { batterId: playerId, position, battingOrder: i + 1, batterName, batHand }
-    })
+    // Build the announced STARTING lineup from each player's batting-order code.
+    // Starters carry codes 100, 200, … 900 (multiples of 100); substitutes are
+    // 101, 902, etc. Reading team.battingOrder instead returns the *latest*
+    // occupant of each slot, which captures pinch hitters and defensive
+    // replacements rather than the player who actually started there.
+    const starters: { slot: number; entry: BatterLineupEntry }[] = []
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const player of Object.values<any>(players)) {
+      const code = parseInt(player?.battingOrder ?? '', 10)
+      if (!Number.isFinite(code) || code % 100 !== 0) continue
+      const slot = code / 100
+      if (slot < 1 || slot > 9) continue
+      starters.push({
+        slot,
+        entry: {
+          batterId: player.person?.id,
+          position: player.position?.abbreviation ?? '',
+          battingOrder: slot,
+          batterName: player.person?.fullName,
+          batHand: player.person?.batSide?.code,
+        },
+      })
+    }
+    return starters.sort((a, b) => a.slot - b.slot).map(s => s.entry)
   }
 
   const home = readSide('home')

@@ -4,7 +4,7 @@ interface Props {
   lineups: BatterLineupEntry[][]      // each is a 9-deep batting order, most recent first
   batters: BatterStats[]              // team's batters (any depth) for name + woba lookup
   leagueRanks?: Record<number, BatterLeagueRanks>
-  maxRows?: number                    // cap displayed unique lineups (default 6)
+  maxLineups?: number                 // cap displayed unique lineups, shown as columns (default 4)
 }
 
 interface AggregatedLineup {
@@ -56,7 +56,7 @@ function fmtRate(v: number): string {
   return v.toFixed(3).replace(/^0/, '')
 }
 
-export default function LineupGrid({ lineups, batters, leagueRanks, maxRows = 6 }: Props) {
+export default function LineupGrid({ lineups, batters, leagueRanks, maxLineups = 4 }: Props) {
   if (lineups.length === 0) {
     return (
       <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
@@ -66,8 +66,9 @@ export default function LineupGrid({ lineups, batters, leagueRanks, maxRows = 6 
   }
 
   const totalGames = lineups.length
-  const aggregated = aggregate(lineups).slice(0, maxRows)
+  const aggregated = aggregate(lineups).slice(0, maxLineups)
   const batterMap = new Map<number, BatterStats>(batters.map(b => [b.batterId, b]))
+  const slots = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
   return (
     <div className="lineup-grid-wrap">
@@ -75,33 +76,36 @@ export default function LineupGrid({ lineups, batters, leagueRanks, maxRows = 6 
         <table className="lineup-grid">
           <thead>
             <tr>
-              <th style={{ width: '24px' }}></th>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => (
-                <th key={n} className="lineup-slot-header">{n}</th>
+              <th className="lineup-corner"></th>
+              {aggregated.map(agg => (
+                <th key={agg.signature} className="lineup-pct-header">
+                  <span className="lineup-pct-val">{((agg.count / totalGames) * 100).toFixed(0)}%</span>
+                  <span className="lineup-pct-sub">{agg.count}/{totalGames}</span>
+                </th>
               ))}
-              <th className="lineup-pct-header">Pct</th>
             </tr>
           </thead>
           <tbody>
-            {aggregated.map((agg, idx) => (
-              <tr key={agg.signature}>
-                <td className="lineup-rownum">{idx + 1}</td>
-                {agg.order.map((entry, i) => {
-                  const b = batterMap.get(entry.batterId)
-                  const ranks = leagueRanks?.[entry.batterId]
+            {slots.map(slot => (
+              <tr key={slot}>
+                <td className="lineup-slot-label">{slot}</td>
+                {aggregated.map(agg => {
+                  const entry = agg.order[slot - 1]
+                  const b = entry ? batterMap.get(entry.batterId) : undefined
+                  const ranks = entry ? leagueRanks?.[entry.batterId] : undefined
                   const bg = wobaToBg(b?.woba, false)
                   const bgDark = wobaToBg(b?.woba, true)
-                  const hand = b?.batHand ?? entry.batHand
+                  const hand = b?.batHand ?? entry?.batHand
                   const border = handBorder(hand)
                   // Surname only for compact display; fall back to boxscore name for off-roster players
-                  const fullName = b?.batterName ?? entry.batterName ?? `#${entry.batterId}`
+                  const fullName = b?.batterName ?? entry?.batterName ?? `#${entry?.batterId ?? ''}`
                   const surname = fullName.split(' ').slice(-1)[0]
                   // Show topmost rank if any in top 100
                   const topRank = [ranks?.ops, ranks?.obp, ranks?.slg, ranks?.avg]
                     .filter((r): r is number => typeof r === 'number')
                     .sort((a, b) => a - b)[0]
                   return (
-                    <td key={i} className="lineup-cell-td">
+                    <td key={agg.signature} className="lineup-cell-td">
                       <div
                         className="lineup-cell"
                         style={{
@@ -112,9 +116,9 @@ export default function LineupGrid({ lineups, batters, leagueRanks, maxRows = 6 
                           borderWidth: border.borderWidth,
                         }}
                       >
-                        <div className="lineup-cell-pos">{entry.position || '—'}</div>
-                        <div className="lineup-cell-name" title={fullName}>
-                          {surname}
+                        <div className="lineup-cell-main">
+                          <span className="lineup-cell-name" title={fullName}>{surname}</span>
+                          <span className="lineup-cell-pos">{entry?.position || '—'}</span>
                         </div>
                         <div className="lineup-cell-stat">
                           {b ? fmtRate(b.ops) : ''}
@@ -126,21 +130,18 @@ export default function LineupGrid({ lineups, batters, leagueRanks, maxRows = 6 
                     </td>
                   )
                 })}
-                <td className="lineup-pct">
-                  {((agg.count / totalGames) * 100).toFixed(0)}%
-                  <span className="lineup-pct-sub">{agg.count}/{totalGames}</span>
-                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <div className="lineup-legend">
-        Background green proportional to wOBA (darker = better hitter). Border:{' '}
-        <span className="legend-swatch legend-swatch-r"></span> R-hand{' '}
-        <span className="legend-swatch legend-swatch-l"></span> L-hand{' '}
+        Columns are the most-used starting lineups (% = share of {totalGames}{' '}games this season).
+        Rows are batting-order slots; each cell shows the hitter&apos;s season OPS and top-100 rank.
+        Green shading scales with wOBA (darker = better). Border:{' '}
+        <span className="legend-swatch legend-swatch-r"></span> R{' '}
+        <span className="legend-swatch legend-swatch-l"></span> L{' '}
         <span className="legend-swatch legend-swatch-s"></span> Switch.
-        Pct = share of {totalGames} games this season.
       </div>
     </div>
   )
