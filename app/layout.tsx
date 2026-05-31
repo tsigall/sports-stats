@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import NavBar from '@/components/NavBar'
+import LastUpdated from '@/components/LastUpdated'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Analytics } from '@vercel/analytics/next'
 
@@ -49,7 +50,10 @@ export default function RootLayout({
           <div>
             AdjRM/G = park-adjusted run margin per game — how many runs a team would outscore a
             league-average team by, at a neutral park. Off = adjusted runs scored per game; Pit =
-            adjusted runs allowed per game (lower is better). Data: MLB Stats API. Updated hourly.
+            adjusted runs allowed per game (lower is better). Data: MLB Stats API.
+          </div>
+          <div>
+            <LastUpdated isoTime={new Date().toISOString()} />
           </div>
         </footer>
         <SpeedInsights />
