@@ -14,6 +14,8 @@ Each item includes: **Priority** (High/Medium/Low) · **Lift** (effort) · **Imp
 
 - **Season year hardcoded**: `'2026'` is hardcoded in `mlb-api.ts` and "2026 MLB Rankings" is hardcoded in `app/page.tsx`. Will silently break at the next season boundary. Should derive from current date. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-29)*
 
+- **"Playoff Picture" view (extends the season projection)**: The projected W–L column on the rankings is backed by `simulateSeason()`, a Monte Carlo over every remaining game — which already produces a full distribution of outcomes, not just the mean. Build a dedicated view that surfaces that distribution: projected final standings by division + wild-card race, and playoff odds (% to win division / make playoffs / earn a bye) computed by tallying seedings across the simulated seasons. Editorial framing per the KenPom-for-baseball philosophy. **Priority: Medium · Lift: Medium · Impact: High** *(2026-06-04)*
+
 - **Matchup prediction formula seems miscalibrated**: The single-game projection on the matchup page (`projRd = homeCurrentState + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME − awayCurrentState`, run through a win-probability logistic) produces margins that feel off — e.g. a clearly stronger team shown as "favored by 0.24 runs." Audit the home-field constant, the recent-form blend weight, and the logistic slope `k` against actual game outcomes. **Priority: Medium · Lift: High · Impact: High** *(2026-05-30)*
 
 ---
