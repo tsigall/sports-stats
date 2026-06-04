@@ -208,14 +208,16 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                     <SortBtn sortK="l15" label="L15" />
                   </th>
                 )}
+                {idx === 2 && (
+                  <th
+                    style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }}
+                    title="Projected final record — Monte Carlo simulation of every remaining game (10,000 seasons), using each team's quality blended with recent form and the actual remaining schedule. Records sum to a full 162-game season and league-wide projected wins sum to the full-season total."
+                  >
+                    <SortBtn sortK="projWins" label="Proj" />
+                  </th>
+                )}
               </Fragment>
             ))}
-            <th
-              style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }}
-              title="Projected final record — Monte Carlo simulation of every remaining game (10,000 seasons), using each team's quality blended with recent form and the actual remaining schedule. League-wide projected wins sum to the full-season total."
-            >
-              <SortBtn sortK="projWins" label="Proj" />
-            </th>
           </tr>
         </thead>
         <tbody>
@@ -353,27 +355,27 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                           )}
                         </td>
                       )}
+                      {idx === 2 && (() => {
+                        const p = projections[team.teamId]
+                        return (
+                          <td
+                            style={{
+                              fontFamily: 'var(--font-mono)',
+                              color: sortKey === 'projWins' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                              textAlign: 'center',
+                              padding: '4px 8px',
+                              borderBottom: '1px solid var(--color-border)',
+                              borderLeft: '1px solid var(--color-border)',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {p ? `${p.wins}–${p.losses}` : <span style={{ color: 'var(--color-text-muted)' }}>—</span>}
+                          </td>
+                        )
+                      })()}
                     </Fragment>
                   )
                 })}
-                {(() => {
-                  const p = projections[team.teamId]
-                  return (
-                    <td
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        color: sortKey === 'projWins' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-                        textAlign: 'center',
-                        padding: '4px 8px',
-                        borderBottom: '1px solid var(--color-border)',
-                        borderLeft: '1px solid var(--color-border)',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {p ? `${Math.round(p.wins)}–${Math.round(p.losses)}` : <span style={{ color: 'var(--color-text-muted)' }}>—</span>}
-                    </td>
-                  )
-                })()}
               </tr>
             )
           })}

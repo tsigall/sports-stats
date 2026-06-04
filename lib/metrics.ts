@@ -192,6 +192,48 @@ export function simulateSeason(
   return result
 }
 
+// Turn the (fractional, possibly short-of-162) projected win totals into clean
+// integer records that each sum to a full `gamesPerTeam` season AND whose league
+// wins sum to the exact league total (30 × 162 / 2 = 2,430). Largest-remainder
+// apportionment: scale each team's win% out to a full season, floor it, then hand
+// the leftover whole games to the teams with the largest fractional remainders.
+// This naturally gives a winning team's leftover game to its win column and a
+// losing team's to its loss column, while guaranteeing both totals reconcile.
+export function finalizeProjectedRecords(
+  proj: Map<number, { projWins: number; projLosses: number }>,
+  gamesPerTeam = 162,
+): Map<number, { wins: number; losses: number }> {
+  const entries = [...proj.entries()]
+  const targetLeagueWins = Math.round((entries.length * gamesPerTeam) / 2)
+
+  const ideal = entries.map(([id, p]) => {
+    const total = p.projWins + p.projLosses
+    const winPct = total > 0 ? p.projWins / total : 0.5
+    const idealWins = winPct * gamesPerTeam
+    const floorWins = Math.floor(idealWins)
+    return { id, floorWins, remainder: idealWins - floorWins }
+  })
+
+  const wins = new Map(ideal.map(t => [t.id, t.floorWins]))
+  let leftover = targetLeagueWins - ideal.reduce((s, t) => s + t.floorWins, 0)
+  const byRemainderDesc = [...ideal].sort((a, b) => b.remainder - a.remainder)
+
+  // Hand each leftover win to the next-largest remainder; if we somehow floored
+  // above target, pull wins from the smallest remainders instead.
+  for (let i = 0; leftover > 0 && i < byRemainderDesc.length; i++, leftover--) {
+    const id = byRemainderDesc[i].id
+    wins.set(id, wins.get(id)! + 1)
+  }
+  for (let i = byRemainderDesc.length - 1; leftover < 0 && i >= 0; i--, leftover++) {
+    const id = byRemainderDesc[i].id
+    wins.set(id, wins.get(id)! - 1)
+  }
+
+  const result = new Map<number, { wins: number; losses: number }>()
+  for (const [id, w] of wins) result.set(id, { wins: w, losses: gamesPerTeam - w })
+  return result
+}
+
 // Calculate wOBA from counting stats
 // wOBA = (wBB*BB + wHBP*HBP + w1B*1B + w2B*2B + w3B*3B + wHR*HR)
 //        / (AB + non-IBB walks + SF + HBP)

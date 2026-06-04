@@ -16,6 +16,7 @@ import {
   blendRunMargin,
   gameWinProb,
   simulateSeason,
+  finalizeProjectedRecords,
   type ProjectionTeam,
   type RemainingGame,
 } from '../lib/metrics'
@@ -477,5 +478,63 @@ describe('simulateSeason', () => {
     const proj = simulateSeason(teams, [], 1000)
     expect(proj.get(1)!.projWins).toBe(10)
     expect(proj.get(1)!.projLosses).toBe(5)
+  })
+})
+
+describe('finalizeProjectedRecords', () => {
+  // 30-team league with messy fractional, sub-162 projected totals.
+  function mockLeague(): Map<number, { projWins: number; projLosses: number }> {
+    const m = new Map<number, { projWins: number; projLosses: number }>()
+    for (let i = 0; i < 30; i++) {
+      const wp = 0.30 + (i / 29) * 0.40 // win% spread .300 → .700
+      const total = 159 + (i % 4)        // 159–162 games scheduled (uneven)
+      const projWins = Math.round(wp * total * 10) / 10
+      m.set(100 + i, { projWins, projLosses: total - projWins })
+    }
+    return m
+  }
+
+  it('makes every team\'s record sum to a full 162-game season', () => {
+    const out = finalizeProjectedRecords(mockLeague())
+    for (const { wins, losses } of out.values()) {
+      expect(wins + losses).toBe(162)
+    }
+  })
+
+  it('makes league wins sum to exactly 2,430 (and losses too)', () => {
+    const out = finalizeProjectedRecords(mockLeague())
+    const totalWins = [...out.values()].reduce((s, r) => s + r.wins, 0)
+    const totalLosses = [...out.values()].reduce((s, r) => s + r.losses, 0)
+    expect(totalWins).toBe(2430)
+    expect(totalLosses).toBe(2430)
+  })
+
+  it('preserves ordering — a stronger projected team finishes with more wins', () => {
+    const out = finalizeProjectedRecords(mockLeague())
+    expect(out.get(129)!.wins).toBeGreaterThan(out.get(100)!.wins) // best vs worst
+  })
+
+  it('keeps each team within a game or two of its raw projection', () => {
+    const league = mockLeague()
+    const out = finalizeProjectedRecords(league)
+    for (const [id, raw] of league) {
+      const rawFullSeason = (raw.projWins / (raw.projWins + raw.projLosses)) * 162
+      expect(Math.abs(out.get(id)!.wins - rawFullSeason)).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('reconciles a small balanced 4-team league to its own full-season total', () => {
+    // A closed league: every game is between two of these teams, so win% sums to
+    // 2.0 (total wins = total losses). Records given over an uneven ~161 games.
+    const m = new Map([
+      [1, { projWins: 96.6, projLosses: 64.4 }], // .600
+      [2, { projWins: 83.7, projLosses: 77.3 }], // .520
+      [3, { projWins: 77.3, projLosses: 83.7 }], // .480
+      [4, { projWins: 64.4, projLosses: 96.6 }], // .400
+    ])
+    const out = finalizeProjectedRecords(m)
+    const totalWins = [...out.values()].reduce((s, r) => s + r.wins, 0)
+    expect(totalWins).toBe(4 * 162 / 2) // 324
+    for (const { wins, losses } of out.values()) expect(wins + losses).toBe(162)
   })
 })

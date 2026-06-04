@@ -1,6 +1,6 @@
 import React from 'react'
 import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate, fetchRecentResults, fetchTeamSchedule } from '@/lib/mlb-api'
-import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, simulateSeason, type ProjectionTeam, type RemainingGame } from '@/lib/metrics'
+import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, simulateSeason, finalizeProjectedRecords, type ProjectionTeam, type RemainingGame } from '@/lib/metrics'
 import SortableTable from '@/components/SortableTable'
 import TonightsBanner, { type TonightGame } from '@/components/TonightsBanner'
 import type { TeamMetrics } from '@/lib/types'
@@ -74,8 +74,10 @@ export default async function RankingsPage() {
     quality: blendRunMargin(t.adjRunMarginPerGame, recentMargins[t.teamId] ?? null),
   }))
   const projMap = simulateSeason(projectionTeams, remainingGames)
+  // Reconcile to clean integer records: each sums to 162, league wins sum to 2,430.
+  const finalRecords = finalizeProjectedRecords(projMap)
   const projections: Record<number, { wins: number; losses: number }> = {}
-  for (const [id, p] of projMap) projections[id] = { wins: p.projWins, losses: p.projLosses }
+  for (const [id, r] of finalRecords) projections[id] = { wins: r.wins, losses: r.losses }
 
   // Tonight's top 3 games by quality score
   const metricsMap = new Map(teams.map(t => [t.teamId, t]))
