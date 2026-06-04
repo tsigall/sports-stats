@@ -4,11 +4,12 @@ import { useState, useMemo, Fragment } from 'react'
 import Link from 'next/link'
 import type { TeamMetrics } from '@/lib/types'
 
-type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct' | 'l15'
+type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct' | 'l15' | 'projWins'
 
 interface Props {
   teams: TeamMetrics[]
   recentMargins?: Record<number, number | null>
+  projections?: Record<number, { wins: number; losses: number }>
 }
 
 const TEAM_COLORS: Record<string, string> = {
@@ -87,7 +88,7 @@ function computeRanks(teams: TeamMetrics[], key: SortKey, desc = true): Map<numb
   return ranks
 }
 
-export default function SortableTable({ teams, recentMargins = {} }: Props) {
+export default function SortableTable({ teams, recentMargins = {}, projections = {} }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('adjRunMarginPerGame')
   const [sortDesc, setSortDesc] = useState(true)
 
@@ -101,9 +102,11 @@ export default function SortableTable({ teams, recentMargins = {} }: Props) {
 
   const sorted = useMemo(() => {
     const val = (t: TeamMetrics) =>
-      sortKey === 'l15' ? (recentMargins[t.teamId] ?? -Infinity) : teamVal(t, sortKey)
+      sortKey === 'l15' ? (recentMargins[t.teamId] ?? -Infinity)
+      : sortKey === 'projWins' ? (projections[t.teamId]?.wins ?? -Infinity)
+      : teamVal(t, sortKey)
     return [...teams].sort((a, b) => sortDesc ? val(b) - val(a) : val(a) - val(b))
-  }, [teams, sortKey, sortDesc, recentMargins])
+  }, [teams, sortKey, sortDesc, recentMargins, projections])
 
   const ranks = useMemo(() => {
     const result: Record<string, Map<number, number>> = {}
@@ -207,6 +210,12 @@ export default function SortableTable({ teams, recentMargins = {} }: Props) {
                 )}
               </Fragment>
             ))}
+            <th
+              style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }}
+              title="Projected final record — Monte Carlo simulation of every remaining game (10,000 seasons), using each team's quality blended with recent form and the actual remaining schedule. League-wide projected wins sum to the full-season total."
+            >
+              <SortBtn sortK="projWins" label="Proj" />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -347,6 +356,24 @@ export default function SortableTable({ teams, recentMargins = {} }: Props) {
                     </Fragment>
                   )
                 })}
+                {(() => {
+                  const p = projections[team.teamId]
+                  return (
+                    <td
+                      style={{
+                        fontFamily: 'var(--font-mono)',
+                        color: sortKey === 'projWins' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                        textAlign: 'center',
+                        padding: '4px 8px',
+                        borderBottom: '1px solid var(--color-border)',
+                        borderLeft: '1px solid var(--color-border)',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {p ? `${Math.round(p.wins)}–${Math.round(p.losses)}` : <span style={{ color: 'var(--color-text-muted)' }}>—</span>}
+                    </td>
+                  )
+                })()}
               </tr>
             )
           })}

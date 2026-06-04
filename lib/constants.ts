@@ -69,6 +69,11 @@ export const WIN_PROB_LOGISTIC_K = 0.28
 // Home-field advantage in runs per game (home teams win ~54%, ≈ +0.1 run/game).
 export const HOME_FIELD_ADVANTAGE_RUNS_PER_GAME = 0.1
 
+// Number of Monte Carlo season simulations behind the projected W–L column.
+// 10k gives stable projected-win means (jitter well under ±0.1 win) while still
+// running in a fraction of a second.
+export const SEASON_SIM_COUNT = 10000
+
 // Replacement-level runs added to batting wRAA to convert from above-average to above-replacement.
 // Calibrated so an average team (wRAA=0, lgFIP pitching) produces Net AdjR ≈ 33 → 81 projected wins.
 // ~14.4 runs per 600 PA in this system (FanGraphs uses ~20 but includes positional adjustments separately).

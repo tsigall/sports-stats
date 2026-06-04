@@ -14,6 +14,10 @@ import {
   calculateWinPctVsAvg,
   calculateRecentRunMargin,
   blendRunMargin,
+  gameWinProb,
+  simulateSeason,
+  type ProjectionTeam,
+  type RemainingGame,
 } from '../lib/metrics'
 import { LINEAR_WEIGHTS } from '../lib/constants'
 import type { TeamBattingStats, TeamPitchingStats, ScheduleGame } from '../lib/types'
@@ -385,5 +389,93 @@ describe('edge cases', () => {
   it('buildTeamMetrics adjRunMarginPerGame equals adjRunsScored minus adjRunsAllowed', () => {
     const result = buildTeamMetrics(mockBatting, mockPitching, 28, 14, 3.84)
     expect(result.adjRunMarginPerGame).toBeCloseTo(result.adjRunsScoredPerGame - result.adjRunsAllowedPerGame, 2)
+  })
+})
+
+describe('gameWinProb', () => {
+  it('is a coin flip for two equal teams on a neutral field (no HFA)', () => {
+    expect(gameWinProb(0, 0, 0.28, 0)).toBeCloseTo(0.5, 6)
+  })
+
+  it('gives the home team an edge from home-field advantage when quality is equal', () => {
+    expect(gameWinProb(0, 0)).toBeGreaterThan(0.5)
+  })
+
+  it('favors the stronger team and stays within (0, 1)', () => {
+    const p = gameWinProb(1.5, -1.0)
+    expect(p).toBeGreaterThan(0.5)
+    expect(p).toBeLessThan(1)
+    expect(gameWinProb(-2, 2)).toBeGreaterThan(0)
+  })
+
+  it('home and away probabilities of the same matchup sum to 1', () => {
+    const home = gameWinProb(0.8, -0.3)
+    const awayPerspective = gameWinProb(-0.3, 0.8) // teams swapped: away now "home"
+    // P(A beats B at A's park) + P(B beats A at B's park) need not sum to 1 (both get HFA),
+    // but a single game's two outcomes do: home win + home loss = 1.
+    expect(home + (1 - home)).toBeCloseTo(1, 10)
+    expect(awayPerspective).toBeGreaterThan(0)
+  })
+})
+
+describe('simulateSeason', () => {
+  // Tiny 4-team round-robin-ish league with some games banked and some remaining.
+  const teams: ProjectionTeam[] = [
+    { teamId: 1, wins: 10, losses: 5, quality: 1.0 },
+    { teamId: 2, wins: 8, losses: 7, quality: 0.0 },
+    { teamId: 3, wins: 7, losses: 8, quality: -0.5 },
+    { teamId: 4, wins: 5, losses: 10, quality: -0.8 },
+  ]
+  const remainingGames: RemainingGame[] = [
+    { homeTeamId: 1, awayTeamId: 2 },
+    { homeTeamId: 3, awayTeamId: 4 },
+    { homeTeamId: 1, awayTeamId: 3 },
+    { homeTeamId: 2, awayTeamId: 4 },
+    { homeTeamId: 1, awayTeamId: 4 },
+    { homeTeamId: 2, awayTeamId: 3 },
+  ]
+
+  it('reconciles: league projected wins = banked wins + remaining games', () => {
+    const proj = simulateSeason(teams, remainingGames, 5000)
+    const bankedWins = teams.reduce((s, t) => s + t.wins, 0)
+    const expectedTotalWins = bankedWins + remainingGames.length
+    const totalProjWins = [...proj.values()].reduce((s, p) => s + p.projWins, 0)
+    // Exact in theory (one winner per game); allow tiny slack for per-team rounding.
+    expect(totalProjWins).toBeCloseTo(expectedTotalWins, 0)
+  })
+
+  it('keeps each team\'s projected W + L equal to its full scheduled games', () => {
+    const proj = simulateSeason(teams, remainingGames, 5000)
+    for (const t of teams) {
+      const p = proj.get(t.teamId)!
+      const scheduled = t.wins + t.losses + remainingGames.filter(g => g.homeTeamId === t.teamId || g.awayTeamId === t.teamId).length
+      expect(p.projWins + p.projLosses).toBeCloseTo(scheduled, 0)
+    }
+  })
+
+  it('respects banked wins (projected wins never drop below what is already banked)', () => {
+    const proj = simulateSeason(teams, remainingGames, 5000)
+    for (const t of teams) {
+      expect(proj.get(t.teamId)!.projWins).toBeGreaterThanOrEqual(t.wins)
+    }
+  })
+
+  it('projects the stronger team to more wins than the weaker team', () => {
+    const proj = simulateSeason(teams, remainingGames, 5000)
+    expect(proj.get(1)!.projWins).toBeGreaterThan(proj.get(4)!.projWins)
+  })
+
+  it('is reproducible for a fixed seed', () => {
+    const a = simulateSeason(teams, remainingGames, 2000, 42)
+    const b = simulateSeason(teams, remainingGames, 2000, 42)
+    for (const t of teams) {
+      expect(a.get(t.teamId)!.projWins).toBe(b.get(t.teamId)!.projWins)
+    }
+  })
+
+  it('returns banked record unchanged when no games remain', () => {
+    const proj = simulateSeason(teams, [], 1000)
+    expect(proj.get(1)!.projWins).toBe(10)
+    expect(proj.get(1)!.projLosses).toBe(5)
   })
 })

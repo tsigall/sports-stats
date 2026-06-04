@@ -1,6 +1,6 @@
 import React from 'react'
-import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate, fetchRecentResults } from '@/lib/mlb-api'
-import { buildTeamMetrics, calculateRecentRunMargin } from '@/lib/metrics'
+import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate, fetchRecentResults, fetchTeamSchedule } from '@/lib/mlb-api'
+import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, simulateSeason, type ProjectionTeam, type RemainingGame } from '@/lib/metrics'
 import SortableTable from '@/components/SortableTable'
 import TonightsBanner, { type TonightGame } from '@/components/TonightsBanner'
 import type { TeamMetrics } from '@/lib/types'
@@ -51,6 +51,31 @@ export default async function RankingsPage() {
     })
   )
   const recentMargins: Record<number, number | null> = Object.fromEntries(recentEntries)
+
+  // Season projection: Monte Carlo over every remaining game. Each team's quality is
+  // its season AdjRM/G blended with its last-15 recent form (overall + recent), so
+  // the projection reflects both. Projected wins reconcile to 2,430 across the league.
+  const teamSchedules = await Promise.all(teams.map(t => fetchTeamSchedule(t.teamId)))
+  const remainingMap = new Map<number, RemainingGame>()
+  for (const sched of teamSchedules) {
+    for (const g of sched) {
+      if (g.homeScore !== undefined || g.awayScore !== undefined) continue // already played
+      if (!remainingMap.has(g.gameId)) {
+        remainingMap.set(g.gameId, { homeTeamId: g.homeTeamId, awayTeamId: g.awayTeamId })
+      }
+    }
+  }
+  const remainingGames = [...remainingMap.values()]
+
+  const projectionTeams: ProjectionTeam[] = teams.map(t => ({
+    teamId: t.teamId,
+    wins: t.wins,
+    losses: t.losses,
+    quality: blendRunMargin(t.adjRunMarginPerGame, recentMargins[t.teamId] ?? null),
+  }))
+  const projMap = simulateSeason(projectionTeams, remainingGames)
+  const projections: Record<number, { wins: number; losses: number }> = {}
+  for (const [id, p] of projMap) projections[id] = { wins: p.projWins, losses: p.projLosses }
 
   // Tonight's top 3 games by quality score
   const metricsMap = new Map(teams.map(t => [t.teamId, t]))
@@ -163,7 +188,7 @@ export default async function RankingsPage() {
         </div>
       </div>
 
-      <SortableTable teams={teams} recentMargins={recentMargins} />
+      <SortableTable teams={teams} recentMargins={recentMargins} projections={projections} />
     </div>
   )
 }

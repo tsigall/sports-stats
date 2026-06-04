@@ -7,6 +7,9 @@ import {
   RUNS_PER_WIN,
   BATTING_REPLACEMENT_RUNS_PER_600_PA,
   PYTHAGOREAN_EXPONENT,
+  WIN_PROB_LOGISTIC_K,
+  HOME_FIELD_ADVANTAGE_RUNS_PER_GAME,
+  SEASON_SIM_COUNT,
 } from './constants'
 
 // Convert park factor integer (100 = neutral) to decimal multiplier
@@ -90,6 +93,103 @@ export function blendRunMargin(
 ): number {
   if (recentMargin === null) return seasonMargin
   return recentWeight * recentMargin + (1 - recentWeight) * seasonMargin
+}
+
+// ── Season projection (Monte Carlo) ───────────────────────────────────────────
+
+// One team's inputs to the season simulation.
+export interface ProjectionTeam {
+  teamId: number
+  wins: number        // games already won (banked, from standings)
+  losses: number      // games already lost (banked)
+  quality: number     // run-margin rating driving win prob — season AdjRM/G,
+                      // optionally blended with recent form
+}
+
+// One remaining (not-yet-played) game in the league schedule.
+export interface RemainingGame {
+  homeTeamId: number
+  awayTeamId: number
+}
+
+// Single-game probability the home team wins, from each team's quality run margin.
+// Same logistic-on-run-margin model the games/matchup pages use to predict a single
+// game, so the season projection and the per-game predictions stay consistent.
+export function gameWinProb(
+  homeQuality: number,
+  awayQuality: number,
+  k: number = WIN_PROB_LOGISTIC_K,
+  hfa: number = HOME_FIELD_ADVANTAGE_RUNS_PER_GAME,
+): number {
+  const edge = (homeQuality + hfa) - awayQuality
+  return 1 / (1 + Math.exp(-k * edge))
+}
+
+// Deterministic seeded PRNG (mulberry32). Keeps the projection reproducible across
+// renders and tests so the projected W–L doesn't jitter on every page revalidate.
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0
+  return function () {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+// Monte Carlo end-of-season projection. Simulates every remaining game `sims` times,
+// drawing a winner from each game's home win probability, and returns the mean
+// projected final W–L per team. Banked W/L are respected (a played game stays won).
+//
+// Because every simulated game produces exactly one winner, the league's projected
+// wins sum to (games already played) + (remaining games) = the true season total
+// (2,430 for a full 30-team MLB season) in *every* simulation — so the means
+// reconcile exactly, with no normalization step.
+export function simulateSeason(
+  teams: ProjectionTeam[],
+  remainingGames: RemainingGame[],
+  sims: number = SEASON_SIM_COUNT,
+  seed: number = 0x5eed,
+): Map<number, { projWins: number; projLosses: number }> {
+  const rand = mulberry32(seed)
+  const qualityById = new Map(teams.map(t => [t.teamId, t.quality]))
+
+  // Each game's home win probability is constant across sims — compute once.
+  const gameProbs = remainingGames.map(g =>
+    gameWinProb(qualityById.get(g.homeTeamId) ?? 0, qualityById.get(g.awayTeamId) ?? 0),
+  )
+
+  // Remaining games per team, to convert projected wins into projected losses.
+  const remainingCount = new Map<number, number>()
+  for (const g of remainingGames) {
+    remainingCount.set(g.homeTeamId, (remainingCount.get(g.homeTeamId) ?? 0) + 1)
+    remainingCount.set(g.awayTeamId, (remainingCount.get(g.awayTeamId) ?? 0) + 1)
+  }
+
+  // Summed simulated wins across every simulation, per team.
+  const winTotals = new Map<number, number>()
+  for (const t of teams) winTotals.set(t.teamId, 0)
+
+  for (let s = 0; s < sims; s++) {
+    for (let i = 0; i < remainingGames.length; i++) {
+      const g = remainingGames[i]
+      const winnerId = rand() < gameProbs[i] ? g.homeTeamId : g.awayTeamId
+      winTotals.set(winnerId, (winTotals.get(winnerId) ?? 0) + 1)
+    }
+  }
+
+  const result = new Map<number, { projWins: number; projLosses: number }>()
+  for (const t of teams) {
+    const meanSimWins = (winTotals.get(t.teamId) ?? 0) / sims
+    const projWins = t.wins + meanSimWins
+    const totalGames = t.wins + t.losses + (remainingCount.get(t.teamId) ?? 0)
+    const projLosses = totalGames - projWins
+    result.set(t.teamId, {
+      projWins: Math.round(projWins * 10) / 10,
+      projLosses: Math.round(projLosses * 10) / 10,
+    })
+  }
+  return result
 }
 
 // Calculate wOBA from counting stats
