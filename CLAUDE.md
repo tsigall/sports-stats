@@ -40,6 +40,26 @@ Skip plan mode and execute directly when:
 
 Always surface your plan as a numbered list before writing code on complex tasks, even if not in formal plan mode.
 
+For multi-step tasks, define success criteria upfront:
+- "Add validation" → "write tests for invalid inputs, then make them pass"
+- "Fix the bug" → "identify what should happen vs. what does, then verify the fix"
+- "Refactor X" → "confirm behavior is identical before and after"
+
+---
+
+## Surgical Changes
+
+When editing existing code:
+- Touch only what the task requires. Don't improve adjacent code, comments, or formatting.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code or issues, mention them — don't fix them silently.
+
+Clean up your own mess:
+- Remove imports, variables, or functions that YOUR changes made unused.
+- Don't remove pre-existing dead code unless explicitly asked.
+
+Every changed line should trace directly to the user's request.
+
 ---
 
 ## Tool Use Preferences
@@ -47,7 +67,7 @@ Always surface your plan as a numbered list before writing code on complex tasks
 - Use web search when referencing library docs, APIs, or anything version-specific — do not rely on training data for current package behavior
 - Use `find`, `grep`, and file reads liberally to understand the codebase before making changes; don't assume file structure
 - Prefer reading existing files before writing new ones — understand what's there first
-- Run tests or build commands after non-trivial changes and report results
+- Run tests or build commands after non-trivial changes and report results (`npm test` runs vitest; `npm run build` for full build checks)
 
 ---
 

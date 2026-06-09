@@ -42,3 +42,8 @@ next-env.d.ts
 
 # superpowers
 .superpowers/
+
+# claude code / agent session artifacts (machine-local)
+.claude/worktrees/
+.claude/settings.local.json
+.playwright-mcp/
