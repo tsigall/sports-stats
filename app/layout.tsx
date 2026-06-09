@@ -45,7 +45,8 @@ export default function RootLayout({
           <div>
             Cell colors show league rank quartile —{' '}
             <span style={{ color: 'var(--color-metric-pos)', fontWeight: 600 }}>green</span> = top 25%,{' '}
-            <span style={{ color: 'var(--color-metric-neg)', fontWeight: 600 }}>red</span> = bottom 25% among ranked MLB players.
+            <span style={{ color: 'var(--color-metric-neg)', fontWeight: 600 }}>red</span> = bottom 25% among qualified
+            MLB players (100+ PA batters, 20+ IP pitchers). WAR uses fixed thresholds.
           </div>
           <div>
             AdjRM/G = park-adjusted run margin per game — how many runs a team would outscore a

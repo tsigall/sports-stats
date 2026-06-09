@@ -626,49 +626,118 @@ export async function fetchLinescore(gameId: number): Promise<Linescore | null> 
   }
 }
 
-// Fetch league-wide player rank lookups from the /stats/leaders endpoint.
-// Returns rank maps for batters (OBP, SLG, OPS) and pitchers (ERA), limit 100 each.
-// Returns empty maps on failure so the team page degrades gracefully.
+// Assign competition ranks (best = 1, ties share a rank) for one stat.
+// Values are rounded to display precision before ranking so two players
+// showing the same number on the site always get the same rank and color.
+export function assignStatRanks<T>(
+  items: T[],
+  getValue: (item: T) => number | undefined,
+  setRank: (item: T, rank: number) => void,
+  lowerIsBetter = false,
+): void {
+  const ranked = items
+    .map(item => ({ item, value: getValue(item) }))
+    .filter((x): x is { item: T; value: number } => x.value !== undefined && !isNaN(x.value))
+    .sort((a, b) => (lowerIsBetter ? a.value - b.value : b.value - a.value))
+  let prevValue: number | undefined
+  let prevRank = 0
+  ranked.forEach((x, i) => {
+    const rank = x.value === prevValue ? prevRank : i + 1
+    setRank(x.item, rank)
+    prevValue = x.value
+    prevRank = rank
+  })
+}
+
+// Fetch league-wide player rank lookups, computed locally from the bulk
+// season-stats endpoint (one call per stat group, full player pool).
+// Batters are ranked among players with 100+ PA; pitchers among 20+ IP —
+// the same qualification thresholds as fetchLeagueBatters/fetchLeaguePitchers.
+// (The /stats/leaders endpoint caps results at 100 and its playerPool=All ERA
+// list is flooded by tiny-sample 0.00 ERAs, which made rank-based coloring wrong.)
+// Returns empty maps on failure so pages degrade gracefully.
 export async function fetchLeaguePlayerRanks(): Promise<PlayerLeagueRanks> {
   try {
     const [batterRes, pitcherRes] = await Promise.all([
       fetch(
-        `${BASE_URL}/stats/leaders?leaderCategories=onBasePercentage,sluggingPercentage,onBasePlusSlugging,battingAverage&season=${SEASON}&statGroup=hitting&limit=100`,
+        `${BASE_URL}/stats?stats=season&group=hitting&season=${SEASON}&playerPool=ALL&limit=5000&sportId=1`,
         { next: { revalidate: 3600 } }
       ),
       fetch(
-        `${BASE_URL}/stats/leaders?leaderCategories=earnedRunAverage,strikeoutsPer9Inn&season=${SEASON}&statGroup=pitching&limit=200&playerPool=All`,
+        `${BASE_URL}/stats?stats=season&group=pitching&season=${SEASON}&playerPool=ALL&limit=5000&sportId=1`,
         { next: { revalidate: 3600 } }
       ),
     ])
     const [batterData, pitcherData] = await Promise.all([batterRes.json(), pitcherRes.json()])
 
+    const parseRate = (v: unknown): number | undefined => {
+      if (typeof v === 'number') return v
+      if (typeof v === 'string') {
+        const n = parseFloat(v)
+        return isNaN(n) ? undefined : n
+      }
+      return undefined
+    }
+
+    // Qualified batters: 100+ PA. wOBA is computed the same way as fetchBatterStats
+    // so ranks line up with the values displayed in tables.
+    interface BatterRow { id: number; avg?: number; obp?: number; slg?: number; ops?: number; woba: number }
+    const batterRows: BatterRow[] = []
+    for (const split of batterData.stats?.[0]?.splits ?? []) {
+      const id: number = split.player?.id
+      const stat = split.stat
+      if (!id || !stat || (stat.plateAppearances ?? 0) < 100) continue
+      const nonIbbWalks = (stat.baseOnBalls ?? 0) - (stat.intentionalWalks ?? 0)
+      const singles = (stat.hits ?? 0) - (stat.doubles ?? 0) - (stat.triples ?? 0) - (stat.homeRuns ?? 0)
+      const woba = calculateWoba(
+        nonIbbWalks, stat.hitByPitch ?? 0, singles, stat.doubles ?? 0, stat.triples ?? 0, stat.homeRuns ?? 0,
+        stat.atBats ?? 0, nonIbbWalks, stat.sacFlies ?? 0, stat.hitByPitch ?? 0,
+      )
+      batterRows.push({
+        id,
+        avg: parseRate(stat.avg),
+        obp: parseRate(stat.obp),
+        slg: parseRate(stat.slg),
+        ops: parseRate(stat.ops),
+        woba: Math.round(woba * 1000) / 1000,
+      })
+    }
+
     const batters: Record<number, BatterLeagueRanks> = {}
+    const batterRank = (id: number) => (batters[id] ??= {})
+    assignStatRanks(batterRows, r => r.avg, (r, rank) => { batterRank(r.id).avg = rank })
+    assignStatRanks(batterRows, r => r.obp, (r, rank) => { batterRank(r.id).obp = rank })
+    assignStatRanks(batterRows, r => r.slg, (r, rank) => { batterRank(r.id).slg = rank })
+    assignStatRanks(batterRows, r => r.ops, (r, rank) => { batterRank(r.id).ops = rank })
+    assignStatRanks(batterRows, r => r.woba, (r, rank) => { batterRank(r.id).woba = rank })
+
+    // Qualified pitchers: 20+ IP. FIP/K9/BB9 use the same formulas and rounding
+    // as fetchPitcherStats so ranks line up with displayed values.
+    interface PitcherRow { id: number; era?: number; k9: number; bb9: number; fip: number }
+    const pitcherRows: PitcherRow[] = []
+    for (const split of pitcherData.stats?.[0]?.splits ?? []) {
+      const id: number = split.player?.id
+      const stat = split.stat
+      if (!id || !stat) continue
+      const ip = parseInningsPitched(stat.inningsPitched ?? '0.0')
+      if (ip < 20) continue
+      const fip = (13 * (stat.homeRuns ?? 0) + 3 * ((stat.baseOnBalls ?? 0) + (stat.hitByPitch ?? 0)) - 2 * (stat.strikeOuts ?? 0)) / ip + FIP_CONSTANT
+      const era = parseRate(stat.era)
+      pitcherRows.push({
+        id,
+        era: era !== undefined ? Math.round(era * 100) / 100 : undefined,
+        k9: Math.round(((stat.strikeOuts ?? 0) / ip) * 9 * 10) / 10,
+        bb9: Math.round(((stat.baseOnBalls ?? 0) / ip) * 9 * 10) / 10,
+        fip: Math.round(fip * 100) / 100,
+      })
+    }
+
     const pitchers: Record<number, PitcherLeagueRanks> = {}
-
-    for (const group of batterData.leagueLeaders ?? []) {
-      const cat: string = group.leaderCategory
-      for (const leader of group.leaders ?? []) {
-        const id: number = leader.person?.id
-        if (!id) continue
-        if (!batters[id]) batters[id] = {}
-        if (cat === 'onBasePercentage') batters[id].obp = leader.rank
-        if (cat === 'sluggingPercentage') batters[id].slg = leader.rank
-        if (cat === 'onBasePlusSlugging') batters[id].ops = leader.rank
-        if (cat === 'battingAverage') batters[id].avg = leader.rank
-      }
-    }
-
-    for (const group of pitcherData.leagueLeaders ?? []) {
-      const pCat: string = group.leaderCategory
-      for (const leader of group.leaders ?? []) {
-        const id: number = leader.person?.id
-        if (!id) continue
-        if (!pitchers[id]) pitchers[id] = {}
-        if (pCat === 'earnedRunAverage') pitchers[id].era = leader.rank
-        if (pCat === 'strikeoutsPer9Inn') pitchers[id].k9 = leader.rank
-      }
-    }
+    const pitcherRank = (id: number) => (pitchers[id] ??= {})
+    assignStatRanks(pitcherRows, r => r.era, (r, rank) => { pitcherRank(r.id).era = rank }, true)
+    assignStatRanks(pitcherRows, r => r.k9, (r, rank) => { pitcherRank(r.id).k9 = rank })
+    assignStatRanks(pitcherRows, r => r.fip, (r, rank) => { pitcherRank(r.id).fip = rank }, true)
+    assignStatRanks(pitcherRows, r => r.bb9, (r, rank) => { pitcherRank(r.id).bb9 = rank }, true)
 
     return { batters, pitchers }
   } catch {

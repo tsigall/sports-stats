@@ -146,17 +146,21 @@ export interface StandingRecord {
   divisionLosses: number // losses within division only
 }
 
-// League-wide rank lookups fetched from /stats/leaders endpoint
+// League-wide rank lookups computed from full-season player stats.
+// Batters ranked among 100+ PA; pitchers among 20+ IP. Ties share a rank.
 export interface BatterLeagueRanks {
   obp?: number
   slg?: number
   ops?: number
   avg?: number
+  woba?: number
 }
 
 export interface PitcherLeagueRanks {
   era?: number
   k9?: number
+  fip?: number
+  bb9?: number
 }
 
 export interface PlayerLeagueRanks {

@@ -12,13 +12,13 @@ function fmtRate(v: number): string {
 
 // Top/bottom quartile coloring based on league rank (out of `total` ranked players)
 function qColor(rank: number | undefined, total: number): string {
-  if (rank === undefined) return ''
+  if (rank === undefined || total === 0) return ''
   if (rank <= Math.round(total * 0.25)) return 'td-metric-pos'
   if (rank > Math.round(total * 0.75)) return 'td-metric-neg'
   return ''
 }
 
-// Higher is better (WAR, wOBA)
+// Higher is better (oWAR)
 function hiColor(val: number, green: number, red: number): string {
   if (val >= green) return 'td-metric-pos'
   if (val < red) return 'td-metric-neg'
@@ -37,6 +37,9 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
       )
 
   const showOrder = variant === 'lineup'
+
+  // Every ranked (100+ PA) batter appears in leagueRanks, so its size is the ranked pool
+  const rankTotal = leagueRanks ? Object.keys(leagueRanks).length : 0
 
   function isStar(b: BatterStats): boolean {
     if (!leagueRanks) return false
@@ -88,11 +91,11 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
               {!showOrder && <td>{b.rbi}</td>}
               {!showOrder && <td>{b.walks}</td>}
               {!showOrder && <td>{b.strikeouts}</td>}
-              <td className={qColor(r?.avg, 100)}>{fmtRate(b.avg)}</td>
-              <td className={qColor(r?.obp, 100)}>{fmtRate(b.obp)}</td>
-              <td className={qColor(r?.slg, 100)}>{fmtRate(b.slg)}</td>
-              <td className={qColor(r?.ops, 100)}>{fmtRate(b.ops)}</td>
-              {!showOrder && <td className={hiColor(b.woba, 0.370, 0.290)}>{fmtRate(b.woba)}</td>}
+              <td className={qColor(r?.avg, rankTotal)}>{fmtRate(b.avg)}</td>
+              <td className={qColor(r?.obp, rankTotal)}>{fmtRate(b.obp)}</td>
+              <td className={qColor(r?.slg, rankTotal)}>{fmtRate(b.slg)}</td>
+              <td className={qColor(r?.ops, rankTotal)}>{fmtRate(b.ops)}</td>
+              {!showOrder && <td className={qColor(r?.woba, rankTotal)}>{fmtRate(b.woba)}</td>}
             </tr>
           )
         })}

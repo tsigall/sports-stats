@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseTeamBattingStats, parseTeamPitchingStats, parseSchedule, parseInjuredRosterEntries } from '../lib/mlb-api'
+import { parseTeamBattingStats, parseTeamPitchingStats, parseSchedule, parseInjuredRosterEntries, assignStatRanks } from '../lib/mlb-api'
 
 describe('parseTeamBattingStats', () => {
   it('extracts batting counting stats from MLB API response', () => {
@@ -158,5 +158,59 @@ describe('parseInjuredRosterEntries', () => {
   it('skips malformed entries without a person id', () => {
     const malformed = { roster: [{ position: { abbreviation: 'P' }, status: { code: 'D10', description: 'Injured 10-Day' } }] }
     expect(parseInjuredRosterEntries(malformed)).toEqual([])
+  })
+})
+
+describe('assignStatRanks', () => {
+  interface Row { id: number; val?: number; rank?: number }
+  const rank = (rows: Row[], lowerIsBetter = false) => {
+    assignStatRanks(rows, r => r.val, (r, rk) => { r.rank = rk }, lowerIsBetter)
+    return rows
+  }
+
+  it('ranks higher-is-better stats with best value as rank 1', () => {
+    const rows = rank([
+      { id: 1, val: 0.250 },
+      { id: 2, val: 0.310 },
+      { id: 3, val: 0.280 },
+    ])
+    expect(rows.find(r => r.id === 2)?.rank).toBe(1)
+    expect(rows.find(r => r.id === 3)?.rank).toBe(2)
+    expect(rows.find(r => r.id === 1)?.rank).toBe(3)
+  })
+
+  it('ranks lower-is-better stats with best value as rank 1', () => {
+    const rows = rank([
+      { id: 1, val: 4.50 },
+      { id: 2, val: 2.10 },
+      { id: 3, val: 3.00 },
+    ], true)
+    expect(rows.find(r => r.id === 2)?.rank).toBe(1)
+    expect(rows.find(r => r.id === 3)?.rank).toBe(2)
+    expect(rows.find(r => r.id === 1)?.rank).toBe(3)
+  })
+
+  it('gives tied values the same rank and skips the next rank (competition ranking)', () => {
+    const rows = rank([
+      { id: 1, val: 0.300 },
+      { id: 2, val: 0.300 },
+      { id: 3, val: 0.290 },
+    ])
+    expect(rows.find(r => r.id === 1)?.rank).toBe(1)
+    expect(rows.find(r => r.id === 2)?.rank).toBe(1)
+    expect(rows.find(r => r.id === 3)?.rank).toBe(3)
+  })
+
+  it('skips items with undefined or NaN values', () => {
+    const rows = rank([
+      { id: 1, val: 0.300 },
+      { id: 2 },
+      { id: 3, val: NaN },
+      { id: 4, val: 0.250 },
+    ])
+    expect(rows.find(r => r.id === 1)?.rank).toBe(1)
+    expect(rows.find(r => r.id === 4)?.rank).toBe(2)
+    expect(rows.find(r => r.id === 2)?.rank).toBeUndefined()
+    expect(rows.find(r => r.id === 3)?.rank).toBeUndefined()
   })
 })
