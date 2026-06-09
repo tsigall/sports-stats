@@ -95,6 +95,23 @@ export function blendRunMargin(
   return recentWeight * recentMargin + (1 - recentWeight) * seasonMargin
 }
 
+// Injury adjustment to a team's current-state run margin (design doc §6).
+// Each IL player's established production, spread across the team's games:
+//   delta = − Σ ( seasonWAR ÷ teamGamesPlayed × RUNS_PER_WIN )
+// WAR is already vs. replacement and a replacement fills the roster spot, so the
+// full WAR is what's lost. A starting pitcher's WAR is accumulated across all team
+// games, so dividing by team games naturally dilutes his share — no special-casing.
+// Usually negative (injuries hurt); a negative-WAR player on the IL nudges it positive.
+export function calculateInjuryDelta(
+  injured: { war: number }[],
+  teamGamesPlayed: number,
+): number {
+  if (teamGamesPlayed <= 0) return 0
+  const totalWar = injured.reduce((sum, p) => sum + p.war, 0)
+  if (totalWar === 0) return 0 // also avoids returning -0
+  return -(totalWar / teamGamesPlayed) * RUNS_PER_WIN
+}
+
 // ── Season projection (Monte Carlo) ───────────────────────────────────────────
 
 // One team's inputs to the season simulation.

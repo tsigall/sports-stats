@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseTeamBattingStats, parseTeamPitchingStats, parseSchedule } from '../lib/mlb-api'
+import { parseTeamBattingStats, parseTeamPitchingStats, parseSchedule, parseInjuredRosterEntries } from '../lib/mlb-api'
 
 describe('parseTeamBattingStats', () => {
   it('extracts batting counting stats from MLB API response', () => {
@@ -120,5 +120,43 @@ describe('parseSchedule', () => {
     expect(result[0].homeTeamAbbreviation).toBe('LAD')
     expect(result[0].awayTeamId).toBe(135)
     expect(result[0].status).toBe('Preview')
+  })
+})
+
+describe('parseInjuredRosterEntries', () => {
+  const mockRoster = {
+    roster: [
+      { person: { id: 1, fullName: 'Active Guy' }, position: { abbreviation: 'CF' }, status: { code: 'A', description: 'Active' } },
+      { person: { id: 2, fullName: 'Blake Snell' }, position: { abbreviation: 'P' }, status: { code: 'D60', description: 'Injured 60-Day' } },
+      { person: { id: 3, fullName: 'Teoscar Hernández' }, position: { abbreviation: 'LF' }, status: { code: 'D10', description: 'Injured 10-Day' } },
+      { person: { id: 4, fullName: 'Minors Guy' }, position: { abbreviation: 'P' }, status: { code: 'RM', description: 'Reassigned to Minors' } },
+      { person: { id: 5, fullName: 'Brock Stewart' }, position: { abbreviation: 'P' }, status: { code: 'D15', description: 'Injured 15-Day' } },
+    ],
+  }
+
+  it('keeps only players with D-prefixed (injured list) status codes', () => {
+    const result = parseInjuredRosterEntries(mockRoster)
+    expect(result.map(p => p.playerId)).toEqual([2, 3, 5])
+  })
+
+  it('captures name, position, and status fields', () => {
+    const result = parseInjuredRosterEntries(mockRoster)
+    expect(result[0]).toEqual({
+      playerId: 2,
+      playerName: 'Blake Snell',
+      position: 'P',
+      statusCode: 'D60',
+      statusDescription: 'Injured 60-Day',
+    })
+  })
+
+  it('returns empty array for a missing or empty roster', () => {
+    expect(parseInjuredRosterEntries({})).toEqual([])
+    expect(parseInjuredRosterEntries({ roster: [] })).toEqual([])
+  })
+
+  it('skips malformed entries without a person id', () => {
+    const malformed = { roster: [{ position: { abbreviation: 'P' }, status: { code: 'D10', description: 'Injured 10-Day' } }] }
+    expect(parseInjuredRosterEntries(malformed)).toEqual([])
   })
 })

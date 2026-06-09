@@ -13,9 +13,10 @@ import {
   fetchRecentResults,
   fetchLeaguePlayerRanks,
   fetchAllTeamHittingSplits,
+  fetchTeamInjuredPlayers,
 } from '@/lib/mlb-api'
-import type { Linescore, BatterStats, StarterStats, ScheduleGame, TeamMetrics } from '@/lib/types'
-import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin } from '@/lib/metrics'
+import type { Linescore, BatterStats, StarterStats, ScheduleGame, TeamMetrics, InjuredPlayer } from '@/lib/types'
+import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, calculateInjuryDelta } from '@/lib/metrics'
 import { HOME_FIELD_ADVANTAGE_RUNS_PER_GAME } from '@/lib/constants'
 import BatterTable from '@/components/BatterTable'
 import KeyPlayers from '@/components/KeyPlayers'
@@ -76,6 +77,19 @@ function FormCell({ results, teamId }: { results: ScheduleGame[]; teamId: number
       <span style={{ color: streakColor, fontWeight: 600 }}>{type}{n}</span>
     </span>
   )
+}
+
+// One team's compact IL-impact summary for the head-to-head footnote, e.g.
+// "LAD −0.61 R/G (out: Blake Snell, Tyler Glasnow, Tommy Edman +9 more)".
+// Returns null when the IL has no measurable impact on the projection.
+function injuryNote(abbrev: string, injured: InjuredPlayer[], delta: number): string | null {
+  if (Math.abs(delta) < 0.005) return null
+  const out = [...injured].filter(p => p.war > 0).sort((a, b) => b.war - a.war)
+  if (out.length === 0) return null
+  const names = out.slice(0, 3).map(p => p.playerName)
+  const more = out.length - names.length
+  const sign = delta < 0 ? '−' : '+'
+  return `${abbrev} ${sign}${Math.abs(delta).toFixed(2)} R/G (out: ${names.join(', ')}${more > 0 ? ` +${more} more` : ''})`
 }
 
 function splitPitchers(pitchers: StarterStats[]) {
@@ -173,6 +187,7 @@ export default async function MatchupPage({ params }: Props) {
     homePitcherList, awayPitcherList,
     homeRecentResults, awayRecentResults,
     leagueRanks, allHittingSplits,
+    homeInjured, awayInjured,
   ] = await Promise.all([
     fetchProbablePitchers(gameId),
     isStarted ? fetchLinescore(gameId) : Promise.resolve(null),
@@ -185,6 +200,8 @@ export default async function MatchupPage({ params }: Props) {
     fetchRecentResults(game.awayTeamId, 15),
     fetchLeaguePlayerRanks(),
     fetchAllTeamHittingSplits(),
+    fetchTeamInjuredPlayers(game.homeTeamId).catch((): InjuredPlayer[] => []),
+    fetchTeamInjuredPlayers(game.awayTeamId).catch((): InjuredPlayer[] => []),
   ])
   const homeStarter = probablePitchers.home
   const awayStarter = probablePitchers.away
@@ -282,19 +299,27 @@ export default async function MatchupPage({ params }: Props) {
     awayLineupOrdered: awayLineup.players,
   })
 
-  // Current-state strength: season AdjRM/G blended with recent-form run margin
+  // Current-state strength: season AdjRM/G blended with recent-form run margin,
+  // minus the established production currently sitting on each team's IL
+  const homeInjuryDelta = calculateInjuryDelta(homeInjured, homeMetrics.gamesPlayed)
+  const awayInjuryDelta = calculateInjuryDelta(awayInjured, awayMetrics.gamesPlayed)
   const homeCurrentMargin = blendRunMargin(
     homeMetrics.adjRunMarginPerGame,
     calculateRecentRunMargin(homeRecentResults, game.homeTeamId)?.margin ?? null,
-  )
+  ) + homeInjuryDelta
   const awayCurrentMargin = blendRunMargin(
     awayMetrics.adjRunMarginPerGame,
     calculateRecentRunMargin(awayRecentResults, game.awayTeamId)?.margin ?? null,
-  )
+  ) + awayInjuryDelta
   const projRdPerGame = (homeCurrentMargin + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME) - awayCurrentMargin
   const favored = projRdPerGame >= 0
     ? `${game.homeTeamAbbreviation} favored by +${projRdPerGame.toFixed(2)} R`
     : `${game.awayTeamAbbreviation} favored by +${Math.abs(projRdPerGame).toFixed(2)} R`
+
+  const injuryNotes = [
+    injuryNote(game.awayTeamAbbreviation, awayInjured, awayInjuryDelta),
+    injuryNote(game.homeTeamAbbreviation, homeInjured, homeInjuryDelta),
+  ].filter((n): n is string => n !== null)
 
   return (
     <div>
@@ -372,6 +397,12 @@ export default async function MatchupPage({ params }: Props) {
         </tbody>
       </table>
       </div>
+
+      {injuryNotes.length > 0 && (
+        <p style={{ fontSize: '10px', fontStyle: 'italic', color: 'var(--color-text-muted)', margin: '-6px 0 12px' }}>
+          Proj Adv reflects current IL: {injuryNotes.join(' · ')}
+        </p>
+      )}
 
       <div className="section-label">Probable Starters</div>
       {!homeStarter && !awayStarter ? (

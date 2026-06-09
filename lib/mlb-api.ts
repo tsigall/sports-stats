@@ -13,6 +13,7 @@ import type {
   PitcherLeagueRanks,
   TeamHittingSplits,
   TeamHittingSplit,
+  InjuredPlayer,
 } from './types'
 import { FIP_CONSTANT, REPLACEMENT_FIP, RUNS_PER_WIN } from './constants'
 import { calculateWoba, calculateOffensiveWarForPlayer } from './metrics'
@@ -442,6 +443,62 @@ export async function fetchTeamBatters(teamId: number, homeAbbrev: string): Prom
     )
   )
   return results.filter((r): r is BatterStats => r !== null)
+}
+
+// Pull the IL players out of a roster API response. MLB marks injured-list
+// players with status codes D7/D10/D15/D60 (concussion/10-day/15-day/60-day);
+// everyone else is A (active), RM (reassigned), etc. Pure function for testability.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function parseInjuredRosterEntries(rosterData: any): Array<{
+  playerId: number
+  playerName: string
+  position: string
+  statusCode: string
+  statusDescription: string
+}> {
+  const injured = []
+  for (const p of rosterData.roster ?? []) {
+    const code: string = p.status?.code ?? ''
+    if (!code.startsWith('D')) continue
+    if (!p.person?.id) continue
+    injured.push({
+      playerId: p.person.id,
+      playerName: p.person.fullName ?? '',
+      position: p.position?.abbreviation ?? '',
+      statusCode: code,
+      statusDescription: p.status?.description ?? '',
+    })
+  }
+  return injured
+}
+
+// Fetch a team's current IL players with their established season WAR (oWAR for
+// batters, FIP WAR for pitchers, both for two-way players). Players with no stats
+// this season carry war 0 — no established production means no measurable loss.
+// Reuses the same roster + player-stat URLs the team/matchup pages already fetch,
+// so Next's fetch cache dedupes nearly all of these calls.
+export async function fetchTeamInjuredPlayers(teamId: number): Promise<InjuredPlayer[]> {
+  const rosterRes = await fetch(
+    `${BASE_URL}/teams/${teamId}/roster?rosterType=40Man&season=${SEASON}`,
+    { next: { revalidate: 3600 } }
+  )
+  const rosterData = await rosterRes.json()
+  const entries = parseInjuredRosterEntries(rosterData)
+  const homeAbbrev = CANONICAL_TEAM_ABBREV[teamId] ?? 'NYY'
+
+  const results = await Promise.all(
+    entries.map(async (e): Promise<InjuredPlayer> => {
+      const isPitcher = e.position === 'P' || e.position === 'TWP'
+      const isBatter = e.position !== 'P'
+      const [pitching, batting] = await Promise.all([
+        isPitcher ? fetchPitcherStats(e.playerId, e.playerName, teamId).catch(() => null) : Promise.resolve(null),
+        isBatter ? fetchBatterStats(e.playerId, e.playerName, teamId, e.position, homeAbbrev).catch(() => null) : Promise.resolve(null),
+      ])
+      const war = (pitching?.war ?? 0) + (batting?.oWar ?? 0)
+      return { ...e, war: Math.round(war * 10) / 10 }
+    })
+  )
+  return results
 }
 
 // Fetch announced batting order from the live boxscore for a game.

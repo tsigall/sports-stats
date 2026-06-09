@@ -14,6 +14,7 @@ import {
   calculateWinPctVsAvg,
   calculateRecentRunMargin,
   blendRunMargin,
+  calculateInjuryDelta,
   gameWinProb,
   simulateSeason,
   finalizeProjectedRecords,
@@ -536,5 +537,36 @@ describe('finalizeProjectedRecords', () => {
     const totalWins = [...out.values()].reduce((s, r) => s + r.wins, 0)
     expect(totalWins).toBe(4 * 162 / 2) // 324
     for (const { wins, losses } of out.values()) expect(wins + losses).toBe(162)
+  })
+})
+
+describe('calculateInjuryDelta', () => {
+  it('subtracts injured players established per-game run value', () => {
+    // 3.0 WAR lost over 60 team games at 9.5 runs/win = -0.475 runs/game
+    const injured = [{ war: 2.0 }, { war: 1.0 }]
+    expect(calculateInjuryDelta(injured, 60)).toBeCloseTo(-(3.0 / 60) * 9.5, 6)
+  })
+
+  it('returns 0 with an empty IL', () => {
+    expect(calculateInjuryDelta([], 60)).toBe(0)
+  })
+
+  it('returns 0 when the team has played no games', () => {
+    expect(calculateInjuryDelta([{ war: 2.0 }], 0)).toBe(0)
+  })
+
+  it('players with no season production (war 0) contribute nothing', () => {
+    expect(calculateInjuryDelta([{ war: 0 }, { war: 0 }], 60)).toBe(0)
+  })
+
+  it('a negative-WAR player on the IL nudges the delta positive', () => {
+    // Replacement level is better than a sub-replacement player
+    expect(calculateInjuryDelta([{ war: -0.5 }], 50)).toBeCloseTo((0.5 / 50) * 9.5, 6)
+  })
+
+  it('dilutes naturally — same WAR over more team games means less per-game impact', () => {
+    const early = calculateInjuryDelta([{ war: 2.0 }], 40)
+    const late = calculateInjuryDelta([{ war: 2.0 }], 120)
+    expect(Math.abs(late)).toBeLessThan(Math.abs(early))
   })
 })

@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { fetchScheduleForDate, fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandings, fetchRecentResults } from '@/lib/mlb-api'
-import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin } from '@/lib/metrics'
+import { fetchScheduleForDate, fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandings, fetchRecentResults, fetchTeamInjuredPlayers } from '@/lib/mlb-api'
+import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, calculateInjuryDelta } from '@/lib/metrics'
 import { HOME_FIELD_ADVANTAGE_RUNS_PER_GAME, WIN_PROB_LOGISTIC_K } from '@/lib/constants'
-import type { TeamMetrics, ScheduleGame } from '@/lib/types'
+import type { TeamMetrics, ScheduleGame, InjuredPlayer } from '@/lib/types'
 import GamesTable, { type GameRow } from '@/components/GamesTable'
 
 // Shift a YYYY-MM-DD date string by +/- days without timezone issues
@@ -60,18 +60,26 @@ export default async function GamesPage({ searchParams }: Props) {
     metricsMap.set(batting.teamId, buildTeamMetrics(batting, pitching, record.wins, record.losses, pitching.earnedRunAverage))
   }
 
-  // Recent results for every team playing on this date, for the current-state projection
+  // Recent results + current IL players for every team playing on this date,
+  // for the current-state projection
   const slateTeamIds = [...new Set(games.flatMap(g => [g.homeTeamId, g.awayTeamId]))]
   const recentByTeam = new Map<number, ScheduleGame[]>()
+  const injuredByTeam = new Map<number, InjuredPlayer[]>()
   await Promise.all(
-    slateTeamIds.map(async id => { recentByTeam.set(id, await fetchRecentResults(id, 15)) })
+    slateTeamIds.flatMap(id => [
+      fetchRecentResults(id, 15).then(r => { recentByTeam.set(id, r) }),
+      fetchTeamInjuredPlayers(id).then(p => { injuredByTeam.set(id, p) }).catch(() => { injuredByTeam.set(id, []) }),
+    ])
   )
 
-  // Current-state run margin = season AdjRM/G blended with recent-form run margin
+  // Current-state run margin = season AdjRM/G blended with recent-form run margin,
+  // minus the established production currently sitting on the IL
   function currentStateMargin(teamId: number): number {
     const season = metricsMap.get(teamId)?.adjRunMarginPerGame ?? 0
     const recent = calculateRecentRunMargin(recentByTeam.get(teamId) ?? [], teamId)
-    return blendRunMargin(season, recent?.margin ?? null)
+    const blended = blendRunMargin(season, recent?.margin ?? null)
+    const gamesPlayed = metricsMap.get(teamId)?.gamesPlayed ?? 0
+    return blended + calculateInjuryDelta(injuredByTeam.get(teamId) ?? [], gamesPlayed)
   }
 
   // Overall rank by season AdjRM/G (matches the main rankings page)

@@ -4,6 +4,13 @@ Items moved here from `IMPROVEMENTS.md` after shipping. Most recent at top.
 
 ---
 
+## 2026-06-09 Injury Adjustment (Phase 3 of metric redesign)
+
+- **Current-state metric now accounts for the IL**: Games and matchup pages subtract each team's injured-list production from its current-state run margin, per the design doc formula `injuryDelta = −Σ(seasonWAR ÷ teamGamesPlayed × runsPerWin)`. IL status comes from the 40-man roster endpoint (status codes D7/D10/D15/D60) — the same URL the app already fetches, so Next's cache dedupes the calls. WAR per IL player: oWAR for batters, FIP WAR for pitchers, both for two-way players; players with no season stats contribute 0 (no established production = no measurable loss), and sub-replacement players nudge the delta slightly positive by design.
+- **Transparency footnote on matchup pages**: small muted note under the head-to-head table, e.g. "Proj Adv reflects current IL: NYY −0.45 R/G (out: Aaron Judge, Max Fried +1 more)".
+- **Main rankings deliberately untouched**: season-long view stays injury/form-free per the design doc; the Monte Carlo season projection also excludes current IL stints (they shouldn't penalize a team's entire remaining schedule).
+- New: `fetchTeamInjuredPlayers` / `parseInjuredRosterEntries` in `lib/mlb-api.ts`, `calculateInjuryDelta` in `lib/metrics.ts`, `InjuredPlayer` in `lib/types.ts`, unit tests for both pure functions.
+
 ## 2026-05-30 Team & Divisions migration to AdjRM/G
 
 - **Migrated Team & Divisions pages off the WAR-based fields**: `/teams/[team]`, `/divisions`, and `/divisions/[division]` now display AdjRM/G plus park-adjusted Off/Pit run rates, matching the main rankings, games, and matchup pages. Pit (runs allowed) ranks ascending since lower is better. Removed the dead `netAdjRPerGame` / `offWarPerGame` / `pitWarPerGame` fields and the `calculateNetAdjRPerGame` helper from `lib/metrics.ts` and `lib/types.ts`.

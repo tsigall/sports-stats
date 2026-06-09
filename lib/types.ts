@@ -124,6 +124,18 @@ export interface BatterStats {
   oWar: number                  // computed locally — season total, not per-game
 }
 
+// A player currently on the injured list, with their established season production.
+// `war` is the player's season WAR (oWAR for batters, FIP WAR for pitchers, both
+// for two-way players) — what the team is missing while they're out.
+export interface InjuredPlayer {
+  playerId: number
+  playerName: string
+  position: string              // "P", "SS", "TWP", etc.
+  statusCode: string            // MLB API code: "D7", "D10", "D15", "D60"
+  statusDescription: string     // e.g. "Injured 60-Day"
+  war: number                   // season WAR; 0 if no stats this season
+}
+
 // Division standings record from MLB API
 export interface StandingRecord {
   wins: number
