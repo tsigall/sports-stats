@@ -14,6 +14,7 @@ import {
   calculateWinPctVsAvg,
   calculateRecentRunMargin,
   blendRunMargin,
+  matchupQuality,
   calculateInjuryDelta,
   gameWinProb,
   simulateSeason,
@@ -352,6 +353,29 @@ describe('blendRunMargin', () => {
   it('respects a custom recent weight', () => {
     // 0.5 * 2.0 + 0.5 * 0.0 = 1.0
     expect(blendRunMargin(0.0, 2.0, 0.5)).toBeCloseTo(1.0, 5)
+  })
+})
+
+describe('matchupQuality', () => {
+  it('returns the shared strength of two evenly matched teams', () => {
+    // (1.5 + 1.5) / 2 - 0.5 * 0 = 1.5
+    expect(matchupQuality(1.5, 1.5)).toBeCloseTo(1.5, 5)
+  })
+
+  it('penalizes mismatches by half the gap', () => {
+    // (2.0 + 0.0) / 2 - 0.5 * 2.0 = 0.0
+    expect(matchupQuality(2.0, 0.0)).toBeCloseTo(0.0, 5)
+  })
+
+  it('is symmetric in home/away order', () => {
+    expect(matchupQuality(1.2, -0.4)).toBeCloseTo(matchupQuality(-0.4, 1.2), 10)
+  })
+
+  it('matches the original inline formula', () => {
+    const homeNet = 0.83
+    const awayNet = -1.17
+    const expected = (homeNet + awayNet) / 2 - 0.5 * Math.abs(homeNet - awayNet)
+    expect(matchupQuality(homeNet, awayNet)).toBeCloseTo(expected, 10)
   })
 })
 

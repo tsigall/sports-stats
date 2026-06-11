@@ -17,6 +17,7 @@ import type {
 } from './types'
 import { FIP_CONSTANT, REPLACEMENT_FIP, RUNS_PER_WIN } from './constants'
 import { calculateWoba, calculateOffensiveWarForPlayer } from './metrics'
+import { todayEastern } from './dates'
 
 const BASE_URL = 'https://statsapi.mlb.com/api/v1'
 const SEASON = '2026'
@@ -144,6 +145,9 @@ export function parseSchedule(apiResponse: any): ScheduleGame[] {
 
       const homeId = game.teams.home.team.id
       const awayId = game.teams.away.team.id
+      // Present only when the fetch hydrates probablePitcher / linescore
+      const homePP = game.teams.home.probablePitcher
+      const awayPP = game.teams.away.probablePitcher
 
       games.push({
         gameId: game.gamePk,
@@ -158,6 +162,10 @@ export function parseSchedule(apiResponse: any): ScheduleGame[] {
         awayTeamAbbreviation: ID_TO_ABBREV[awayId] ?? '',
         homeScore: game.teams.home.score,
         awayScore: game.teams.away.score,
+        homeProbablePitcher: homePP ? { id: homePP.id, name: homePP.fullName } : undefined,
+        awayProbablePitcher: awayPP ? { id: awayPP.id, name: awayPP.fullName } : undefined,
+        currentInning: game.linescore?.currentInning,
+        inningState: game.linescore?.inningState,
       })
     }
   }
@@ -261,7 +269,7 @@ export async function fetchStandingsWithDivisions(): Promise<Record<number, Stan
 // Fetch schedule for a given date (YYYY-MM-DD)
 export async function fetchScheduleForDate(date: string): Promise<ScheduleGame[]> {
   const res = await fetch(
-    `${BASE_URL}/schedule?sportId=1&date=${date}&hydrate=probablePitcher`,
+    `${BASE_URL}/schedule?sportId=1&date=${date}&hydrate=probablePitcher,linescore`,
     { next: { revalidate: 1800 } }
   )
   const data = await res.json()
@@ -270,7 +278,7 @@ export async function fetchScheduleForDate(date: string): Promise<ScheduleGame[]
 
 // Fetch upcoming schedule for a team from today through end of season
 export async function fetchTeamSchedule(teamId: number): Promise<ScheduleGame[]> {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayEastern()
   const endOfSeason = `${SEASON}-10-05`
   const res = await fetch(
     `${BASE_URL}/schedule?sportId=1&teamId=${teamId}&startDate=${today}&endDate=${endOfSeason}&gameType=R`,

@@ -1,6 +1,7 @@
 import React from 'react'
 import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate, fetchRecentResults, fetchTeamSchedule } from '@/lib/mlb-api'
-import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, simulateSeason, finalizeProjectedRecords, type ProjectionTeam, type RemainingGame } from '@/lib/metrics'
+import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, matchupQuality, simulateSeason, finalizeProjectedRecords, type ProjectionTeam, type RemainingGame } from '@/lib/metrics'
+import { todayEastern } from '@/lib/dates'
 import SortableTable from '@/components/SortableTable'
 import TonightsBanner, { type TonightGame } from '@/components/TonightsBanner'
 import type { TeamMetrics } from '@/lib/types'
@@ -17,7 +18,7 @@ const DIVISION_SHORT: Record<string, string> = {
 }
 
 export default async function RankingsPage() {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
+  const today = todayEastern()
 
   const [allBatting, allPitching, standings, todayGames] = await Promise.all([
     fetchAllTeamBattingStats(),
@@ -88,7 +89,7 @@ export default async function RankingsPage() {
       const away = metricsMap.get(g.awayTeamId)
       const homeNet = home?.adjRunMarginPerGame ?? 0
       const awayNet = away?.adjRunMarginPerGame ?? 0
-      const qualityScore = (homeNet + awayNet) / 2 - 0.5 * Math.abs(homeNet - awayNet)
+      const qualityScore = matchupQuality(homeNet, awayNet)
       return {
         gameId: g.gameId,
         homeAbbrev: g.homeTeamAbbreviation,

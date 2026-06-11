@@ -58,6 +58,13 @@ export function calculateWinPctVsAvg(
   return rs / (rs + ra)
 }
 
+// Matchup quality from both teams' season AdjRM/G: the average strength of the
+// two teams minus half the gap between them — rewards two strong, evenly matched
+// teams and penalizes mismatches. Shared by the games slate and rankings banner.
+export function matchupQuality(homeNet: number, awayNet: number): number {
+  return (homeNet + awayNet) / 2 - 0.5 * Math.abs(homeNet - awayNet)
+}
+
 // Recent-form run margin from a team's recent completed games, park-adjusted by
 // each game's home park. Returns null if no completed games with scores.
 // `games` should be recent ScheduleGame[] (any order) involving this team.

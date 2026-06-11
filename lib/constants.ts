@@ -69,6 +69,10 @@ export const WIN_PROB_LOGISTIC_K = 0.28
 // Home-field advantage in runs per game (home teams win ~54%, ≈ +0.1 run/game).
 export const HOME_FIELD_ADVANTAGE_RUNS_PER_GAME = 0.1
 
+// Recent form must beat/trail the season AdjRM/G by at least this many runs/game
+// before we show a hot/cold (↑/↓) arrow — avoids flagging teams near their norm.
+export const FORM_ARROW_THRESHOLD = 0.5
+
 // Number of Monte Carlo season simulations behind the projected W–L column.
 // 10k gives stable projected-win means (jitter well under ±0.1 win) while still
 // running in a fraction of a second.

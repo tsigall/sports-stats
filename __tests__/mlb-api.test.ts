@@ -120,6 +120,44 @@ describe('parseSchedule', () => {
     expect(result[0].homeTeamAbbreviation).toBe('LAD')
     expect(result[0].awayTeamId).toBe(135)
     expect(result[0].status).toBe('Preview')
+    // No hydrated data on this response — optional fields stay undefined
+    expect(result[0].homeProbablePitcher).toBeUndefined()
+    expect(result[0].awayProbablePitcher).toBeUndefined()
+    expect(result[0].currentInning).toBeUndefined()
+    expect(result[0].inningState).toBeUndefined()
+  })
+
+  it('parses probable pitchers and linescore when the fetch hydrates them', () => {
+    const mockApiResponse = {
+      dates: [{
+        games: [{
+          gamePk: 746288,
+          gameDate: '2026-06-10T23:10:00Z',
+          status: { abstractGameState: 'Live', detailedState: 'In Progress' },
+          linescore: { currentInning: 7, inningState: 'Top' },
+          teams: {
+            home: {
+              team: { id: 119, name: 'Los Angeles Dodgers' },
+              score: 2,
+              probablePitcher: { id: 808967, fullName: 'Yoshinobu Yamamoto' },
+            },
+            away: {
+              team: { id: 147, name: 'New York Yankees' },
+              score: 3,
+              probablePitcher: { id: 543037, fullName: 'Gerrit Cole' },
+            }
+          }
+        }]
+      }]
+    }
+
+    const result = parseSchedule(mockApiResponse)
+
+    expect(result).toHaveLength(1)
+    expect(result[0].homeProbablePitcher).toEqual({ id: 808967, name: 'Yoshinobu Yamamoto' })
+    expect(result[0].awayProbablePitcher).toEqual({ id: 543037, name: 'Gerrit Cole' })
+    expect(result[0].currentInning).toBe(7)
+    expect(result[0].inningState).toBe('Top')
   })
 })
 

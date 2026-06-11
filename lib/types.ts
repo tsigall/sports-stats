@@ -61,6 +61,12 @@ export interface ScheduleGame {
   awayTeamAbbreviation: string
   homeScore?: number
   awayScore?: number
+  // Probable pitchers — present only when fetched with hydrate=probablePitcher
+  homeProbablePitcher?: { id: number; name: string }
+  awayProbablePitcher?: { id: number; name: string }
+  // Inning info — present only when fetched with hydrate=linescore (live games)
+  currentInning?: number
+  inningState?: string          // 'Top' | 'Middle' | 'Bottom' | 'End'
 }
 
 // Starting pitcher info for a game

@@ -1322,3 +1322,74 @@ a:hover .team-name-link {
     display: none;
   }
 }
+
+/* Loading skeleton — slow opacity pulse on row-alt blocks, no shimmer */
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+.skeleton {
+  display: inline-block;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--color-row-alt);
+  animation: skeleton-pulse 1.8s ease-in-out infinite;
+}
+
+.skeleton-row td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Games slate — Starters column (probable pitchers), muted compact sans */
+.games-starters {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Completed games keep their row but drop to muted text */
+.games-final-row td,
+.games-final-row td .table-link,
+.games-final-row td .table-link-action {
+  color: var(--color-text-muted);
+}
+
+/* Team record shown muted next to each abbrev (desktop only) */
+.game-rec {
+  font-size: 10px;
+  color: var(--color-text-muted);
+  margin-left: 4px;
+  font-weight: 400;
+}
+
+/* Same-division matchup tag, e.g. "AL East" */
+.game-div-tag {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-text-muted);
+  margin-left: 8px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .col-starters {
+    display: none;
+  }
+
+  .game-rec {
+    display: none;
+  }
+
+  .game-div-tag {
+    display: none;
+  }
+}

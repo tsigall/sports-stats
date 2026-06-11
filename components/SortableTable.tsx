@@ -3,6 +3,7 @@
 import { useState, useMemo, Fragment } from 'react'
 import Link from 'next/link'
 import type { TeamMetrics } from '@/lib/types'
+import { FORM_ARROW_THRESHOLD } from '@/lib/constants'
 
 type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct' | 'l15' | 'projWins'
 
@@ -46,10 +47,6 @@ function fmtLuck(n: number): string {
 function fmtForm(n: number): string {
   return (n >= 0 ? '+' : '') + n.toFixed(1)
 }
-
-// Recent form must beat/trail the season AdjRM/G by at least this many runs/game
-// before we show a hot/cold (↑/↓) arrow — avoids flagging teams near their norm.
-const FORM_ARROW_THRESHOLD = 0.5
 
 const METRICS: {
   key: Exclude<SortKey, 'wins' | 'losses' | 'pythWins'>
