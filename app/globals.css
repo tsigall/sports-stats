@@ -1322,3 +1322,92 @@ a:hover .team-name-link {
     display: none;
   }
 }
+
+/* Matchup hero (matchup page header) */
+.matchup-rank {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  margin-right: 3px;
+}
+
+.matchup-at {
+  color: var(--color-text-muted);
+  margin: 0 6px;
+}
+
+.matchup-meta-team {
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.matchup-streak-w {
+  color: var(--color-metric-pos);
+  font-weight: 600;
+}
+
+.matchup-streak-l {
+  color: var(--color-metric-neg);
+  font-weight: 600;
+}
+
+/* Verdict strip — one-line read on who wins (projection, live score, or final) */
+.matchup-verdict {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  padding: 5px 0 9px;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 14px;
+}
+
+.matchup-verdict-strong {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.matchup-verdict-prob {
+  color: var(--color-metric-pos);
+  font-weight: 700;
+}
+
+.matchup-verdict-detail {
+  color: var(--color-text-muted);
+}
+
+/* Loading skeletons — shape-mirroring placeholders while a route segment streams */
+.skeleton {
+  background: var(--color-row-alt);
+  border-radius: 2px;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.skeleton-heading {
+  height: 24px;
+  margin: 10px 0 8px;
+}
+
+.skeleton-line {
+  height: 12px;
+  margin-bottom: 8px;
+}
+
+.skeleton-row {
+  height: 22px;
+  margin-bottom: 4px;
+}
+
+.skeleton-box {
+  height: 92px;
+  margin-bottom: 16px;
+}
+
+.skeleton-block {
+  margin-bottom: 20px;
+}

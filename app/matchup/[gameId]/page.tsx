@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Suspense, type ComponentProps } from 'react'
 import { notFound } from 'next/navigation'
 import {
   fetchGameById,
@@ -12,12 +13,12 @@ import {
   fetchTeamPitchers,
   fetchRecentResults,
   fetchLeaguePlayerRanks,
-  fetchAllTeamHittingSplits,
+  fetchTeamHittingSplits,
   fetchTeamInjuredPlayers,
 } from '@/lib/mlb-api'
 import type { Linescore, BatterStats, StarterStats, ScheduleGame, TeamMetrics, InjuredPlayer } from '@/lib/types'
 import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, calculateInjuryDelta } from '@/lib/metrics'
-import { HOME_FIELD_ADVANTAGE_RUNS_PER_GAME } from '@/lib/constants'
+import { HOME_FIELD_ADVANTAGE_RUNS_PER_GAME, WIN_PROB_LOGISTIC_K } from '@/lib/constants'
 import BatterTable from '@/components/BatterTable'
 import KeyPlayers from '@/components/KeyPlayers'
 import WhatToWatch from '@/components/WhatToWatch'
@@ -56,6 +57,22 @@ function formatIP(ip: number): string {
   return `${whole}.${outs}`
 }
 
+// Current streak from most-recent-first results, e.g. { type: 'W', n: 3 } → "W3"
+function computeStreak(results: ScheduleGame[], teamId: number): { type: 'W' | 'L'; n: number } | null {
+  if (results.length === 0) return null
+  const isWin = (g: ScheduleGame) =>
+    g.homeTeamId === teamId
+      ? (g.homeScore ?? 0) > (g.awayScore ?? 0)
+      : (g.awayScore ?? 0) > (g.homeScore ?? 0)
+  const type = isWin(results[0]) ? 'W' : 'L'
+  let n = 0
+  for (const g of results) {
+    if ((isWin(g) ? 'W' : 'L') === type) n++
+    else break
+  }
+  return { type, n }
+}
+
 function FormCell({ results, teamId }: { results: ScheduleGame[]; teamId: number }) {
   const last5 = results.slice(0, 5)
   if (last5.length === 0) return <span style={{ color: 'var(--color-text-muted)' }}>—</span>
@@ -64,17 +81,12 @@ function FormCell({ results, teamId }: { results: ScheduleGame[]; teamId: number
       ? (g.homeScore ?? 0) > (g.awayScore ?? 0)
       : (g.awayScore ?? 0) > (g.homeScore ?? 0)
   const wins = last5.filter(isWin).length
-  const type = isWin(last5[0]) ? 'W' : 'L'
-  let n = 0
-  for (const g of last5) {
-    if ((isWin(g) ? 'W' : 'L') === type) n++
-    else break
-  }
-  const streakColor = type === 'W' ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)'
+  const streak = computeStreak(last5, teamId)!
+  const streakColor = streak.type === 'W' ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)'
   return (
     <span style={{ whiteSpace: 'nowrap', fontSize: '11px' }}>
       {wins}-{last5.length - wins}{' '}
-      <span style={{ color: streakColor, fontWeight: 600 }}>{type}{n}</span>
+      <span style={{ color: streakColor, fontWeight: 600 }}>{streak.type}{streak.n}</span>
     </span>
   )
 }
@@ -124,7 +136,7 @@ function LinescoreTable({ linescore, awayAbbrev, homeAbbrev }: {
             {innings.map(inn => (
               <th key={inn.num} style={{ minWidth: '22px' }}>{inn.num}</th>
             ))}
-            <th style={{ borderLeft: '2px solid #ccc' }}>R</th>
+            <th style={{ borderLeft: '2px solid var(--color-border)' }}>R</th>
             <th>H</th>
             <th>E</th>
           </tr>
@@ -138,10 +150,10 @@ function LinescoreTable({ linescore, awayAbbrev, homeAbbrev }: {
               <td className="td-left" style={{ fontWeight: 700, paddingLeft: '8px' }}>{label}</td>
               {innings.map(inn => (
                 <td key={inn.num}>
-                  {inn[side].runs !== undefined ? inn[side].runs : <span style={{ color: '#ccc' }}>–</span>}
+                  {inn[side].runs !== undefined ? inn[side].runs : <span style={{ color: 'var(--color-text-muted)' }}>–</span>}
                 </td>
               ))}
-              <td style={{ fontWeight: 700, borderLeft: '2px solid #ccc' }}>{total.runs}</td>
+              <td style={{ fontWeight: 700, borderLeft: '2px solid var(--color-border)' }}>{total.runs}</td>
               <td style={{ fontWeight: 700 }}>{total.hits}</td>
               <td style={{ fontWeight: 700 }}>{total.errors}</td>
             </tr>
@@ -150,6 +162,20 @@ function LinescoreTable({ linescore, awayAbbrev, homeAbbrev }: {
       </table>
     </div>
   )
+}
+
+// Streams the Groq narrative behind a Suspense boundary so the LLM round-trip
+// never blocks the rest of the page. The fallback renders the same component
+// with narrative=null (instant rule-based bullets), and the AI text swaps in.
+async function WhatToWatchSection({ gameId, gameDate, isFutureGame, ctx, watch }: {
+  gameId: number
+  gameDate: string
+  isFutureGame: boolean
+  ctx: Parameters<typeof generateGameNarrative>[1]
+  watch: Omit<ComponentProps<typeof WhatToWatch>, 'narrative'>
+}) {
+  const narrative = isFutureGame ? null : await generateGameNarrative(gameId, ctx, gameDate)
+  return <WhatToWatch {...watch} narrative={narrative} />
 }
 
 export default async function MatchupPage({ params }: Props) {
@@ -186,7 +212,7 @@ export default async function MatchupPage({ params }: Props) {
     homeBatters, awayBatters,
     homePitcherList, awayPitcherList,
     homeRecentResults, awayRecentResults,
-    leagueRanks, allHittingSplits,
+    leagueRanks, homeHittingSplits, awayHittingSplits,
     homeInjured, awayInjured,
   ] = await Promise.all([
     fetchProbablePitchers(gameId),
@@ -199,7 +225,8 @@ export default async function MatchupPage({ params }: Props) {
     fetchRecentResults(game.homeTeamId, 15),
     fetchRecentResults(game.awayTeamId, 15),
     fetchLeaguePlayerRanks(),
-    fetchAllTeamHittingSplits(),
+    fetchTeamHittingSplits(game.homeTeamId),
+    fetchTeamHittingSplits(game.awayTeamId),
     fetchTeamInjuredPlayers(game.homeTeamId).catch((): InjuredPlayer[] => []),
     fetchTeamInjuredPlayers(game.awayTeamId).catch((): InjuredPlayer[] => []),
   ])
@@ -237,9 +264,6 @@ export default async function MatchupPage({ params }: Props) {
   const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
   const isFutureGame = game.gameDate > todayET
 
-  const homeHittingSplits = allHittingSplits[game.homeTeamId] ?? { vsL: null, vsR: null }
-  const awayHittingSplits = allHittingSplits[game.awayTeamId] ?? { vsL: null, vsR: null }
-
   // Build each team's displayed lineup.
   // Prefer the actual posted order from /boxscore; otherwise fall back to top-9-by-PA
   // using the same sort rule as the team page.
@@ -268,7 +292,9 @@ export default async function MatchupPage({ params }: Props) {
   const awayLineup = buildLineup(lineups.away, awayBatters)
   const homeLineup = buildLineup(lineups.home, homeBatters)
 
-  const narrative = isFutureGame ? null : await generateGameNarrative(gameId, {
+  // Narrative context is fully resolved here; the Groq call itself is deferred
+  // to <WhatToWatchSection> behind Suspense so it streams in without blocking.
+  const narrativeCtx = {
     awayName: game.awayTeamName,
     homeName: game.homeTeamName,
     awayAbbrev: game.awayTeamAbbreviation,
@@ -297,7 +323,7 @@ export default async function MatchupPage({ params }: Props) {
     awayHittingSplits,
     homeLineupOrdered: homeLineup.players,
     awayLineupOrdered: awayLineup.players,
-  })
+  }
 
   // Current-state strength: season AdjRM/G blended with recent-form run margin,
   // minus the established production currently sitting on each team's IL
@@ -312,40 +338,115 @@ export default async function MatchupPage({ params }: Props) {
     calculateRecentRunMargin(awayRecentResults, game.awayTeamId)?.margin ?? null,
   ) + awayInjuryDelta
   const projRdPerGame = (homeCurrentMargin + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME) - awayCurrentMargin
-  const favored = projRdPerGame >= 0
-    ? `${game.homeTeamAbbreviation} favored by +${projRdPerGame.toFixed(2)} R`
-    : `${game.awayTeamAbbreviation} favored by +${Math.abs(projRdPerGame).toFixed(2)} R`
+  // Display only — same logistic the games page uses (app/games/page.tsx)
+  const favoredAbbrev = projRdPerGame >= 0 ? game.homeTeamAbbreviation : game.awayTeamAbbreviation
+  const favoredWinPct = 1 / (1 + Math.exp(-WIN_PROB_LOGISTIC_K * Math.abs(projRdPerGame)))
+
+  // Score line for live/final verdicts, leader first
+  const homeRuns = linescore?.homeTotal.runs ?? game.homeScore ?? 0
+  const awayRuns = linescore?.awayTotal.runs ?? game.awayScore ?? 0
+  const scoreLine = homeRuns >= awayRuns
+    ? `${game.homeTeamAbbreviation} ${homeRuns}, ${game.awayTeamAbbreviation} ${awayRuns}`
+    : `${game.awayTeamAbbreviation} ${awayRuns}, ${game.homeTeamAbbreviation} ${homeRuns}`
+
+  const awayStreak = computeStreak(awayRecentResults, game.awayTeamId)
+  const homeStreak = computeStreak(homeRecentResults, game.homeTeamId)
 
   const injuryNotes = [
     injuryNote(game.awayTeamAbbreviation, awayInjured, awayInjuryDelta),
     injuryNote(game.homeTeamAbbreviation, homeInjured, homeInjuryDelta),
   ].filter((n): n is string => n !== null)
 
+  // Shared per-team data for the content-grouped sections (away first, home second)
+  const teamBlocks = [
+    { name: game.awayTeamName, abbrev: game.awayTeamAbbreviation, batters: awayBatters, split: awaySplit, lineup: awayLineup, starter: awayStarter },
+    { name: game.homeTeamName, abbrev: game.homeTeamAbbreviation, batters: homeBatters, split: homeSplit, lineup: homeLineup, starter: homeStarter },
+  ]
+
+  const watchProps: Omit<ComponentProps<typeof WhatToWatch>, 'narrative'> = {
+    homeTeamId: game.homeTeamId,
+    awayTeamId: game.awayTeamId,
+    homeName: game.homeTeamName,
+    awayName: game.awayTeamName,
+    homeAbbrev: game.homeTeamAbbreviation,
+    awayAbbrev: game.awayTeamAbbreviation,
+    homeNetRank,
+    awayNetRank,
+    homeOffRank,
+    awayOffRank,
+    homePitRank,
+    awayPitRank,
+    homeStarter,
+    awayStarter,
+    pitcherRanks: leagueRanks.pitchers,
+    homeBatters,
+    awayBatters,
+    batterRanks: leagueRanks.batters,
+    homeRecentResults,
+    awayRecentResults,
+    upcomingGame: isFutureGame,
+  }
+
   return (
     <div>
+      {/* Matchup hero: ranked heading, records + streaks, then the verdict strip */}
       <div className="page-heading-row">
         <h2 className="page-heading">
+          <span className="matchup-rank">#{awayNetRank}</span>
           <Link href={`/teams/${game.awayTeamAbbreviation}`} className="table-link">
             {game.awayTeamName}
           </Link>
-          {' vs '}
+          <span className="matchup-at">@</span>
+          <span className="matchup-rank">#{homeNetRank}</span>
           <Link href={`/teams/${game.homeTeamAbbreviation}`} className="table-link">
             {game.homeTeamName}
           </Link>
         </h2>
-        <span style={{
-          fontSize: '13px',
-          fontWeight: 700,
-          color: 'var(--color-accent)',
-          whiteSpace: 'nowrap',
-          alignSelf: 'center',
-        }}>
-          {favored}
+        <span className="page-heading-hint" style={{ whiteSpace: 'nowrap', alignSelf: 'center' }}>
+          {formatGameDate(game.gameDate)} · {game.status === 'Final' ? 'Final' : game.status === 'Live' ? 'Live' : game.gameTime}
         </span>
       </div>
-      <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: '0 0 12px' }}>
-        {formatGameDate(game.gameDate)} · {game.status === 'Final' ? 'Final' : game.status === 'Live' ? `Live — ${linescore?.inningState ?? ''} ${linescore?.currentInning ?? ''}` : game.gameTime}
-      </p>
+      <div className="team-meta">
+        {[
+          { abbrev: game.awayTeamAbbreviation, record: awayRecord, streak: awayStreak },
+          { abbrev: game.homeTeamAbbreviation, record: homeRecord, streak: homeStreak },
+        ].map(({ abbrev, record, streak }) => (
+          <span key={abbrev}>
+            <span className="matchup-meta-team">{abbrev}</span>
+            {' '}{record.wins}-{record.losses}
+            {streak && (
+              <>
+                {' · '}
+                <span className={streak.type === 'W' ? 'matchup-streak-w' : 'matchup-streak-l'}>
+                  {streak.type}{streak.n}
+                </span>
+              </>
+            )}
+          </span>
+        ))}
+      </div>
+      <div className="matchup-verdict">
+        {game.status === 'Final' ? (
+          <>
+            <span className="matchup-verdict-strong">Final</span>
+            {' — '}{scoreLine}
+          </>
+        ) : game.status === 'Live' ? (
+          <>
+            <span className="matchup-verdict-strong">Live</span>
+            {' — '}{linescore?.inningState ?? ''} {linescore?.currentInning ?? ''}
+            {' · '}{scoreLine}
+          </>
+        ) : (
+          <>
+            <span className="matchup-verdict-strong">{favoredAbbrev} favored</span>
+            {' · '}
+            <span className="matchup-verdict-prob">{Math.round(favoredWinPct * 100)}%</span>
+            {' · '}
+            <span className="matchup-verdict-detail">+{Math.abs(projRdPerGame).toFixed(2)} R/G edge</span>
+          </>
+        )}
+      </div>
 
       {linescore && <LinescoreTable linescore={linescore} awayAbbrev={game.awayTeamAbbreviation} homeAbbrev={game.homeTeamAbbreviation} />}
 
@@ -377,15 +478,15 @@ export default async function MatchupPage({ params }: Props) {
               </td>
               <td className={m.adjRunMarginPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'} style={{ whiteSpace: 'nowrap' }}>
                 {(m.adjRunMarginPerGame >= 0 ? '+' : '')}{m.adjRunMarginPerGame.toFixed(2)}
-                <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>#{netRank}</span>
+                <span className="rank-inline">#{netRank}</span>
               </td>
               <td style={{ whiteSpace: 'nowrap' }}>
                 {m.adjRunsScoredPerGame.toFixed(2)}
-                <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>#{offRank}</span>
+                <span className="rank-inline">#{offRank}</span>
               </td>
               <td style={{ whiteSpace: 'nowrap' }}>
                 {m.adjRunsAllowedPerGame.toFixed(2)}
-                <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>#{pitRank}</span>
+                <span className="rank-inline">#{pitRank}</span>
               </td>
               <td>{m.wins}-{m.losses}</td>
               <td><FormCell results={recent} teamId={teamId} /></td>
@@ -404,7 +505,7 @@ export default async function MatchupPage({ params }: Props) {
         </p>
       )}
 
-      <div className="section-label">Probable Starters</div>
+      <div className="section-group">Probable Starters</div>
       {!homeStarter && !awayStarter ? (
         <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No probable pitchers announced yet.</p>
       ) : (
@@ -414,6 +515,7 @@ export default async function MatchupPage({ params }: Props) {
             <tr>
               <th className="col-sticky th-left">Pitcher</th>
               <th>Team</th>
+              <th title="Throwing hand">T</th>
               <th>WAR</th>
               <th>FIP</th>
               <th>IP</th>
@@ -433,6 +535,7 @@ export default async function MatchupPage({ params }: Props) {
                 <tr key={abbrev} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
                   <td className="col-sticky td-left td-primary">{s ? s.pitcherName : <span style={{ color: 'var(--color-text-muted)' }}>TBD</span>}</td>
                   <td>{abbrev}</td>
+                  <td className="td-muted">{s?.pitchHand ?? '—'}</td>
                   <td className={s && s.war >= 1 ? 'td-metric-pos' : s && s.war < 0.3 ? 'td-metric-neg' : ''}>
                     {s ? s.war.toFixed(1) : '—'}
                   </td>
@@ -440,12 +543,12 @@ export default async function MatchupPage({ params }: Props) {
                   <td>{s ? formatIP(s.inningsPitched) : '—'}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {s ? s.strikeoutsPer9.toFixed(1) : '—'}
-                    {k9Rank && <span style={{ fontSize: '10px', color: k9Rank <= 10 ? 'var(--color-metric-pos)' : 'var(--color-text-muted)', marginLeft: '3px' }}>#{k9Rank}</span>}
+                    {k9Rank && <span className="rank-inline" style={k9Rank <= 10 ? { color: 'var(--color-metric-pos)' } : undefined}>#{k9Rank}</span>}
                   </td>
                   <td>{s ? s.walksPer9.toFixed(1) : '—'}</td>
                   <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
                     {s?.era !== undefined ? s.era.toFixed(2) : '—'}
-                    {eraRank && <span style={{ fontSize: '10px', color: eraRank <= 10 ? 'var(--color-metric-pos)' : 'var(--color-text-muted)', marginLeft: '3px' }}>#{eraRank}</span>}
+                    {eraRank && <span className="rank-inline" style={eraRank <= 10 ? { color: 'var(--color-metric-pos)' } : undefined}>#{eraRank}</span>}
                   </td>
                 </tr>
               )
@@ -456,61 +559,53 @@ export default async function MatchupPage({ params }: Props) {
       )}
 
       <div style={{ marginTop: '20px' }}>
-      <WhatToWatch
-        homeTeamId={game.homeTeamId}
-        awayTeamId={game.awayTeamId}
-        homeName={game.homeTeamName}
-        awayName={game.awayTeamName}
-        homeAbbrev={game.homeTeamAbbreviation}
-        awayAbbrev={game.awayTeamAbbreviation}
-        homeNetRank={homeNetRank}
-        awayNetRank={awayNetRank}
-        homeOffRank={homeOffRank}
-        awayOffRank={awayOffRank}
-        homePitRank={homePitRank}
-        awayPitRank={awayPitRank}
-        homeStarter={homeStarter}
-        awayStarter={awayStarter}
-        pitcherRanks={leagueRanks.pitchers}
-        homeBatters={homeBatters}
-        awayBatters={awayBatters}
-        batterRanks={leagueRanks.batters}
-        homeRecentResults={homeRecentResults}
-        awayRecentResults={awayRecentResults}
-        narrative={narrative}
-        upcomingGame={isFutureGame}
-      />
+        {/* The Groq call streams in behind Suspense; the fallback shows the
+            rule-based bullets instantly so the page never waits on the LLM. */}
+        <Suspense fallback={<WhatToWatch {...watchProps} narrative={null} />}>
+          <WhatToWatchSection
+            gameId={gameId}
+            gameDate={game.gameDate}
+            isFutureGame={isFutureGame}
+            ctx={narrativeCtx}
+            watch={watchProps}
+          />
+        </Suspense>
       </div>
 
-      {[
-        {
-          name: game.awayTeamName,
-          abbrev: game.awayTeamAbbreviation,
-          batters: awayBatters,
-          split: awaySplit,
-          lineup: awayLineup,
-        },
-        {
-          name: game.homeTeamName,
-          abbrev: game.homeTeamAbbreviation,
-          batters: homeBatters,
-          split: homeSplit,
-          lineup: homeLineup,
-        },
-      ].map(({ name, abbrev, batters, split, lineup }) => (
+      {/* Players to Know — the watchable players on each side */}
+      <div className="section-group">Players to Know</div>
+      {teamBlocks.map(({ name, abbrev, batters, split, starter }) => (
         <div key={abbrev}>
-          <div className="section-group">{name}</div>
+          <div className="section-label">{name}</div>
           <KeyPlayers
             batters={batters}
             rotation={split.rotation}
             bullpen={split.bullpen}
             batterRanks={leagueRanks.batters}
             pitcherRanks={leagueRanks.pitchers}
-            starter={null}
+            starter={starter ?? undefined}
           />
-          {split.bullpen.length > 0 && (
-            <>
-              <div className="section-label">Bullpen</div>
+        </div>
+      ))}
+
+      {/* Lineups — both batting orders adjacent for comparison */}
+      <div className="section-group">Lineups</div>
+      {teamBlocks.map(({ name, abbrev, lineup }) => (
+        <div key={abbrev}>
+          <div className="section-label">
+            {name} · {lineup.posted ? 'Posted' : 'Likely — top 9 by PA'}
+          </div>
+          <BatterTable batters={lineup.players} variant="lineup" leagueRanks={leagueRanks.batters} />
+        </div>
+      ))}
+
+      {/* Bullpens — late-game arms, both teams adjacent */}
+      {teamBlocks.some(t => t.split.bullpen.length > 0) && (
+        <>
+          <div className="section-group">Bullpens</div>
+          {teamBlocks.filter(t => t.split.bullpen.length > 0).map(({ name, abbrev, split }) => (
+            <div key={abbrev}>
+              <div className="section-label">{name}</div>
               <div className="table-scroll">
               <table className="data-table">
                 <thead>
@@ -536,7 +631,7 @@ export default async function MatchupPage({ params }: Props) {
                         <td>{formatIP(p.inningsPitched)}</td>
                         <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
                           {p.era !== undefined ? p.era.toFixed(2) : '—'}
-                          {eraRank && <span style={{ fontSize: '10px', color: eraRank <= 10 ? 'var(--color-metric-pos)' : 'var(--color-text-muted)', marginLeft: '3px' }}>#{eraRank}</span>}
+                          {eraRank && <span className="rank-inline" style={eraRank <= 10 ? { color: 'var(--color-metric-pos)' } : undefined}>#{eraRank}</span>}
                         </td>
                         <td>{p.fip.toFixed(2)}</td>
                         <td>{p.strikeoutsPer9.toFixed(1)}</td>
@@ -549,17 +644,10 @@ export default async function MatchupPage({ params }: Props) {
                 </tbody>
               </table>
               </div>
-            </>
-          )}
-          <div className="section-label">Lineup</div>
-          <div style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginBottom: '6px' }}>
-            {lineup.posted
-              ? `Posted lineup for ${name}`
-              : 'Likely — top 9 by PA (lineup not yet posted)'}
-          </div>
-          <BatterTable batters={lineup.players} variant="lineup" leagueRanks={leagueRanks.batters} />
-        </div>
-      ))}
+            </div>
+          ))}
+        </>
+      )}
     </div>
   )
 }

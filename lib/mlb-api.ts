@@ -87,36 +87,41 @@ export function parseTeamPitchingStats(apiTeam: any): TeamPitchingStats | null {
   }
 }
 
+// Fetch one team's batting splits vs LHP and vs RHP.
+// Uses statSplits with sitCodes=vl,vr — one call returns both splits.
+export async function fetchTeamHittingSplits(teamId: number): Promise<TeamHittingSplits> {
+  try {
+    const res = await fetch(
+      `${BASE_URL}/teams/${teamId}/stats?stats=statSplits&season=${SEASON}&group=hitting&sitCodes=vl,vr`,
+      { next: { revalidate: 3600 } }
+    )
+    const data = await res.json()
+    const splits = data.stats?.[0]?.splits ?? []
+    const parseSplit = (code: string): TeamHittingSplit | null => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const s = splits.find((x: any) => x.split?.code === code)
+      if (!s?.stat) return null
+      return {
+        avg: parseFloat(s.stat.avg ?? '0') || 0,
+        obp: parseFloat(s.stat.obp ?? '0') || 0,
+        slg: parseFloat(s.stat.slg ?? '0') || 0,
+        ops: parseFloat(s.stat.ops ?? '0') || 0,
+        plateAppearances: s.stat.plateAppearances ?? 0,
+      }
+    }
+    return { vsL: parseSplit('vl'), vsR: parseSplit('vr') }
+  } catch {
+    return { vsL: null, vsR: null }
+  }
+}
+
 // Fetch team batting splits vs LHP and vs RHP for all 30 teams.
-// Uses statSplits with sitCodes=vl,vr — returns one call per team with both splits.
 export async function fetchAllTeamHittingSplits(): Promise<Record<number, TeamHittingSplits>> {
   const teamIds = [...new Set(Object.values(TEAM_IDS))]
   const result: Record<number, TeamHittingSplits> = {}
   await Promise.all(
     teamIds.map(async (id) => {
-      try {
-        const res = await fetch(
-          `${BASE_URL}/teams/${id}/stats?stats=statSplits&season=${SEASON}&group=hitting&sitCodes=vl,vr`,
-          { next: { revalidate: 3600 } }
-        )
-        const data = await res.json()
-        const splits = data.stats?.[0]?.splits ?? []
-        const parseSplit = (code: string): TeamHittingSplit | null => {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const s = splits.find((x: any) => x.split?.code === code)
-          if (!s?.stat) return null
-          return {
-            avg: parseFloat(s.stat.avg ?? '0') || 0,
-            obp: parseFloat(s.stat.obp ?? '0') || 0,
-            slg: parseFloat(s.stat.slg ?? '0') || 0,
-            ops: parseFloat(s.stat.ops ?? '0') || 0,
-            plateAppearances: s.stat.plateAppearances ?? 0,
-          }
-        }
-        result[id] = { vsL: parseSplit('vl'), vsR: parseSplit('vr') }
-      } catch {
-        result[id] = { vsL: null, vsR: null }
-      }
+      result[id] = await fetchTeamHittingSplits(id)
     })
   )
   return result
