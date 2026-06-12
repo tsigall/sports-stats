@@ -18,6 +18,7 @@ import {
   calculateInjuryDelta,
   gameWinProb,
   simulateSeason,
+  simulatePostseasonOdds,
   finalizeProjectedRecords,
   type ProjectionTeam,
   type RemainingGame,
@@ -503,6 +504,96 @@ describe('simulateSeason', () => {
     const proj = simulateSeason(teams, [], 1000)
     expect(proj.get(1)!.projWins).toBe(10)
     expect(proj.get(1)!.projLosses).toBe(5)
+  })
+})
+
+describe('simulatePostseasonOdds', () => {
+  // 12-team league: 2 leagues × 2 divisions × 3 teams. Per league the playoff
+  // field is 2 division winners + 3 wild cards = 5 of 6 teams.
+  const divisionByTeamId = new Map<number, string>([
+    [1, 'AL East'], [2, 'AL East'], [3, 'AL East'],
+    [4, 'AL West'], [5, 'AL West'], [6, 'AL West'],
+    [7, 'NL East'], [8, 'NL East'], [9, 'NL East'],
+    [10, 'NL West'], [11, 'NL West'], [12, 'NL West'],
+  ])
+  const teams: ProjectionTeam[] = [...divisionByTeamId.keys()].map((id, i) => ({
+    teamId: id,
+    wins: 40 - i,           // mild spread: 40 down to 29 banked wins
+    losses: 25 + i,
+    quality: 1.0 - i * 0.18, // mild spread: +1.0 down to −0.98
+  }))
+  // Each intra-league pair plays twice (home and away)
+  const remainingGames: RemainingGame[] = []
+  for (const ids of [[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12]]) {
+    for (let a = 0; a < ids.length; a++) {
+      for (let b = a + 1; b < ids.length; b++) {
+        remainingGames.push({ homeTeamId: ids[a], awayTeamId: ids[b] })
+        remainingGames.push({ homeTeamId: ids[b], awayTeamId: ids[a] })
+      }
+    }
+  }
+  const SIMS = 2000
+
+  it('division odds sum to 100% within each division', () => {
+    const odds = simulatePostseasonOdds(teams, divisionByTeamId, remainingGames, SIMS)
+    for (const div of ['AL East', 'AL West', 'NL East', 'NL West']) {
+      const sum = teams
+        .filter(t => divisionByTeamId.get(t.teamId) === div)
+        .reduce((s, t) => s + odds.get(t.teamId)!.divPct, 0)
+      expect(Math.abs(sum - 100)).toBeLessThan(0.5) // exact up to per-team rounding
+    }
+  })
+
+  it('playoff odds sum to 500% per league (5 playoff spots) and bye odds to 200%', () => {
+    const odds = simulatePostseasonOdds(teams, divisionByTeamId, remainingGames, SIMS)
+    for (const leagueIds of [[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12]]) {
+      const poSum = leagueIds.reduce((s, id) => s + odds.get(id)!.playoffPct, 0)
+      const byeSum = leagueIds.reduce((s, id) => s + odds.get(id)!.byePct, 0)
+      expect(Math.abs(poSum - 500)).toBeLessThan(1)
+      expect(Math.abs(byeSum - 200)).toBeLessThan(1)
+    }
+  })
+
+  it('all percentages stay within 0–100', () => {
+    const odds = simulatePostseasonOdds(teams, divisionByTeamId, remainingGames, SIMS)
+    for (const o of odds.values()) {
+      for (const pct of [o.divPct, o.playoffPct, o.byePct]) {
+        expect(pct).toBeGreaterThanOrEqual(0)
+        expect(pct).toBeLessThanOrEqual(100)
+      }
+    }
+  })
+
+  it('a dominant team wins its division (and a bye) in every sim', () => {
+    const dominant = teams.map(t =>
+      t.teamId === 1 ? { ...t, wins: 100, quality: 3.0 } : { ...t, wins: 20 }
+    )
+    const odds = simulatePostseasonOdds(dominant, divisionByTeamId, remainingGames, SIMS)
+    expect(odds.get(1)!.divPct).toBe(100)
+    expect(odds.get(1)!.playoffPct).toBe(100)
+    expect(odds.get(1)!.byePct).toBe(100)
+  })
+
+  it('projects identical W–L to simulateSeason (same seed, same game stream)', () => {
+    const odds = simulatePostseasonOdds(teams, divisionByTeamId, remainingGames, SIMS)
+    const proj = simulateSeason(teams, remainingGames, SIMS)
+    for (const t of teams) {
+      expect(odds.get(t.teamId)!.projWins).toBe(proj.get(t.teamId)!.projWins)
+      expect(odds.get(t.teamId)!.projLosses).toBe(proj.get(t.teamId)!.projLosses)
+    }
+  })
+
+  it('is reproducible for a fixed seed', () => {
+    const a = simulatePostseasonOdds(teams, divisionByTeamId, remainingGames, SIMS, 42)
+    const b = simulatePostseasonOdds(teams, divisionByTeamId, remainingGames, SIMS, 42)
+    for (const t of teams) {
+      expect(a.get(t.teamId)).toEqual(b.get(t.teamId))
+    }
+  })
+
+  it('a stronger team carries better division odds than a weaker divisionmate', () => {
+    const odds = simulatePostseasonOdds(teams, divisionByTeamId, remainingGames, SIMS)
+    expect(odds.get(1)!.divPct).toBeGreaterThan(odds.get(3)!.divPct)
   })
 })
 

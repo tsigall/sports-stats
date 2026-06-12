@@ -258,6 +258,9 @@ export async function fetchStandingsWithDivisions(): Promise<Record<number, Stan
       // Find this team's record specifically within their division
       const divRecord = (teamRecord.records?.divisionRecords ?? [])
         .find((r: { division: { id: number }; wins: number; losses: number }) => r.division?.id === divisionId)
+      // Last-10 record from the same response's split records
+      const lastTen = (teamRecord.records?.splitRecords ?? [])
+        .find((r: { type: string }) => r.type === 'lastTen')
       result[teamRecord.team.id] = {
         wins: teamRecord.wins,
         losses: teamRecord.losses,
@@ -265,6 +268,18 @@ export async function fetchStandingsWithDivisions(): Promise<Record<number, Stan
         gamesBack: teamRecord.divisionGamesBack ?? '-',
         divisionWins: divRecord?.wins ?? 0,
         divisionLosses: divRecord?.losses ?? 0,
+        // Race fields (verified against the live API response 2026-06-10):
+        // divisionRank/wildCardRank arrive as strings ("1"); wildCardRank is
+        // absent for division leaders; wildCardGamesBack is '+x.x' (cushion),
+        // '-' (at the cut / leader), or 'x.x' (chasing).
+        divisionRank: teamRecord.divisionRank !== undefined ? Number(teamRecord.divisionRank) : undefined,
+        wildCardRank: teamRecord.wildCardRank !== undefined ? Number(teamRecord.wildCardRank) : undefined,
+        wildCardGamesBack: teamRecord.wildCardGamesBack,
+        divisionLeader: teamRecord.divisionLeader,
+        streakCode: teamRecord.streak?.streakCode,
+        clinchIndicator: teamRecord.clinchIndicator,
+        lastTenWins: lastTen?.wins,
+        lastTenLosses: lastTen?.losses,
       }
     }
   }

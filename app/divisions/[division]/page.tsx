@@ -1,41 +1,26 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate } from '@/lib/mlb-api'
-import { buildTeamMetrics } from '@/lib/metrics'
-import type { TeamMetrics } from '@/lib/types'
-
-const SLUG_TO_LABEL: Record<string, string> = {
-  'al-east':    'AL East',
-  'al-central': 'AL Central',
-  'al-west':    'AL West',
-  'nl-east':    'NL East',
-  'nl-central': 'NL Central',
-  'nl-west':    'NL West',
-}
-
-const DIVISION_LABELS: Record<string, string> = {
-  'American League East':    'AL East',
-  'American League Central': 'AL Central',
-  'American League West':    'AL West',
-  'National League East':    'NL East',
-  'National League Central': 'NL Central',
-  'National League West':    'NL West',
-}
-
-const AL_DIVS = ['AL East', 'AL Central', 'AL West']
-const NL_DIVS = ['NL East', 'NL Central', 'NL West']
-
-const DIVISION_ORDER = ['AL East', 'AL Central', 'AL West', 'NL East', 'NL Central', 'NL West']
-
+import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchRecentResults } from '@/lib/mlb-api'
+import { buildTeamMetrics, simulatePostseasonOdds, finalizeProjectedRecords, type PostseasonOdds, type RemainingGame } from '@/lib/metrics'
+import { buildProjectionInputs } from '@/lib/projections'
+import { SLUG_TO_LABEL, DIVISION_LABELS, AL_DIVS, NL_DIVS, DIVISION_ORDER, resolvePlayoffStatus, wildCardOrder, type PlayoffStatus } from '@/lib/divisions'
+import TeamNameLink from '@/components/TeamNameLink'
+import FormSparkline from '@/components/FormSparkline'
+import type { TeamMetrics, ScheduleGame } from '@/lib/types'
 
 interface TeamRow extends TeamMetrics {
   gamesBack: string
   divisionWins: number
   divisionLosses: number
-  nextOpponent: string | null
+  divisionRank?: number
+  wildCardRank?: number
+  wildCardGamesBack?: string
+  divisionLeader?: boolean
+  streakCode?: string
+  clinchIndicator?: string
+  lastTenWins?: number
+  lastTenLosses?: number
 }
-
-type PlayoffStatus = 'div' | 'wc' | null
 
 export async function generateStaticParams() {
   return Object.keys(SLUG_TO_LABEL).map(division => ({ division }))
@@ -61,32 +46,61 @@ function winPct(w: number, l: number): string {
   return (w / g).toFixed(3).replace(/^0/, '')
 }
 
-function computePlayoffStatus(
-  divisionMap: Record<string, TeamRow[]>
-): Map<number, PlayoffStatus> {
-  const result = new Map<number, PlayoffStatus>()
+// Whole-percent odds display: clamp extremes, mute long shots
+function fmtOdds(pct: number | undefined): { text: string; muted: boolean } {
+  if (pct === undefined) return { text: '—', muted: true }
+  if (pct >= 99.95) return { text: '100', muted: false }
+  if (pct > 99) return { text: '>99', muted: false }
+  if (pct === 0) return { text: '0', muted: true }
+  if (pct < 1) return { text: '<1', muted: true }
+  const r = Math.round(pct)
+  return { text: String(r), muted: r < 5 }
+}
 
-  for (const leagueDivs of [AL_DIVS, NL_DIVS]) {
-    const divWinnerIds = new Set<number>()
+function OddsCell({ pct }: { pct: number | undefined }) {
+  const { text, muted } = fmtOdds(pct)
+  return (
+    <td style={{
+      fontFamily: 'var(--font-mono)',
+      ...(muted ? { color: 'var(--color-text-muted)' } : {}),
+    }}>
+      {text}
+    </td>
+  )
+}
 
-    for (const div of leagueDivs) {
-      const teams = divisionMap[div] ?? []
-      if (teams[0]) {
-        divWinnerIds.add(teams[0].teamId)
-        result.set(teams[0].teamId, 'div')
-      }
-    }
+const NUM_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 
-    // Remaining league teams sorted by record
-    const remaining = leagueDivs
-      .flatMap(div => divisionMap[div] ?? [])
-      .filter(t => !divWinnerIds.has(t.teamId))
-      .sort((a, b) => b.wins - a.wins || a.losses - b.losses)
+// Deterministic race verdict line — the team page's teamIdentityLine pattern.
+// e.g. "Yankees lead by 2.5 with 68 to play — 71% to win it; three teams are
+// live for a wild card."
+function raceVerdict(
+  teams: TeamRow[],
+  odds: Map<number, PostseasonOdds>,
+  wcLiveCount: number,
+): string | null {
+  const leader = teams[0]
+  const second = teams[1]
+  if (!leader || !second) return null
+  const remaining = Math.max(0, 162 - leader.wins - leader.losses)
+  const leaderPct = Math.round(odds.get(leader.teamId)?.divPct ?? 0)
+  const gbRaw = parseFloat(second.gamesBack)
+  const gb = isNaN(gbRaw) ? 0 : gbRaw
 
-    remaining.slice(0, 3).forEach(t => result.set(t.teamId, 'wc'))
+  let race: string
+  if (leaderPct >= 97) {
+    race = `Race effectively over — ${leaderPct}% ${leader.nickname}.`
+  } else if (gb === 0) {
+    const secondPct = Math.round(odds.get(second.teamId)?.divPct ?? 0)
+    race = `${leader.nickname} and ${second.nickname} are tied with ${remaining} to play — ${leaderPct}% vs ${secondPct}% to win it.`
+  } else {
+    race = `${leader.nickname} lead by ${gb.toFixed(1)} with ${remaining} to play — ${leaderPct}% to win it.`
   }
-
-  return result
+  if (wcLiveCount > 0) {
+    const word = NUM_WORDS[wcLiveCount] ?? String(wcLiveCount)
+    race = race.replace(/\.$/, `; ${word} ${wcLiveCount === 1 ? 'team is' : 'teams are'} live for a wild card.`)
+  }
+  return race
 }
 
 interface Props {
@@ -98,24 +112,16 @@ export default async function DivisionPage({ params }: Props) {
   const divLabel = SLUG_TO_LABEL[slug]
   if (!divLabel) notFound()
 
-  const today = new Date().toISOString().slice(0, 10)
   const league = AL_DIVS.includes(divLabel) ? 'AL' : 'NL'
   const leagueDivs = league === 'AL' ? AL_DIVS : NL_DIVS
 
-  const [allBatting, allPitching, standings, todayGames] = await Promise.all([
+  const [allBatting, allPitching, standings] = await Promise.all([
     fetchAllTeamBattingStats(),
     fetchAllTeamPitchingStats(),
     fetchStandingsWithDivisions(),
-    fetchScheduleForDate(today),
   ])
 
-  const nextOpponentMap = new Map<number, string>()
-  for (const game of todayGames) {
-    nextOpponentMap.set(game.homeTeamId, game.awayTeamAbbreviation)
-    nextOpponentMap.set(game.awayTeamId, `@${game.homeTeamAbbreviation}`)
-  }
-
-  // Build divisionMap for all 6 divisions (needed for WC calc)
+  // Build divisionMap for all 6 divisions (needed for WC + division rankings)
   const divisionMap: Record<string, TeamRow[]> = {}
 
   for (const batting of allBatting) {
@@ -131,19 +137,27 @@ export default async function DivisionPage({ params }: Props) {
       gamesBack: record.gamesBack,
       divisionWins: record.divisionWins,
       divisionLosses: record.divisionLosses,
-      nextOpponent: nextOpponentMap.get(batting.teamId) ?? null,
+      divisionRank: record.divisionRank,
+      wildCardRank: record.wildCardRank,
+      wildCardGamesBack: record.wildCardGamesBack,
+      divisionLeader: record.divisionLeader,
+      streakCode: record.streakCode,
+      clinchIndicator: record.clinchIndicator,
+      lastTenWins: record.lastTenWins,
+      lastTenLosses: record.lastTenLosses,
     }
     if (!divisionMap[label]) divisionMap[label] = []
     divisionMap[label].push(row)
   }
 
   for (const teams of Object.values(divisionMap)) {
-    teams.sort((a, b) => b.wins - a.wins || a.losses - b.losses)
+    // API divisionRank first (it applies MLB's tiebreakers); record as fallback
+    teams.sort((a, b) => (a.divisionRank ?? 99) - (b.divisionRank ?? 99) || b.wins - a.wins || a.losses - b.losses)
   }
 
-  const playoffStatus = computePlayoffStatus(divisionMap)
+  const playoffStatus: Map<number, PlayoffStatus> = resolvePlayoffStatus(divisionMap)
 
-  // Overall rank (all 30 teams) for all 4 metric columns
+  // Overall rank (all 30 teams) for the metric columns
   const allTeams = DIVISION_ORDER.flatMap(d => divisionMap[d] ?? [])
   function nationalRankMap(key: keyof TeamRow, lowerBetter = false): Map<number, number> {
     const sorted = [...allTeams].sort((a, b) =>
@@ -154,7 +168,6 @@ export default async function DivisionPage({ params }: Props) {
   const overallRank = nationalRankMap('adjRunMarginPerGame')
   const offRank     = nationalRankMap('adjRunsScoredPerGame')
   const pitRank     = nationalRankMap('adjRunsAllowedPerGame', true)
-  const rdRank      = nationalRankMap('actualRdPerGame')
 
   // Division strength rank
   const divAvgMap = new Map(
@@ -169,12 +182,55 @@ export default async function DivisionPage({ params }: Props) {
 
   const thisTeams = divisionMap[divLabel] ?? []
 
-  // Wild card standings for the league (all 15 teams, used in WC section)
-  const leagueTeams = leagueDivs.flatMap(d => divisionMap[d] ?? [])
-  const leagueByRecord = [...leagueTeams].sort((a, b) => b.wins - a.wins || a.losses - b.losses)
+  // Postseason odds + projected records: same inputs (and seed) as the rankings
+  // page, so Proj W–L here matches the home page exactly.
+  const { remainingGames, projectionTeams } = await buildProjectionInputs(allTeams)
+  const divisionByTeamId = new Map(allTeams.map(t => {
+    const div = DIVISION_ORDER.find(d => (divisionMap[d] ?? []).some(x => x.teamId === t.teamId)) ?? ''
+    return [t.teamId, div] as const
+  }))
+  const odds = simulatePostseasonOdds(projectionTeams, divisionByTeamId, remainingGames)
+  const projRecords = finalizeProjectedRecords(odds)
 
-  // Last cutline: 6th place team's record (for GB-from-WC calc)
-  const wcCutTeam = leagueByRecord[5]
+  // Last-10 game results for the division's teams (sparkline) — non-essential,
+  // soft-failed so a schedule hiccup can't take down the standings.
+  const recentByTeam = new Map<number, ScheduleGame[]>(
+    await Promise.all(
+      thisTeams.map(async t =>
+        [t.teamId, await fetchRecentResults(t.teamId, 10).catch(() => [] as ScheduleGame[])] as const
+      )
+    )
+  )
+
+  // Remaining-schedule signal: average opponent season AdjRM/G over each
+  // division team's remaining games (KenPom's remaining-SOS analog).
+  const qualityById = new Map(allTeams.map(t => [t.teamId, t.adjRunMarginPerGame]))
+  function avgRemainingOpp(teamId: number, games: RemainingGame[]): number | null {
+    let sum = 0
+    let count = 0
+    for (const g of games) {
+      const oppId = g.homeTeamId === teamId ? g.awayTeamId : g.awayTeamId === teamId ? g.homeTeamId : null
+      if (oppId === null) continue
+      sum += qualityById.get(oppId) ?? 0
+      count++
+    }
+    return count > 0 ? sum / count : null
+  }
+  const remOpp = thisTeams
+    .map(t => ({ team: t, avg: avgRemainingOpp(t.teamId, remainingGames) }))
+    .filter((x): x is { team: TeamRow; avg: number } => x.avg !== null)
+    .sort((a, b) => a.avg - b.avg)
+  const easiest = remOpp[0]
+  const hardest = remOpp[remOpp.length - 1]
+  const schedNote = remOpp.length >= 2 && easiest.team.teamId !== hardest.team.teamId
+    ? ` Remaining schedule: ${easiest.team.nickname} have the easiest path (avg opp ${fmt(easiest.avg)} AdjRM/G), ${hardest.team.nickname} the hardest (${fmt(hardest.avg)}).`
+    : ''
+
+  // Wild-card standings: division leaders excluded, ordered by wildCardRank
+  const leagueTeams = leagueDivs.flatMap(d => divisionMap[d] ?? [])
+  const wcTeams = wildCardOrder(leagueTeams, playoffStatus)
+  const wcLiveCount = wcTeams.filter(t => (odds.get(t.teamId)?.playoffPct ?? 0) >= 10).length
+  const verdict = raceVerdict(thisTeams, odds, wcLiveCount)
 
   return (
     <div>
@@ -185,6 +241,19 @@ export default async function DivisionPage({ params }: Props) {
         </span>
       </div>
 
+      {/* Race verdict */}
+      {verdict && (
+        <p style={{
+          fontFamily: 'var(--font-serif)',
+          fontSize: '14px',
+          color: 'var(--color-text-secondary)',
+          margin: '0 0 12px',
+          lineHeight: 1.4,
+        }}>
+          {verdict}
+        </p>
+      )}
+
       {/* Division nav */}
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '16px' }}>
         {DIVISION_ORDER.map(label => {
@@ -194,15 +263,7 @@ export default async function DivisionPage({ params }: Props) {
             <Link
               key={label}
               href={`/divisions/${divSlug}`}
-              style={{
-                fontSize: '11px',
-                padding: '3px 8px',
-                borderRadius: '3px',
-                background: isActive ? 'var(--color-accent)' : 'var(--color-row-alt)',
-                color: isActive ? '#fff' : 'var(--color-text-muted)',
-                textDecoration: 'none',
-                fontWeight: isActive ? 600 : 400,
-              }}
+              className={`division-pill${isActive ? ' division-pill-active' : ''}`}
             >
               {label}
             </Link>
@@ -217,19 +278,21 @@ export default async function DivisionPage({ params }: Props) {
           <tr>
             <th colSpan={1} style={{ borderBottom: 'none', paddingBottom: 0 }} />
             <th colSpan={3} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Record</th>
-            <th colSpan={8} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Performance (national rank)</th>
-            <th style={{ borderBottom: 'none' }} />
+            <th colSpan={4} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Performance (national rank)</th>
+            <th colSpan={3} style={{ fontSize: '9px', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--color-text-muted)', borderBottom: 'none', paddingBottom: 0, textAlign: 'center' }}>Outlook</th>
           </tr>
           <tr>
             <th className="col-sticky th-left">Team</th>
             <th title="Overall win-loss record">W-L</th>
             <th title="Win-loss within this division">Div</th>
             <th title="Games behind division leader">GB</th>
-            <th colSpan={2} title="Adjusted Run Margin per game — park-adjusted runs scored minus runs allowed. Rank is national (all 30 teams).">AdjRM/G</th>
-            <th colSpan={2} title="Park-adjusted runs scored per game (higher is better). Rank is national (all 30 teams).">Off</th>
-            <th colSpan={2} title="Park-adjusted runs allowed per game (lower is better). Rank is national (all 30 teams).">Pit</th>
-            <th colSpan={2} title="Actual run differential per game. Rank is national (all 30 teams).">RD/G</th>
-            <th title="Today's opponent">Today</th>
+            <th className="th-left" title="Last 10 games, oldest to newest; current streak at right">L10</th>
+            <th title="Adjusted Run Margin per game — park-adjusted runs scored minus runs allowed. Small number is national rank (all 30 teams).">AdjRM/G</th>
+            <th title="Park-adjusted runs scored per game (higher is better). Small number is national rank.">Off</th>
+            <th title="Park-adjusted runs allowed per game (lower is better). Small number is national rank.">Pit</th>
+            <th className="th-divide" title="Projected final record — Monte Carlo simulation of every remaining game (10,000 seasons); matches the rankings page Proj column.">Proj</th>
+            <th title="Share of 10,000 simulated seasons in which this team wins the division">Div%</th>
+            <th title="Share of 10,000 simulated seasons in which this team reaches the postseason (division title or wild card)">PO%</th>
           </tr>
         </thead>
         <tbody>
@@ -239,37 +302,76 @@ export default async function DivisionPage({ params }: Props) {
             let rowClass = i % 2 === 1 ? 'row-odd' : 'row-even'
             if (status) rowClass += ' playoff-row'
             if (isCutline) rowClass += ' cutline-row'
+            const recent = recentByTeam.get(team.teamId) ?? []
+            const proj = projRecords.get(team.teamId)
+            const streakPositive = team.streakCode?.startsWith('W')
 
             return (
               <tr key={team.teamId} className={rowClass}>
                 <td className="col-sticky td-left td-primary">
-                  <Link href={`/teams/${team.abbreviation.toLowerCase()}`} className="table-link">
-                    {team.teamName}
-                  </Link>
+                  <TeamNameLink abbreviation={team.abbreviation} nickname={team.nickname} />
+                  {team.clinchIndicator && <span title="Clinched" style={{ marginLeft: '5px', fontSize: '9px', fontWeight: 700, color: 'var(--color-accent)' }}>{team.clinchIndicator}</span>}
                   {status === 'div' && <span style={{ marginLeft: '5px', fontSize: '9px', fontWeight: 700, color: 'var(--color-accent)', textTransform: 'uppercase' }}>DIV</span>}
                   {status === 'wc'  && <span style={{ marginLeft: '5px', fontSize: '9px', fontWeight: 700, color: 'var(--color-metric-pos)', textTransform: 'uppercase' }}>WC</span>}
                 </td>
                 <td>{team.wins}-{team.losses}</td>
                 <td className="td-muted">{team.divisionWins}-{team.divisionLosses}</td>
                 <td className="td-muted">{team.gamesBack}</td>
-                <td className={`td-metric-value${team.adjRunMarginPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.adjRunMarginPerGame)}</td>
-                <td className="rank-badge">{overallRank.get(team.teamId)}</td>
-                <td className="td-metric-value">{fmtRate(team.adjRunsScoredPerGame)}</td>
-                <td className="rank-badge">{offRank.get(team.teamId)}</td>
-                <td className="td-metric-value">{fmtRate(team.adjRunsAllowedPerGame)}</td>
-                <td className="rank-badge">{pitRank.get(team.teamId)}</td>
-                <td className={`td-metric-value${team.actualRdPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.actualRdPerGame)}</td>
-                <td className="rank-badge">{rdRank.get(team.teamId)}</td>
-                <td className="td-muted">{team.nextOpponent ?? '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'flex-start' }}>
+                    {recent.length > 0 ? (
+                      <FormSparkline games={recent} teamId={team.teamId} max={10} />
+                    ) : (
+                      <span className="td-muted">
+                        {team.lastTenWins !== undefined ? `${team.lastTenWins}-${team.lastTenLosses}` : '—'}
+                      </span>
+                    )}
+                    {team.streakCode && (
+                      <span style={{
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: '9px',
+                        fontWeight: 700,
+                        color: streakPositive ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)',
+                      }}>
+                        {team.streakCode}
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className={team.adjRunMarginPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'} style={{ whiteSpace: 'nowrap' }}>
+                  {fmt(team.adjRunMarginPerGame)}
+                  <span className="metric-rank">{overallRank.get(team.teamId)}</span>
+                </td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  {fmtRate(team.adjRunsScoredPerGame)}
+                  <span className="metric-rank">{offRank.get(team.teamId)}</span>
+                </td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  {fmtRate(team.adjRunsAllowedPerGame)}
+                  <span className="metric-rank">{pitRank.get(team.teamId)}</span>
+                </td>
+                <td className="td-divide" style={{ fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>
+                  {proj ? `${proj.wins}-${proj.losses}` : '—'}
+                </td>
+                <OddsCell pct={odds.get(team.teamId)?.divPct} />
+                <OddsCell pct={odds.get(team.teamId)?.playoffPct} />
               </tr>
             )
           })}
+          <tr>
+            <td colSpan={11} className="table-footnote">
+              Proj, Div% and PO% from a Monte Carlo simulation of every remaining game (10,000 seasons), using each team&apos;s quality blended with recent form and the actual remaining schedule.{schedNote}
+            </td>
+          </tr>
         </tbody>
       </table>
       </div>
 
       {/* Wild card standings */}
-      <div className="section-label" style={{ marginTop: '24px' }}>{league} Wild Card Standings</div>
+      <div className="section-label" style={{ marginTop: '24px' }}>
+        {league} Wild Card Standings
+        <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 'normal', marginLeft: '8px' }}>division leaders excluded</span>
+      </div>
       <div className="table-scroll">
       <table className="data-table" style={{ marginBottom: '20px' }}>
         <thead>
@@ -279,22 +381,17 @@ export default async function DivisionPage({ params }: Props) {
             <th>Div</th>
             <th>W-L</th>
             <th title="Win percentage">.PCT</th>
-            <th title="Games behind 6th place (last playoff spot)">GB</th>
-            <th colSpan={2} title="Adjusted Run Margin per game — park-adjusted runs scored minus runs allowed.">AdjRM/G</th>
+            <th title="Wild-card games back: +x.x = cushion over the cut, — = holding the last spot, x.x = games behind the cut">WCGB</th>
+            <th title="Adjusted Run Margin per game — park-adjusted runs scored minus runs allowed. Small number is national rank.">AdjRM/G</th>
+            <th title="Share of 10,000 simulated seasons in which this team reaches the postseason">PO%</th>
           </tr>
         </thead>
         <tbody>
-          {leagueByRecord.map((team, i) => {
-            const status = playoffStatus.get(team.teamId)
+          {wcTeams.map((team, i) => {
             const isInDiv = thisTeams.some(t => t.teamId === team.teamId)
-            const isCutline = i === 5
-            const gbFromCut = wcCutTeam
-              ? ((wcCutTeam.wins - team.wins) + (team.losses - wcCutTeam.losses)) / 2
-              : 0
-            const gbStr = i <= 5 ? (i === 0 && team.teamId === leagueByRecord[0].teamId ? '-' : `+${Math.max(0, (team.wins - wcCutTeam!.wins + wcCutTeam!.losses - team.losses) / 2).toFixed(1)}`) : gbFromCut.toFixed(1)
-
+            const isCutline = i === 2 // line below WC3, the last playoff spot
             let rowClass = i % 2 === 1 ? 'row-odd' : 'row-even'
-            if (status) rowClass += ' playoff-row'
+            if (i < 3) rowClass += ' playoff-row'
             if (isCutline) rowClass += ' cutline-row'
 
             // Find the division label for this team
@@ -307,18 +404,17 @@ export default async function DivisionPage({ params }: Props) {
               <tr key={team.teamId} className={rowClass} style={isInDiv ? { fontWeight: 600 } : {}}>
                 <td className="col-sticky-rank td-muted">{i + 1}</td>
                 <td className="col-sticky-team td-left td-primary">
-                  <Link href={`/teams/${team.abbreviation.toLowerCase()}`} className="table-link" style={isInDiv ? { fontWeight: 700 } : {}}>
-                    {team.teamName}
-                  </Link>
-                  {status === 'div' && <span style={{ marginLeft: '5px', fontSize: '9px', fontWeight: 700, color: 'var(--color-accent)' }}>DIV</span>}
-                  {status === 'wc'  && <span style={{ marginLeft: '5px', fontSize: '9px', fontWeight: 700, color: 'var(--color-metric-pos)' }}>WC</span>}
+                  <TeamNameLink abbreviation={team.abbreviation} nickname={team.nickname} />
                 </td>
                 <td className="td-muted">{divShort}</td>
                 <td>{team.wins}-{team.losses}</td>
                 <td className="td-muted">{winPct(team.wins, team.losses)}</td>
-                <td className="td-muted">{i < 6 ? '—' : gbStr}</td>
-                <td className={`td-metric-value${team.adjRunMarginPerGame >= 0 ? ' td-metric-pos' : ' td-metric-neg'}`}>{fmt(team.adjRunMarginPerGame)}</td>
-                <td className="rank-badge">{overallRank.get(team.teamId)}</td>
+                <td className="td-muted">{team.wildCardGamesBack === '-' ? '—' : team.wildCardGamesBack ?? '—'}</td>
+                <td className={team.adjRunMarginPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'} style={{ whiteSpace: 'nowrap' }}>
+                  {fmt(team.adjRunMarginPerGame)}
+                  <span className="metric-rank">{overallRank.get(team.teamId)}</span>
+                </td>
+                <OddsCell pct={odds.get(team.teamId)?.playoffPct} />
               </tr>
             )
           })}
