@@ -4,6 +4,29 @@ Items moved here from `IMPROVEMENTS.md` after shipping. Most recent at top.
 
 ---
 
+## 2026-06-11 Sub-page redesign — Games, Matchup, Divisions
+
+Three parallel implementation passes from the plans in `docs/plans/2026-06-09-*.md`, merged as one release.
+
+**Games page** (`feat: games page redesign`):
+- Hero strip with Best Game + Live Now callouts; probable-pitcher Starters column parsed from data the schedule fetch already hydrated (zero new API calls); live inning state (`● 6–3 · Bot 9`) via `hydrate=linescore`; Live → Upcoming → Final grouping with dividers, finals dimmed; quality as signed value + slate-rank badge, top 3 colored; team records and same-division tags; form arrows.
+- **Quality score explained**: footnote below the table + header tooltip. **Sort persisted** to localStorage (`gamesSort`). **Skeleton loading screen** for the slate.
+- New `lib/dates.ts` (`todayEastern`/`shiftDate`/`formatDateLabel`) — fixes the UTC-vs-ET date bug in `fetchTeamSchedule` and unifies date handling on games + rankings pages. `matchupQuality()` deduped into `lib/metrics.ts`.
+
+**Matchup page** (`feat: matchup page redesign`):
+- Hero (`#12 Red Sox @ #3 Yankees`) with records/streaks and a state-aware verdict strip (preview win% from the existing logistic, live score, or final) — display only, no formula changes.
+- Sections regrouped by question: linescore → H2H → Probable Starters (with throwing hand) → What to Watch → Players to Know → Lineups → Bullpens.
+- Bug fixes: `starter={null}` kept the "Today's Starter" row from ever rendering; **"What to Watch" now shows rule-based bullets before game day** instead of a bare placeholder; **AI text labeled** (Groq narrative only — rule bullets unlabeled); LinescoreTable `#ccc` hardcodes replaced with tokens; team hitting splits fetched for 2 teams instead of all 30.
+- **Groq cache drops 86400→3600 on game day**; narrative streams behind Suspense so the page no longer waits on the LLM; **skeleton loading screen**.
+
+**Divisions pages** (`feat: divisions pages become Division Races`):
+- **Playoff Picture shipped here** (integrated rather than a separate page): new `simulatePostseasonOdds()` Monte Carlo tally (same PRNG/seed/sims as `simulateSeason`, deterministic unit tests) feeding Div% / PO% / Proj W–L columns, per-league wild-card strips, race verdict line, streak/clinch annotations, remaining-schedule note.
+- Wild Card table fixed: previously full 15-team league standings mislabeled "Wild Card"; now excludes division leaders, sorts by `wildCardRank`, shows `+x.x` cushion. Standings parser extended with `divisionRank`/`wildCardRank`/`wildCardGamesBack`/`divisionLeader`/streak/clinch.
+- **Rank merged into stat cell** (`.metric-rank`), hero strip with tightest-race + hottest-team callouts, team-color pips, L10 from the standings response (no extra fetches), FormSparkline on detail pages, nav pills tokenized (no `#fff`).
+- `TEAM_COLORS` deduped into `lib/teamConstants.ts`; projection builder extracted to `lib/projections.ts` (rankings output unchanged); `computePlayoffStatus` deduped into `lib/divisions.ts`.
+
+Backlog items shipped by this release: Playoff Picture view, timezone inconsistency, Groq cache on game day, matchup layout refresh, "What to Watch" blank before game day, AI disclosure, quality unexplained, games sort persistence, division rank+stat layout, skeletons (games + matchup).
+
 ## 2026-06-09 Injury Adjustment (Phase 3 of metric redesign)
 
 - **Current-state metric now accounts for the IL**: Games and matchup pages subtract each team's injured-list production from its current-state run margin, per the design doc formula `injuryDelta = −Σ(seasonWAR ÷ teamGamesPlayed × runsPerWin)`. IL status comes from the 40-man roster endpoint (status codes D7/D10/D15/D60) — the same URL the app already fetches, so Next's cache dedupes the calls. WAR per IL player: oWAR for batters, FIP WAR for pitchers, both for two-way players; players with no season stats contribute 0 (no established production = no measurable loss), and sub-replacement players nudge the delta slightly positive by design.

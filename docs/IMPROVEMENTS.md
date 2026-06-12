@@ -12,8 +12,6 @@ Each item includes: **Priority** (High/Medium/Low) · **Lift** (effort) · **Imp
 
 - **Season year hardcoded**: `'2026'` is hardcoded in `mlb-api.ts` and "2026 MLB Rankings" is hardcoded in `app/page.tsx`. Will silently break at the next season boundary. Should derive from current date. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-29)*
 
-- **"Playoff Picture" view (extends the season projection)**: The projected W–L column on the rankings is backed by `simulateSeason()`, a Monte Carlo over every remaining game — which already produces a full distribution of outcomes, not just the mean. Build a dedicated view that surfaces that distribution: projected final standings by division + wild-card race, and playoff odds (% to win division / make playoffs / earn a bye) computed by tallying seedings across the simulated seasons. Editorial framing per the KenPom-for-baseball philosophy. **Priority: Medium · Lift: Medium · Impact: High** *(2026-06-04)*
-
 - **Matchup prediction formula seems miscalibrated**: The single-game projection on the matchup page (`projRd = homeCurrentState + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME − awayCurrentState`, run through a win-probability logistic) produces margins that feel off — e.g. a clearly stronger team shown as "favored by 0.24 runs." Audit the home-field constant, the recent-form blend weight, and the logistic slope `k` against actual game outcomes. **Priority: Medium · Lift: High · Impact: High** *(2026-05-30)*
 
 ---
@@ -22,35 +20,21 @@ Each item includes: **Priority** (High/Medium/Low) · **Lift** (effort) · **Imp
 
 - **No API error handling on any page**: Every page uses `Promise.all()` with no try/catch. If any one API call fails, the entire page crashes to the error boundary. Should handle partial failures gracefully — show what loaded, surface a soft error for what didn't. **Priority: High · Lift: Medium · Impact: High** *(2026-05-29)*
 
-- **Matchup page 30-second timeout**: `export const maxDuration = 30` on the matchup page is a workaround for slow API calls, not a fix. Page likely takes 10+ seconds regularly. Should audit which of the ~11 parallel calls is slow and optimize (cache, reduce, or parallelize differently). **Priority: Medium · Lift: Medium · Impact: Medium** *(2026-05-29)*
+- **Matchup page 30-second timeout**: `export const maxDuration = 30` on the matchup page is a workaround for slow API calls, not a fix. The 2026-06-11 redesign streamed the Groq narrative behind Suspense and cut hitting-splits fetches 30→2; measure whether the remaining calls still need the 30s ceiling before lowering it. **Priority: Medium · Lift: Medium · Impact: Medium** *(2026-05-29, updated 2026-06-11)*
 
-- **Timezone inconsistency across pages**: Some pages use `new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' })`, others use `new Date().toISOString()`. For a baseball site where game dates matter, a mismatch can show wrong games near midnight. Should be one shared utility function. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-29)*
-
-- **Code duplication — shared utilities missing**: `TEAM_COLORS` map appears verbatim in `LeaderboardTabs.tsx` and `SortableTable.tsx`. `fmtRate()` formatter is copy-pasted into 4+ components. Color helpers (`qColor`, `hiColor`, `loColor`) are duplicated across `BatterTable`, `StarterTable`, and `LeaderboardTabs`. Date utilities (DAYS/MONTHS arrays) are redefined in multiple files. Should live in `lib/formatters.ts` and `lib/teamConstants.ts`. **Priority: Low · Lift: Medium · Impact: Medium** *(2026-05-29)*
+- **Code duplication — shared utilities missing**: `fmtRate()` formatter is copy-pasted into 4+ components. Color helpers (`qColor`, `hiColor`, `loColor`) are duplicated across `BatterTable`, `StarterTable`, and `LeaderboardTabs`. Date utilities (DAYS/MONTHS arrays) are redefined in multiple files. Should live in `lib/formatters.ts`. (`TEAM_COLORS` extracted to `lib/teamConstants.ts` 2026-06-11.) **Priority: Low · Lift: Medium · Impact: Medium** *(2026-05-29)*
 
 - **Magic numbers scattered across codebase**: Thresholds like star player rank (20), notable win/loss streak (3/4 games), leaderboard display limit (50), quality gap threshold (15), Pythagorean exponent (1.83) are hardcoded inline throughout components with no explanation. Should all be named constants in `lib/constants.ts`. **Priority: Low · Lift: Medium · Impact: Medium** *(2026-05-29)*
-
-- **Groq narrative cache too long for live games**: AI preview is cached for 24 hours (`revalidate: 86400`). For a game that starts at 7pm, the narrative is stale by the middle innings. Should drop to a shorter window on game day. **Priority: Low · Lift: Low · Impact: Medium** *(2026-05-29)*
 
 ---
 
 ## UX & Design
 
-- **Matchup page layout refresh**: The matchup page layout needs rework — visual hierarchy, spacing, and section ordering all feel off. Do a full design pass on how the head-to-head metrics, lineups, starters, and "What to Watch" are arranged. **Priority: High · Lift: Medium · Impact: Medium** *(2026-05-30)*
+- **Loading states — remaining pages**: Games and matchup now have skeleton loading screens (2026-06-11); rankings, team, divisions, and leaderboard `loading.tsx` files still show plain text. The `.skeleton` CSS in `globals.css` is ready to reuse. **Priority: Low · Lift: Low · Impact: Medium** *(2026-05-29, narrowed 2026-06-11)*
 
-- **Loading states — no skeleton screens**: All `loading.tsx` files show plain text only. During the 3–5 second data fetch, users see essentially a blank screen. Skeleton screens or placeholder rows would significantly improve perceived performance. **Priority: Medium · Lift: Medium · Impact: Medium** *(2026-05-29)*
+- **Leaderboard tab not persisted on refresh**: Leaderboard tab (batters vs. pitchers) resets on page refresh. Games sort persistence shipped 2026-06-11 (`gamesSort` in localStorage) — follow the same pattern. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-29, narrowed 2026-06-11)*
 
-- **"What to Watch" blank before game day**: For upcoming games, the "What to Watch" section renders empty with no explanation. Should show a placeholder (e.g. "Preview available on game day") or a rule-based preview using season stats. **Priority: Low · Lift: Low · Impact: Medium** *(2026-05-29)*
-
-- **AI narrative has no disclosure**: No indication anywhere that "What to Watch" narratives are AI-generated. Should add a small label for transparency. **Priority: Medium · Lift: Low · Impact: Low** *(2026-05-29)*
-
-- **"Quality" score unexplained in games table**: The quality column is never defined for users. Should add a tooltip or footnote similar to how Net AdjR is explained in the footer. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-29)*
-
-- **Sort/tab state not persisted on refresh**: Games table sort order and leaderboard tab (batters vs. pitchers) both reset on page refresh. Should persist to localStorage like the theme toggle does. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-29)*
-
-- **Hardcoded hex colors in components**: `LineupGrid.tsx` hardcodes `#4a7fb5` and `#c8432d` for handedness borders. `ThemeToggle.tsx` hardcodes `rgba(255,255,255,0.12)` for the slider. Violates the design system rule: always use CSS custom properties, never hardcode hex. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-29)*
-
-- **Division standings — tighter stat + rank layout**: Rank badge and stat value sit in separate cells that feel visually disconnected. Should combine into a single cell so rank reads as context for the number rather than a standalone column. **Priority: Low · Lift: Low · Impact: Low** *(2026-05-06)*
+- **Hardcoded hex colors in components**: `LineupGrid.tsx` hardcodes `#4a7fb5` and `#c8432d` for handedness borders (plus the matching `.legend-swatch-l/-s` rules in `globals.css`). `ThemeToggle.tsx` hardcodes `rgba(255,255,255,0.12)` for the slider. Violates the design system rule: always use CSS custom properties, never hardcode hex. (LinescoreTable `#ccc` and division nav-pill `#fff` fixed 2026-06-11.) **Priority: Low · Lift: Low · Impact: Low** *(2026-05-29)*
 
 - **Dark/light mode toggle hidden by leaderboard nav items on mobile**: New leaderboard links pushed the toggle out of view on small screens. **Priority: Medium · Lift: Low · Impact: Medium** *(logged earlier)*
 
