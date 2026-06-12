@@ -6,6 +6,7 @@
   --color-hero-text-muted: rgba(20,20,20,0.35);
   --color-hero-subtext: rgba(20,20,20,0.28);
   --color-accent: #c8432d;
+  --color-on-accent: #ffffff;   /* text on accent-filled elements (same in both themes) */
   --color-body-bg: #f5f3ef;
   --color-surface: #ffffff;
   --color-text-primary: #141414;
@@ -46,6 +47,7 @@
   --color-hero-text-muted: rgba(200,150,80,0.5);
   --color-hero-subtext: rgba(255,255,255,0.2);
   --color-accent: #c8432d;
+  --color-on-accent: #ffffff;
   --color-body-bg: #0d0d0f;
   --color-surface: #111114;
   --color-text-primary: #f0ede8;
@@ -627,6 +629,47 @@ a:hover .team-name-link {
 .data-table td.td-metric-value {
   padding: 4px 1px 4px 6px;
   white-space: nowrap;
+}
+
+/* Inline national-rank suffix inside a metric value cell — replaces the old
+   td-metric-value + rank-badge cell pair (SortableTable's pattern). */
+.metric-rank {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--color-text-muted);
+  margin-left: 3px;
+  font-weight: 400;
+}
+
+/* Division nav pills (divisions detail page) */
+.division-pill {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: var(--color-row-alt);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.division-pill:hover {
+  color: var(--color-text-primary);
+}
+
+.division-pill-active {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+
+.division-pill-active:hover {
+  color: var(--color-on-accent);
+}
+
+/* Form sparkline inside a table cell — drop the standalone bottom margin */
+.data-table .form-sparkline {
+  margin: 0;
+  justify-content: flex-end;
 }
 
 /* Left divider between metric groups */

@@ -209,6 +209,128 @@ export function simulateSeason(
   return result
 }
 
+// Postseason odds for one team out of the Monte Carlo, as percentages (0–100).
+export interface PostseasonOdds {
+  divPct: number      // % of sims winning the division
+  playoffPct: number  // % of sims reaching the postseason (division title or wild card)
+  byePct: number      // % of sims earning a first-round bye (top-2 division winners per league)
+  projWins: number    // mean projected wins — matches simulateSeason exactly (same seed/stream)
+  projLosses: number
+}
+
+// Monte Carlo postseason odds — a sibling of simulateSeason that retains per-sim
+// outcomes so it can tally division titles, playoff berths (12-team format:
+// 3 division winners + 3 wild cards per league), and byes (top-2 division
+// winners per league). divisionByTeamId maps teamId -> division label (e.g.
+// 'AL East'); the league is the label's first token. Ties (division, wild-card
+// cut, bye seeding) are broken randomly per sim — standard for published odds.
+//
+// Game outcomes are drawn from the same seeded PRNG stream as simulateSeason
+// (tiebreaks use a separate stream), so projWins/projLosses here are
+// bit-identical to simulateSeason's and the rankings page Proj column.
+export function simulatePostseasonOdds(
+  teams: ProjectionTeam[],
+  divisionByTeamId: Map<number, string>,
+  remainingGames: RemainingGame[],
+  sims: number = SEASON_SIM_COUNT,
+  seed: number = 0x5eed,
+): Map<number, PostseasonOdds> {
+  const rand = mulberry32(seed)
+  const tieRand = mulberry32((seed ^ 0x9e3779b9) >>> 0)
+
+  const n = teams.length
+  const idxById = new Map(teams.map((t, i) => [t.teamId, i]))
+  const qualityById = new Map(teams.map(t => [t.teamId, t.quality]))
+
+  const gameProbs = remainingGames.map(g =>
+    gameWinProb(qualityById.get(g.homeTeamId) ?? 0, qualityById.get(g.awayTeamId) ?? 0),
+  )
+
+  const remainingCount = new Map<number, number>()
+  for (const g of remainingGames) {
+    remainingCount.set(g.homeTeamId, (remainingCount.get(g.homeTeamId) ?? 0) + 1)
+    remainingCount.set(g.awayTeamId, (remainingCount.get(g.awayTeamId) ?? 0) + 1)
+  }
+
+  // Group team indices by division, divisions by league
+  const divisionMembers = new Map<string, number[]>()
+  for (const t of teams) {
+    const div = divisionByTeamId.get(t.teamId)
+    if (!div) continue
+    if (!divisionMembers.has(div)) divisionMembers.set(div, [])
+    divisionMembers.get(div)!.push(idxById.get(t.teamId)!)
+  }
+  const leagueDivisions = new Map<string, string[]>()
+  for (const div of divisionMembers.keys()) {
+    const league = div.split(' ')[0]
+    if (!leagueDivisions.has(league)) leagueDivisions.set(league, [])
+    leagueDivisions.get(league)!.push(div)
+  }
+
+  const simWinTotals = new Float64Array(n) // summed sim wins (excluding banked) across sims
+  const divCount = new Float64Array(n)
+  const playoffCount = new Float64Array(n)
+  const byeCount = new Float64Array(n)
+  const simWins = new Float64Array(n)
+  const jitter = new Float64Array(n)
+
+  for (let s = 0; s < sims; s++) {
+    for (let i = 0; i < n; i++) simWins[i] = teams[i].wins
+    for (let i = 0; i < remainingGames.length; i++) {
+      const g = remainingGames[i]
+      const wi = idxById.get(rand() < gameProbs[i] ? g.homeTeamId : g.awayTeamId)
+      if (wi !== undefined) simWins[wi]++
+    }
+    // Fresh per-sim jitter so repeated ties split randomly across sims
+    for (let i = 0; i < n; i++) jitter[i] = tieRand()
+
+    for (const divs of leagueDivisions.values()) {
+      const winners: number[] = []
+      const inPlayoffs = new Set<number>()
+      for (const div of divs) {
+        const members = divisionMembers.get(div)!
+        let best = members[0]
+        for (const m of members) {
+          if (simWins[m] > simWins[best] || (simWins[m] === simWins[best] && jitter[m] > jitter[best])) best = m
+        }
+        winners.push(best)
+        divCount[best]++
+        inPlayoffs.add(best)
+      }
+      winners.sort((a, b) => simWins[b] - simWins[a] || jitter[b] - jitter[a])
+      for (let k = 0; k < Math.min(2, winners.length); k++) byeCount[winners[k]]++
+
+      const rest: number[] = []
+      for (const div of divs) {
+        for (const m of divisionMembers.get(div)!) if (!inPlayoffs.has(m)) rest.push(m)
+      }
+      rest.sort((a, b) => simWins[b] - simWins[a] || jitter[b] - jitter[a])
+      for (let k = 0; k < Math.min(3, rest.length); k++) inPlayoffs.add(rest[k])
+      for (const m of inPlayoffs) playoffCount[m]++
+    }
+
+    for (let i = 0; i < n; i++) simWinTotals[i] += simWins[i] - teams[i].wins
+  }
+
+  const pct = (count: number) => Math.round((count / sims) * 1000) / 10
+  const result = new Map<number, PostseasonOdds>()
+  for (let i = 0; i < n; i++) {
+    const t = teams[i]
+    const meanSimWins = simWinTotals[i] / sims
+    const projWins = t.wins + meanSimWins
+    const totalGames = t.wins + t.losses + (remainingCount.get(t.teamId) ?? 0)
+    const projLosses = totalGames - projWins
+    result.set(t.teamId, {
+      divPct: pct(divCount[i]),
+      playoffPct: pct(playoffCount[i]),
+      byePct: pct(byeCount[i]),
+      projWins: Math.round(projWins * 10) / 10,
+      projLosses: Math.round(projLosses * 10) / 10,
+    })
+  }
+  return result
+}
+
 // Turn the (fractional, possibly short-of-162) projected win totals into clean
 // integer records that each sum to a full `gamesPerTeam` season AND whose league
 // wins sum to the exact league total (30 × 162 / 2 = 2,430). Largest-remainder

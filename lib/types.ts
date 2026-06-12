@@ -144,6 +144,16 @@ export interface StandingRecord {
   gamesBack: string      // e.g. "2.0" or "-" for division leader
   divisionWins: number   // wins within division only
   divisionLosses: number // losses within division only
+  // Race fields the same standings response already returns (all optional —
+  // pages fall back to computing playoff status from records when absent).
+  divisionRank?: number      // 1 = division leader
+  wildCardRank?: number      // 1–12 among non-division-leaders; absent for leaders
+  wildCardGamesBack?: string // '+1.5' cushion for holders, '-' at the cut, '2.0' for chasers
+  divisionLeader?: boolean
+  streakCode?: string        // e.g. 'W4', 'L2'
+  clinchIndicator?: string   // e.g. 'x'/'y' once something is clinched; absent otherwise
+  lastTenWins?: number       // from the 'lastTen' split record
+  lastTenLosses?: number
 }
 
 // League-wide rank lookups computed from full-season player stats.

@@ -1,6 +1,7 @@
 import React from 'react'
-import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate, fetchRecentResults, fetchTeamSchedule } from '@/lib/mlb-api'
-import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, simulateSeason, finalizeProjectedRecords, type ProjectionTeam, type RemainingGame } from '@/lib/metrics'
+import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate } from '@/lib/mlb-api'
+import { buildTeamMetrics, simulateSeason, finalizeProjectedRecords } from '@/lib/metrics'
+import { buildProjectionInputs } from '@/lib/projections'
 import SortableTable from '@/components/SortableTable'
 import TonightsBanner, { type TonightGame } from '@/components/TonightsBanner'
 import type { TeamMetrics } from '@/lib/types'
@@ -42,37 +43,12 @@ export default async function RankingsPage() {
     [...teams].sort((a, b) => b.adjRunMarginPerGame - a.adjRunMarginPerGame).map((t, i) => [t.teamId, i + 1])
   )
 
-  // Last-15-games park-adjusted run margin per team, for the recent-form (L15) column
-  const recentEntries = await Promise.all(
-    teams.map(async t => {
-      const games = await fetchRecentResults(t.teamId, 15)
-      const recent = calculateRecentRunMargin(games, t.teamId)
-      return [t.teamId, recent?.margin ?? null] as const
-    })
-  )
-  const recentMargins: Record<number, number | null> = Object.fromEntries(recentEntries)
-
   // Season projection: Monte Carlo over every remaining game. Each team's quality is
   // its season AdjRM/G blended with its last-15 recent form (overall + recent), so
   // the projection reflects both. Projected wins reconcile to 2,430 across the league.
-  const teamSchedules = await Promise.all(teams.map(t => fetchTeamSchedule(t.teamId)))
-  const remainingMap = new Map<number, RemainingGame>()
-  for (const sched of teamSchedules) {
-    for (const g of sched) {
-      if (g.homeScore !== undefined || g.awayScore !== undefined) continue // already played
-      if (!remainingMap.has(g.gameId)) {
-        remainingMap.set(g.gameId, { homeTeamId: g.homeTeamId, awayTeamId: g.awayTeamId })
-      }
-    }
-  }
-  const remainingGames = [...remainingMap.values()]
-
-  const projectionTeams: ProjectionTeam[] = teams.map(t => ({
-    teamId: t.teamId,
-    wins: t.wins,
-    losses: t.losses,
-    quality: blendRunMargin(t.adjRunMarginPerGame, recentMargins[t.teamId] ?? null),
-  }))
+  // Inputs (L15 margins, remaining schedule, blended quality) are built by the shared
+  // lib/projections.ts builder so the divisions pages project from identical inputs.
+  const { recentMargins, remainingGames, projectionTeams } = await buildProjectionInputs(teams)
   const projMap = simulateSeason(projectionTeams, remainingGames)
   // Reconcile to clean integer records: each sums to 162, league wins sum to 2,430.
   const finalRecords = finalizeProjectedRecords(projMap)
