@@ -151,10 +151,13 @@ Rules:
   }
 }
 
-export function generateGameNarrative(gameId: number, ctx: GameNarrativeContext): Promise<string | null> {
+export function generateGameNarrative(gameId: number, ctx: GameNarrativeContext, gameDate?: string): Promise<string | null> {
+  // On game day, refresh hourly so a narrative generated at noon isn't stale mid-game
+  const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+  const revalidate = gameDate === todayET ? 3600 : 86400
   return unstable_cache(
     () => generateGameNarrativeRaw(ctx),
     ['game-narrative', gameId.toString()],
-    { revalidate: 86400, tags: [`game-narrative-${gameId}`] },
+    { revalidate, tags: [`game-narrative-${gameId}`] },
   )()
 }
