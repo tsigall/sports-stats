@@ -9,6 +9,7 @@ Design system reference for the MLB Stats app. Read this before making any UI, l
 This is a **data-forward, editorial** interface — think The Athletic or FanGraphs, not a dashboard SaaS app. The aesthetic is newspaper-inspired: warm paper tones, serif headlines, dense tables with minimal chrome. Every design decision should serve legibility of statistical data, not visual flair.
 
 Principles:
+- Write for knowledgeable sports users. Keep explanatory copy minimal; avoid introductory slogans, basic metric tutorials, and routine sample-size caveats. Prefer concise labels and actionable error states.
 - Information density is a feature, not a problem to solve
 - Whitespace is used sparingly and intentionally
 - The red accent (`#c8432d`) is reserved for active/selected states and top-performing metrics — do not use it decoratively
