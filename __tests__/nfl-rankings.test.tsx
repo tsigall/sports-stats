@@ -1,0 +1,31 @@
+import React from 'react'
+import '@testing-library/jest-dom/vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it } from 'vitest'
+import NflRankings from '../components/NflRankings'
+import type { NflEpaTeam } from '../lib/nfl-epa'
+
+afterEach(cleanup)
+const base = { offense: 0.1, defense: -0.1, offSuccess: 0.5, defSuccess: 0.4, offPlays: 60, defPlays: 60, abbreviation: 'TST', wins: 1, losses: 0, ties: 0, games: 1, pointsFor: 20, pointsAgainst: 10, scored: 20, allowed: 10 }
+const teams: NflEpaTeam[] = [
+  { ...base, id: '1', name: 'Alpha', conference: 'AFC', margin: 10, net: 0.2 },
+  { ...base, id: '2', name: 'Beta', conference: 'NFC', margin: -5, net: -0.1, defense: 0.2, allowed: 25 },
+  { ...base, id: '3', name: 'Gamma', conference: 'AFC', margin: null, net: null, defense: null, allowed: null },
+]
+it('filters conferences while preserving league rank and missing metrics', () => {
+  render(<NflRankings teams={teams} />)
+  fireEvent.click(screen.getByRole('button', { name: 'NFC' }))
+  expect(screen.queryByText('Alpha')).not.toBeInTheDocument()
+  expect(within(screen.getAllByRole('row')[1]).getByText('2')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'All 32 teams' }))
+  expect(screen.getByText('Gamma')).toBeInTheDocument()
+})
+it('sorts lower defensive EPA first then reverses, keeping missing values last', () => {
+  render(<NflRankings teams={teams} />)
+  const button = screen.getByRole('button', { name: /Def EPA/ })
+  fireEvent.click(button)
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent('Alpha')
+  fireEvent.click(button)
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent('Beta')
+  expect(screen.getAllByRole('row')[3]).toHaveTextContent('Gamma')
+})

@@ -1519,3 +1519,58 @@ a:hover .team-name-link {
 .matchup-verdict-detail {
   color: var(--color-text-muted);
 }
+
+/* Sport navigation and NFL: shared editorial palette, independent statistics. */
+.sport-switch { display: flex; align-items: center; gap: 4px; margin-right: 16px; }
+.sport-switch a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--color-on-accent); opacity: .6; text-decoration: none; font-size: 12px; }
+.sport-switch .sport-active { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
+.sport-pages { display: flex; }
+.nfl-page { padding-bottom: 12px; }
+.nfl-hero { margin: 0 -12px 16px; padding: 24px; border-bottom: 1px solid var(--color-hero-border); }
+.nfl-hero h1 { font-family: var(--font-serif); font-size: 26px; font-weight: 400; margin: 6px 0; }
+.nfl-hero p, .nfl-method, .nfl-notice { font-size: 12px; line-height: 1.7; color: var(--color-text-secondary); }
+.nfl-hero .nfl-eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+.nfl-notice { padding: 12px 16px; border-left: 2px solid var(--color-border); background: var(--color-row-alt); margin: 16px 0; }
+.nfl-notice h2, .nfl-method h2 { font-family: var(--font-serif); font-size: 20px; font-weight: 500; }
+.nfl-filters, .nfl-week-nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.nfl-filters button, .nfl-week-nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text-primary); font-size: 12px; cursor: pointer; text-decoration: none; }
+.nfl-filters button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
+.nfl-table-scroll { display: block; }
+.nfl-table { width: 100%; min-width: 620px; }
+.nfl-table th button { min-height: 44px; background: none; border: 0; color: inherit; cursor: pointer; font: inherit; }
+.nfl-table thead th[aria-sort="ascending"], .nfl-table thead th[aria-sort="descending"] { color: var(--color-accent); }
+.nfl-table tbody td, .nfl-table tbody th { padding: 9px 8px; font-size: 12px; }
+.nfl-table tbody td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.nfl-table tbody th { font-weight: 500; }
+.nfl-method { margin: 24px 0; max-width: 720px; }
+.nfl-method a, .nfl-game a, .nfl-notice a { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.nfl-games { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--color-border); }
+.nfl-game { padding: 18px 12px; border-bottom: 1px solid var(--color-border); }
+.nfl-game-status { font-size: 11px; color: var(--color-text-secondary); margin: 0 0 14px; }
+.nfl-game-team { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; margin: 8px 0; }
+.nfl-game-team small { font-size: 10px; color: var(--color-text-secondary); }
+.nfl-game-team strong { font-family: var(--font-mono); }
+.nfl-game-detail { font-size: 11px; color: var(--color-text-secondary); line-height: 1.7; }
+.nfl-game a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; }
+.sports-nav a:focus-visible, .nfl-page :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.nfl-footer { color: var(--color-text-secondary); }
+@media (min-width: 700px) { .nfl-games { grid-template-columns: 1fr 1fr; } .nfl-game:nth-child(odd) { border-right: 1px solid var(--color-border); } }
+@media (max-width: 768px) {
+  .sports-nav { flex-wrap: wrap; padding: 0 12px !important; }
+  .sports-nav .nav-brand { margin-right: 12px !important; }
+  .sport-switch { margin-right: 0; }
+  .sport-pages { order: 3; width: 100%; }
+  .sport-pages .nav-link { flex: 1; justify-content: center; padding: 0 8px; }
+  .nfl-table tbody th { position: sticky; left: 0; background: var(--color-body-bg); }
+  .nfl-table .row-odd th { background: var(--color-row-alt); }
+}
+
+/* Team branding uses provider colors as data-driven custom properties. */
+.nfl-epa-table { min-width: 940px; }
+.nfl-table .nfl-team-cell { text-transform: none; letter-spacing: 0; white-space: nowrap; text-align: left; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
+.nfl-team-cell > span { display: inline-block; vertical-align: middle; }
+.nfl-team-mark { width: 5px; height: 30px; margin-right: 10px; background: var(--team-primary, var(--color-border)); border-bottom: 9px solid var(--team-secondary, var(--color-border)); outline: 1px solid var(--color-border); }
+.nfl-team-name { display: block; font-size: 12px; }
+.nfl-team-meta { display: block; margin-top: 3px; font-size: 10px; color: var(--color-text-secondary); font-weight: 400; }
+.nfl-epa-table tbody td { font-size: 11px; }
+.nfl-epa-table tbody th { z-index: 1; }

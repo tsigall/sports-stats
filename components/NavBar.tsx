@@ -6,10 +6,13 @@ import ThemeToggle from './ThemeToggle'
 
 export default function NavBar() {
   const pathname = usePathname()
+  const isNfl = pathname === '/nfl' || pathname.startsWith('/nfl/')
 
   function navClass(href: string) {
     let active = false
-    if (href === '/') active = pathname === '/'
+    if (href === '/nfl') active = pathname === '/nfl'
+    else if (href === '/nfl/games') active = pathname.startsWith('/nfl/games')
+    else if (href === '/') active = pathname === '/'
     else if (href === '/games') active = pathname.startsWith('/games')
     else if (href === '/divisions') active = pathname === '/divisions' || pathname.startsWith('/divisions/')
     else if (href === '/leaderboards') active = pathname.startsWith('/leaderboards')
@@ -17,14 +20,14 @@ export default function NavBar() {
   }
 
   return (
-    <nav style={{
+    <nav className="sports-nav" aria-label="Main navigation" style={{
       background: 'var(--color-header-bg)',
       borderBottom: '2px solid var(--color-accent)',
       padding: '0 24px',
       display: 'flex',
       gap: 0,
       alignItems: 'center',
-      height: '46px',
+      minHeight: '46px',
       position: 'sticky',
       top: 0,
       zIndex: 100,
@@ -40,8 +43,17 @@ export default function NavBar() {
         marginRight: '24px',
         flexShrink: 0,
       }}>
-        MLB Stats
+        Sports Stats
       </Link>
+      <div className="sport-switch" aria-label="Choose sport">
+        <Link href="/" className={!isNfl ? 'sport-active' : ''} aria-current={!isNfl ? 'true' : undefined}>MLB</Link>
+        <Link href="/nfl" className={isNfl ? 'sport-active' : ''} aria-current={isNfl ? 'true' : undefined}>NFL</Link>
+      </div>
+      <div className="sport-pages">
+      {isNfl ? <>
+        <Link href="/nfl" className={navClass('/nfl')} aria-current={pathname === '/nfl' ? 'page' : undefined}>Rankings</Link>
+        <Link href="/nfl/games" className={navClass('/nfl/games')} aria-current={pathname === '/nfl/games' ? 'page' : undefined}>Weekly Games</Link>
+      </> : <>
       <Link href="/" className={navClass('/')}>
         Rankings
       </Link>
@@ -56,6 +68,8 @@ export default function NavBar() {
         <span className="nav-lb-full">Leaderboards</span>
         <span className="nav-lb-short">Leaders</span>
       </Link>
+      </>}
+      </div>
       <div style={{ marginLeft: 'auto', flexShrink: 0 }}>
         <ThemeToggle />
       </div>

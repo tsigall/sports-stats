@@ -1,16 +1,16 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import NavBar from '@/components/NavBar'
-import LastUpdated from '@/components/LastUpdated'
+import SportFooter from '@/components/SportFooter'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Analytics } from '@vercel/analytics/next'
 
 export const metadata: Metadata = {
   title: {
-    template: '%s · MLB Stats',
-    default: 'MLB Stats',
+    template: '%s · Sports Stats',
+    default: 'Sports Stats',
   },
-  description: 'Advanced MLB team analytics — WAR-based rankings, matchups, and more.',
+  description: 'MLB and NFL team analytics — rankings, matchups, and weekly scores.',
 }
 
 export default function RootLayout({
@@ -41,22 +41,7 @@ export default function RootLayout({
         <main className="site-main">
           {children}
         </main>
-        <footer className="site-footer">
-          <div>
-            Cell colors show league rank quartile —{' '}
-            <span style={{ color: 'var(--color-metric-pos)', fontWeight: 600 }}>green</span> = top 25%,{' '}
-            <span style={{ color: 'var(--color-metric-neg)', fontWeight: 600 }}>red</span> = bottom 25% among qualified
-            MLB players (100+ PA batters, 20+ IP pitchers). WAR uses fixed thresholds.
-          </div>
-          <div>
-            AdjRM/G = park-adjusted run margin per game — how many runs a team would outscore a
-            league-average team by, at a neutral park. Off = adjusted runs scored per game; Pit =
-            adjusted runs allowed per game (lower is better). Data: MLB Stats API.
-          </div>
-          <div>
-            <LastUpdated isoTime={new Date().toISOString()} />
-          </div>
-        </footer>
+        <SportFooter updatedAt={new Date().toISOString()} />
         <SpeedInsights />
         <Analytics />
       </body>

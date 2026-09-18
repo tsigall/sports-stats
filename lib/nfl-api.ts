@@ -1,0 +1,121 @@
+/** ESPN's public feeds are an unofficial integration; validate at the boundary. */
+export interface NflTeam {
+  id: string
+  name: string
+  abbreviation: string
+  conference: string
+  wins: number
+  losses: number
+  ties: number
+  games: number
+  pointsFor: number | null
+  pointsAgainst: number | null
+  margin: number | null
+  scored: number | null
+  allowed: number | null
+}
+export interface NflGame {
+  id: string
+  date: string
+  home: string
+  away: string
+  homeScore: string | null
+  awayScore: string | null
+  state: string
+  status: string
+  broadcast: string
+}
+
+type Json = Record<string, unknown>
+const object = (value: unknown): Json => value && typeof value === 'object' ? value as Json : {}
+const array = (value: unknown): unknown[] => Array.isArray(value) ? value : []
+const string = (value: unknown): string => typeof value === 'string' ? value : ''
+
+export function parseNflStandings(input: unknown): NflTeam[] {
+  const teams = new Map<string, NflTeam>()
+  function visit(value: unknown, conference = '') {
+    const node = object(value)
+    const label = string(node.abbreviation)
+    if (label === 'AFC' || label === 'NFC') conference = label
+    for (const entry of array(object(node.standings).entries)) {
+      const row = object(entry), team = object(row.team)
+      const id = string(team.id), name = string(team.displayName)
+      if (!id || !name) continue
+      const stats = array(row.stats).map(object)
+      const stat = (key: string): number | null => {
+        const value = stats.find(s => s.name === key)?.value
+        return typeof value === 'number' && Number.isFinite(value) ? value : null
+      }
+      const wins = stat('wins'), losses = stat('losses'), ties = stat('ties')
+      if (wins === null || losses === null || ties === null) continue
+      const games = wins + losses + ties
+      const pointsFor = stat('pointsFor'), pointsAgainst = stat('pointsAgainst')
+      teams.set(id, {
+        id, name, abbreviation: string(team.abbreviation), conference,
+        wins, losses, ties, games, pointsFor, pointsAgainst,
+        scored: games > 0 && pointsFor !== null ? pointsFor / games : null,
+        allowed: games > 0 && pointsAgainst !== null ? pointsAgainst / games : null,
+        margin: games > 0 && pointsFor !== null && pointsAgainst !== null ? (pointsFor - pointsAgainst) / games : null,
+      })
+    }
+    array(node.children).forEach(child => visit(child, conference))
+  }
+  visit(input)
+  return [...teams.values()]
+}
+
+export function parseNflScoreboard(input: unknown): NflGame[] {
+  return array(object(input).events).flatMap(value => {
+    const event = object(value), competition = object(array(event.competitions)[0])
+    const competitors = array(competition.competitors).map(object)
+    const home = competitors.find(c => c.homeAway === 'home')
+    const away = competitors.find(c => c.homeAway === 'away')
+    const id = string(event.id), date = string(event.date)
+    if (!id || !home || !away || !Number.isFinite(Date.parse(date))) return []
+    const status = object(object(competition.status ?? event.status).type)
+    const state = string(status.state)
+    const score = (value: unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null
+    return [{
+      id, date, home: string(object(home.team).displayName), away: string(object(away.team).displayName),
+      homeScore: state === 'pre' ? null : score(home.score),
+      awayScore: state === 'pre' ? null : score(away.score),
+      state, status: string(status.detail) || string(status.description) || 'Status unavailable',
+      broadcast: array(competition.broadcasts).flatMap(b => array(object(b).names)).filter(n => typeof n === 'string').join(' / '),
+    }]
+  }).sort((a, b) => a.date.localeCompare(b.date))
+}
+
+export function nflSeason(now = new Date()): number {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric' }).formatToParts(now)
+  const year = Number(parts.find(p => p.type === 'year')?.value)
+  const month = Number(parts.find(p => p.type === 'month')?.value)
+  return month < 8 ? year - 1 : year
+}
+
+async function readFeed(url: string, revalidate: number): Promise<Json> {
+  const res = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(12000) })
+  if (!res.ok) throw new Error(`NFL feed returned ${res.status}`)
+  return object(await res.json())
+}
+
+export async function fetchNflStandings(season: number): Promise<NflTeam[]> {
+  const data = await readFeed(`https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season=${season}&seasontype=2`, 900)
+  const teams = parseNflStandings(data)
+  if (teams.length !== 32) throw new Error('NFL standings are incomplete')
+  return teams
+}
+
+export async function fetchNflWeek(season: number, week?: number, seasonType = 2) {
+  const base = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard'
+  // The default feed can contain only today's games. Resolve its week, then request the whole slate.
+  if (week === undefined) {
+    const current = await readFeed(base, 60)
+    const currentSeason = object(current.season)
+    season = Number(currentSeason.year) || season
+    seasonType = Number(currentSeason.type) || 2
+    week = Number(object(current.week).number) || 1
+  }
+  const data = await readFeed(`${base}?dates=${season}&seasontype=${seasonType}&week=${week}&limit=100`, 60)
+  if (!Array.isArray(data.events)) throw new Error('NFL scoreboard is unavailable')
+  return { season, week, seasonType, games: parseNflScoreboard(data) }
+}
