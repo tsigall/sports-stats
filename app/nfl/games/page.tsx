@@ -28,8 +28,8 @@ export default async function NflGamesPage({ searchParams }: { searchParams: Pro
       {slate.games.length === 0 ? <p className="nfl-notice">No games are scheduled for this week. Check another week or return when the schedule is available.</p> : <div className="nfl-games">
         {slate.games.map(game => <article className="nfl-game" key={game.id}>
           <p className="nfl-game-status">{game.state === 'in' ? 'In progress · ' : ''}{game.status}</p>
-          <div className="nfl-game-team"><span>{game.away} <small>away</small></span><strong>{game.awayScore ?? '—'}</strong></div>
-          <div className="nfl-game-team"><span>{game.home} <small>home</small></span><strong>{game.homeScore ?? '—'}</strong></div>
+          <div className="nfl-game-team"><span><span className="sr-only">Away: </span>{game.away}</span><strong>{game.awayScore ?? '—'}</strong></div>
+          <div className="nfl-game-team"><span><span className="sr-only">Home: </span><span aria-hidden="true">@ </span>{game.home}</span><strong>{game.homeScore ?? '—'}</strong></div>
           <p className="nfl-game-detail">{new Date(game.date).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} ET{game.broadcast ? ` · ${game.broadcast}` : ''}</p>
           <a href={`https://www.espn.com/nfl/game/_/gameId/${encodeURIComponent(game.id)}`}>Game details ↗</a>
         </article>)}

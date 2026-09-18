@@ -20,7 +20,7 @@ export default function NavBar() {
   }
 
   return (
-    <nav className="sports-nav" aria-label="Main navigation" style={{
+    <nav className={`sports-nav${isNfl ? ' sports-nav-nfl' : ''}`} aria-label="Main navigation" style={{
       background: 'var(--color-header-bg)',
       borderBottom: '2px solid var(--color-accent)',
       padding: '0 24px',

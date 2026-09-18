@@ -1548,15 +1548,17 @@ a:hover .team-name-link {
 .nfl-game { padding: 18px 12px; border-bottom: 1px solid var(--color-border); }
 .nfl-game-status { font-size: 11px; color: var(--color-text-secondary); margin: 0 0 14px; }
 .nfl-game-team { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; margin: 8px 0; }
-.nfl-game-team small { font-size: 10px; color: var(--color-text-secondary); }
 .nfl-game-team strong { font-family: var(--font-mono); }
 .nfl-game-detail { font-size: 11px; color: var(--color-text-secondary); line-height: 1.7; }
 .nfl-game a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; }
 .sports-nav a:focus-visible, .nfl-page :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
-.nfl-footer { color: var(--color-text-secondary); }
+.nfl-footer { color: var(--color-text-secondary); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 @media (min-width: 700px) { .nfl-games { grid-template-columns: 1fr 1fr; } .nfl-game:nth-child(odd) { border-right: 1px solid var(--color-border); } }
 @media (max-width: 768px) {
   .sports-nav { flex-wrap: wrap; padding: 0 12px !important; }
+  /* Let the two-row NFL header scroll with the document on small screens.
+     A pinned 92px header competes with Safari's expanding browser controls. */
+  .sports-nav-nfl { position: static !important; }
   .sports-nav .nav-brand { margin-right: 12px !important; }
   .sport-switch { margin-right: 0; }
   .sport-pages { order: 3; width: 100%; }

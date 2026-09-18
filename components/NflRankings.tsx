@@ -52,7 +52,7 @@ export default function NflRankings({ teams }: { teams: NflEpaTeam[] }) {
           const palette = colors[team.abbreviation as keyof typeof colors]
           const style = palette ? { '--team-primary': `#${palette.primary}`, '--team-secondary': `#${palette.secondary}` } as CSSProperties : undefined
           return <tr key={team.id} className={i % 2 ? 'row-odd' : ''}>
-            <td>{rank.get(team.id)}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span><span className="nfl-team-name">{team.name}</span><span className="nfl-team-meta">{team.abbreviation} · {team.conference} · {team.games} EPA games</span></span></th>
+            <td>{rank.get(team.id)}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span><span className="nfl-team-name">{team.name}</span><span className="nfl-team-meta">{team.games} EPA {team.games === 1 ? 'game' : 'games'}</span></span></th>
             {columns.map(([key]) => <td key={key} className={key === 'net' && team.net !== null ? team.net > 0 ? 'td-metric-pos' : team.net < 0 ? 'td-metric-neg' : '' : ''}>{format(team, key)}</td>)}
             <td>{team.offPlays} / {team.defPlays}</td>
           </tr>
