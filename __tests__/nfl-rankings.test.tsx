@@ -6,7 +6,7 @@ import NflRankings from '../components/NflRankings'
 import type { NflEpaTeam } from '../lib/nfl-epa'
 
 afterEach(cleanup)
-const base = { offense: 0.1, defense: -0.1, offSuccess: 0.5, defSuccess: 0.4, offPlays: 60, defPlays: 60, abbreviation: 'TST', wins: 1, losses: 0, ties: 0, games: 1, pointsFor: 20, pointsAgainst: 10, scored: 20, allowed: 10 }
+const base = { offense: 0.1, defense: -0.1, offSuccess: 0.5, defSuccess: 0.4, offPlays: 60, defPlays: 60, abbreviation: 'TST', wins: 1, losses: 0, ties: 0, games: 1, epaGames: 1, division: null, playoffSeed: null, pointsFor: 20, pointsAgainst: 10, scored: 20, allowed: 10 }
 const teams: NflEpaTeam[] = [
   { ...base, id: '1', name: 'Alpha', conference: 'AFC', margin: 10, net: 0.2 },
   { ...base, id: '2', name: 'Beta', conference: 'NFC', margin: -5, net: -0.1, defense: 0.2, allowed: 25 },
@@ -28,4 +28,15 @@ it('sorts lower defensive EPA first then reverses, keeping missing values last',
   fireEvent.click(button)
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('Beta')
   expect(screen.getAllByRole('row')[3]).toHaveTextContent('Gamma')
+})
+it('keeps current records beside names, includes ties, and still sorts by wins', () => {
+  render(<NflRankings teams={[teams[0], { ...teams[1], wins: 2, losses: 1, ties: 1, games: 4, epaGames: 1 }]} />)
+  expect(screen.getByRole('rowheader', { name: /Beta/ })).toHaveTextContent('2–1–1')
+  expect(screen.getByRole('rowheader', { name: /Alpha/ })).toHaveTextContent('1–0')
+  expect(screen.queryByText(/EPA games?/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('columnheader', { name: /W–L/ })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Record/ }))
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent('Beta')
+  fireEvent.click(screen.getByRole('button', { name: /Record/ }))
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent('Alpha')
 })

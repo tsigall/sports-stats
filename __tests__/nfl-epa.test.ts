@@ -1,11 +1,19 @@
 import { expect, it } from 'vitest'
 import { mergeNflEpa, nflEpaSnapshot } from '../lib/nfl-epa'
 import type { NflTeam } from '../lib/nfl-api'
-const team = (abbreviation: string) => ({ abbreviation, id: abbreviation, name: abbreviation, wins: 1, losses: 0, ties: 0, games: 1, margin: 10, scored: 20, allowed: 10, pointsFor: 20, pointsAgainst: 10, conference: 'NFC' }) as NflTeam
+const team = (abbreviation: string): NflTeam => ({ abbreviation, id: abbreviation, name: abbreviation, wins: 1, losses: 0, ties: 0, games: 1, division: null, playoffSeed: null, margin: 10, scored: 20, allowed: 10, pointsFor: 20, pointsAgainst: 10, conference: 'NFC' })
 it('maps ESPN aliases and does not use last season stats for the current season', () => {
   const merged = mergeNflEpa([team('LAR'), team('WSH')], nflEpaSnapshot.season)
   expect(merged.every(t => t.net !== null && t.offPlays > 0)).toBe(true)
   expect(mergeNflEpa([team('LAR')], nflEpaSnapshot.season + 1)[0].net).toBeNull()
+})
+it('does not overwrite current season game counts or records with EPA coverage', () => {
+  const current = { ...team('BUF'), wins: 3, games: 3 }
+  const [merged] = mergeNflEpa([current], nflEpaSnapshot.season)
+  expect(merged.games).toBe(3)
+  expect(merged.wins).toBe(3)
+  expect(merged.epaGames).toBe(nflEpaSnapshot.teams.find(t => t.team === 'BUF')?.games)
+  expect(mergeNflEpa([current], nflEpaSnapshot.season + 1)[0]).toMatchObject({ games: 3, wins: 3, epaGames: 0 })
 })
 it('bundled snapshot balances offense and defense across the league', () => {
   const teams = nflEpaSnapshot.teams

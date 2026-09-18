@@ -2,7 +2,8 @@ name: Refresh NFL EPA
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 11 * * *'
+    # Retry throughout the day as nflverse publishes completed-game play data.
+    - cron: '23 */3 * * *'
 permissions:
   contents: write
 concurrency:

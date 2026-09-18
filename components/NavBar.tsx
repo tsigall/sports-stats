@@ -12,6 +12,7 @@ export default function NavBar() {
     let active = false
     if (href === '/nfl') active = pathname === '/nfl'
     else if (href === '/nfl/games') active = pathname.startsWith('/nfl/games')
+    else if (href === '/nfl/standings') active = pathname.startsWith('/nfl/standings')
     else if (href === '/') active = pathname === '/'
     else if (href === '/games') active = pathname.startsWith('/games')
     else if (href === '/divisions') active = pathname === '/divisions' || pathname.startsWith('/divisions/')
@@ -52,6 +53,7 @@ export default function NavBar() {
       <div className="sport-pages">
       {isNfl ? <>
         <Link href="/nfl" className={navClass('/nfl')} aria-current={pathname === '/nfl' ? 'page' : undefined}>Rankings</Link>
+        <Link href="/nfl/standings" className={navClass('/nfl/standings')} aria-current={pathname === '/nfl/standings' ? 'page' : undefined}>Standings</Link>
         <Link href="/nfl/games" className={navClass('/nfl/games')} aria-current={pathname === '/nfl/games' ? 'page' : undefined}>Weekly Games</Link>
       </> : <>
       <Link href="/" className={navClass('/')}>

@@ -4,6 +4,8 @@ export interface NflTeam {
   name: string
   abbreviation: string
   conference: string
+  division: string | null
+  playoffSeed: number | null
   wins: number
   losses: number
   ties: number
@@ -33,10 +35,12 @@ const string = (value: unknown): string => typeof value === 'string' ? value : '
 
 export function parseNflStandings(input: unknown): NflTeam[] {
   const teams = new Map<string, NflTeam>()
-  function visit(value: unknown, conference = '') {
+  function visit(value: unknown, conference = '', division: string | null = null) {
     const node = object(value)
     const label = string(node.abbreviation)
     if (label === 'AFC' || label === 'NFC') conference = label
+    const name = string(node.name)
+    if (/^(AFC|NFC) (East|North|South|West)$/.test(name) && name.startsWith(`${conference} `)) division = name
     for (const entry of array(object(node.standings).entries)) {
       const row = object(entry), team = object(row.team)
       const id = string(team.id), name = string(team.displayName)
@@ -50,15 +54,17 @@ export function parseNflStandings(input: unknown): NflTeam[] {
       if (wins === null || losses === null || ties === null) continue
       const games = wins + losses + ties
       const pointsFor = stat('pointsFor'), pointsAgainst = stat('pointsAgainst')
+      const seed = stat('playoffSeed')
       teams.set(id, {
-        id, name, abbreviation: string(team.abbreviation), conference,
+        id, name, abbreviation: string(team.abbreviation), conference, division,
+        playoffSeed: seed !== null && Number.isInteger(seed) && seed >= 1 && seed <= 16 ? seed : null,
         wins, losses, ties, games, pointsFor, pointsAgainst,
         scored: games > 0 && pointsFor !== null ? pointsFor / games : null,
         allowed: games > 0 && pointsAgainst !== null ? pointsAgainst / games : null,
         margin: games > 0 && pointsFor !== null && pointsAgainst !== null ? (pointsFor - pointsAgainst) / games : null,
       })
     }
-    array(node.children).forEach(child => visit(child, conference))
+    array(node.children).forEach(child => visit(child, conference, division))
   }
   visit(input)
   return [...teams.values()]
@@ -99,10 +105,24 @@ async function readFeed(url: string, revalidate: number): Promise<Json> {
 }
 
 export async function fetchNflStandings(season: number): Promise<NflTeam[]> {
-  const data = await readFeed(`https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season=${season}&seasontype=2`, 900)
+  const data = await readFeed(`https://site.api.espn.com/apis/v2/sports/football/nfl/standings?season=${season}&seasontype=2&level=3`, 60)
   const teams = parseNflStandings(data)
   if (teams.length !== 32) throw new Error('NFL standings are incomplete')
   return teams
+}
+
+export function formatNflRecord(team: Pick<NflTeam, 'wins' | 'losses' | 'ties'>): string {
+  return `${team.wins}–${team.losses}${team.ties ? `–${team.ties}` : ''}`
+}
+
+/** Never substitute win percentage or feed order for the provider's tiebreakers. */
+export function conferencePlayoffOrder(teams: NflTeam[], conference: 'AFC' | 'NFC'): NflTeam[] | null {
+  const members = teams.filter(team => team.conference === conference)
+  if (members.length !== 16 || !members.some(team => team.games > 0)) return null
+  const seeds = members.map(team => team.playoffSeed)
+  if (seeds.some(seed => seed === null || !Number.isInteger(seed) || seed < 1 || seed > 16)
+    || new Set(seeds).size !== 16 || new Set(members.map(team => team.id)).size !== 16) return null
+  return members.sort((a, b) => a.playoffSeed! - b.playoffSeed!)
 }
 
 export async function fetchNflWeek(season: number, week?: number, seasonType = 2) {

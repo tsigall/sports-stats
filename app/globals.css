@@ -1568,7 +1568,12 @@ a:hover .team-name-link {
 }
 
 /* Team branding uses provider colors as data-driven custom properties. */
-.nfl-epa-table { min-width: 940px; }
+.nfl-table.nfl-epa-table { width: max-content; min-width: 100%; }
+/* Let content size the columns; numeric headers and values share one alignment. */
+.nfl-epa-table thead th, .nfl-epa-table tbody td { padding-left: 6px; padding-right: 6px; white-space: nowrap; text-align: right; }
+.nfl-epa-table thead th:nth-child(2) { text-align: left; }
+.nfl-epa-table thead th:nth-child(2) button { margin-left: 6px; }
+.nfl-epa-table tbody .nfl-team-cell { padding-left: 6px; padding-right: 10px; }
 .nfl-table .nfl-team-cell { text-transform: none; letter-spacing: 0; white-space: nowrap; text-align: left; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
 .nfl-team-cell > span { display: inline-block; vertical-align: middle; }
 .nfl-team-mark { width: 5px; height: 30px; margin-right: 10px; background: var(--team-primary, var(--color-border)); border-bottom: 9px solid var(--team-secondary, var(--color-border)); outline: 1px solid var(--color-border); }
@@ -1576,3 +1581,17 @@ a:hover .team-name-link {
 .nfl-team-meta { display: block; margin-top: 3px; font-size: 10px; color: var(--color-text-secondary); font-weight: 400; }
 .nfl-epa-table tbody td { font-size: 11px; }
 .nfl-epa-table tbody th { z-index: 1; }
+
+/* Conference tables fit the viewport without a horizontal scroller. */
+.nfl-conferences { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.nfl-standings-key { margin: 12px 0; font-size: 11px; color: var(--color-text-secondary); }
+.nfl-standings-table tbody th { text-align: left; text-transform: none; letter-spacing: 0; color: var(--color-text-primary); font-size: 12px; font-weight: 500; border-bottom: 1px solid var(--color-border); }
+.nfl-standings-table tbody td { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+.nfl-berth-label { display: block; font-size: 10px; font-weight: 400; line-height: 1.4; color: var(--color-text-secondary); }
+.nfl-standings-table tbody th, .nfl-standings-table tbody td { padding: 7px 6px; }
+.nfl-standings-table .playoff-row th { background: var(--color-playoff-row); }
+.nfl-standings-table .playoff-row.row-odd th { background: var(--color-playoff-row-odd); }
+.nfl-standings-table .cutline-row th { border-bottom: 2px solid var(--color-text-primary); }
+@media (min-width: 700px) {
+  .nfl-conferences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

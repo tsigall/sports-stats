@@ -23,7 +23,7 @@ export default async function NflPage() {
       <p><strong>EPA</strong> (expected points added) measures how a play changes scoring expectations. <strong>Net EPA</strong> = offensive EPA/play − defensive EPA allowed/play. Higher net and offense are better; lower defense is better.</p>
       <p><strong>SR</strong> is success rate: the share of eligible plays with EPA above zero. Lower defensive SR means fewer successful opponent plays. <strong>Plays O/D</strong> shows the offensive and defensive sample sizes. Records and Diff/G provide scoreboard context.</p>
       <p>Regular season, completed games only. Includes sacks, scrambles, and penalties classified as a pass or run. Excludes kneels, spikes, conversions, deleted plays, special teams, and unclassified dead-ball penalties. No garbage-time filter or opponent adjustment. Equal underlying net values share a rank; missing data appears as —.</p>
-      <p>EPA: <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp">nflverse / nflfastR</a>. Records: <a href="https://www.espn.com/nfl/standings">ESPN</a>. EPA updates after game days; it is not a live metric.</p>
+      <p>EPA: <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp">nflverse / nflfastR</a>. Records: <a href="https://www.espn.com/nfl/standings">ESPN</a>. Reload for the latest records and Diff/G. EPA refreshes are scheduled every three hours, subject to source availability; coverage is shown above.</p>
     </section>
   </div>
 }

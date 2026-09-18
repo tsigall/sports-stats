@@ -14,6 +14,17 @@ describe('NFL data boundary', () => {
     const [team] = parseNflStandings(standings({ wins: 1, losses: 1, ties: 1, pointsFor: 60, pointsAgainst: 45 }))
     expect(team).toMatchObject({ games: 3, scored: 20, allowed: 15, margin: 5, conference: 'AFC' })
   })
+  it('inherits division names from nested standings while preserving conference-wide seeds', () => {
+    const data = { children: [{ abbreviation: 'AFC', children: [
+      { name: 'AFC East', abbreviation: 'EAST', standings: { entries: [entry({ wins: 2, losses: 0, ties: 0, playoffSeed: 1 })] } },
+      { name: 'AFC West', abbreviation: 'WEST', standings: { entries: [{ ...entry({ wins: 1, losses: 0, ties: 0, playoffSeed: 5 }), team: { id: '2', displayName: 'Raiders', abbreviation: 'LV' } }] } },
+    ] }] }
+    expect(parseNflStandings(data)).toMatchObject([
+      { conference: 'AFC', division: 'AFC East', playoffSeed: 1 },
+      { conference: 'AFC', division: 'AFC West', playoffSeed: 5 },
+    ])
+    expect(parseNflStandings(standings({ wins: 1, losses: 0, ties: 0 }))[0].division).toBeNull()
+  })
   it('does not rank teams without completed games', () => {
     expect(parseNflStandings(standings({ wins: 0, losses: 0, ties: 0, pointsFor: 0, pointsAgainst: 0 }))[0].margin).toBeNull()
   })
@@ -24,6 +35,21 @@ describe('NFL data boundary', () => {
     expect(parseNflStandings(standings({ pointsFor: 20 }))).toEqual([])
     expect(parseNflStandings(null)).toEqual([])
     expect(parseNflScoreboard({ events: [{ id: '1' }] })).toEqual([])
+  })
+  it('preserves provider seeds and rejects missing or invalid seeds without losing records', () => {
+    const record = { wins: 1, losses: 0, ties: 0 }
+    expect(parseNflStandings(standings({ ...record, playoffSeed: 4 }))[0].playoffSeed).toBe(4)
+    for (const seed of [0, -1, 17, 1.5, NaN]) {
+      expect(parseNflStandings(standings({ ...record, playoffSeed: seed }))[0]).toMatchObject({ wins: 1, playoffSeed: null })
+    }
+    expect(parseNflStandings(standings(record))[0].playoffSeed).toBeNull()
+  })
+  it('requests current standings with a one-minute cache', async () => {
+    const entries = Array.from({ length: 32 }, (_, i) => ({ ...entry({ wins: 1, losses: 0, ties: 0 }), team: { id: String(i), displayName: `Team ${i}` } }))
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ standings: { entries } }) })
+    vi.stubGlobal('fetch', fetcher)
+    expect(await fetchNflStandings(2026)).toHaveLength(32)
+    expect(fetcher).toHaveBeenCalledWith(expect.stringContaining('season=2026&seasontype=2&level=3'), expect.objectContaining({ next: { revalidate: 60 } }))
   })
   it('suppresses placeholder pregame scores but preserves live zeros', () => {
     expect(parseNflScoreboard({ events: [game('pre')] })[0]).toMatchObject({ home: 'Home', away: 'Away', homeScore: null, awayScore: null })

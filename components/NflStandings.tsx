@@ -1,0 +1,26 @@
+import { conferencePlayoffOrder, formatNflRecord, type NflTeam } from '../lib/nfl-api'
+
+export default function NflStandings({ teams }: { teams: NflTeam[] }) {
+  return <div className="nfl-conferences">
+    {(['AFC', 'NFC'] as const).map(conference => {
+      const ordered = conferencePlayoffOrder(teams, conference)
+      return <section key={conference} aria-labelledby={`standings-${conference}`}>
+        <h2 className="page-heading" id={`standings-${conference}`}>{conference}</h2>
+        {!ordered ? <p className="nfl-notice" role="status">{conference} playoff seeding is unavailable. Check back once complete seeds are published.</p> :
+          <table className="data-table nfl-standings-table">
+            <caption className="sr-only">{conference} playoff standings in ESPN seed order. The top seven are in playoff position.</caption>
+            <thead><tr><th scope="col">Seed</th><th scope="col" className="th-left">Team</th><th scope="col">Record</th></tr></thead>
+            <tbody>{ordered.map(team => {
+              const seed = team.playoffSeed!
+              const berth = seed <= 4 ? team.division ?? 'Division leader' : seed <= 7 ? `Wild Card ${seed - 4}` : null
+              return <tr key={team.id} className={`${seed <= 7 ? 'playoff-row' : ''} ${seed === 7 ? 'cutline-row' : ''} ${seed % 2 === 0 ? 'row-odd' : ''}`}>
+                <td>{seed}<span className="sr-only">{seed <= 4 ? ', division leader' : seed <= 7 ? ', wild card' : ', outside playoff position'}</span></td>
+                <th scope="row">{team.name}{berth && <span className="nfl-berth-label">{berth}</span>}</th>
+                <td>{formatNflRecord(team)}</td>
+              </tr>
+            })}</tbody>
+          </table>}
+      </section>
+    })}
+  </div>
+}
