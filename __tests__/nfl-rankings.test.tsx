@@ -40,3 +40,9 @@ it('keeps current records beside names, includes ties, and still sorts by wins',
   fireEvent.click(screen.getByRole('button', { name: /Record/ }))
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('Alpha')
 })
+it('does not present unavailable EPA play counts as zero', () => {
+  render(<NflRankings teams={[{ ...teams[0], offense: null, defense: null, net: null, offPlays: 0, defPlays: 0, epaGames: 0 }]} />)
+  const row = screen.getAllByRole('row')[1]
+  expect(within(row).getByText('— / —')).toBeInTheDocument()
+  expect(row).toHaveTextContent('1–0')
+})

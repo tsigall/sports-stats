@@ -29,8 +29,9 @@ The application imports `data/nfl-epa.json`; rebuild/redeploy after updating it.
 - Aggregate over plays, not an unweighted average of game averages.
 - ESPN aliases LAR/WSH map to nflverse LA/WAS. Other current codes match.
 - Zero-play teams are unranked. Out-of-season snapshots are not used.
-- The UI reports included games, most recent game date, latest week (which may
-  be partial), and per-team EPA game/play counts. ESPN records may be newer.
+- Team rows show current ESPN records and eligible offensive/defensive play
+  counts. EPA game counts are not repeated beside each team. ESPN records may
+  be newer than the EPA snapshot; missing metrics and play counts appear as —.
 
 ## Reliability
 
@@ -43,16 +44,16 @@ when game coverage remains intact.
 
 ## Scheduled refresh
 
-`.github/workflows/nfl-epa.yml` runs daily at 11:23 UTC and supports manual runs.
+`.github/workflows/nfl-epa.yml` runs every three hours at minute 23 and supports manual runs.
 It tests, downloads, validates, then commits only changed `data/nfl-epa.json` to
 the default branch. Failed downloads retain the checked-in last good snapshot.
 GitHub Actions failure notifications provide the failure signal.
 
-Activation requires committing/pushing the workflow and data to the default
-branch, enabling Actions, and allowing its contents-write permission under branch
-protection. This has not been activated in the current local checkout. The first
-bot commit's Vercel deployment must be verified; private-repository/team deployment
-policies may restrict bot-authored commits. No deployment credentials were added.
+The schedule is active: the September 21, 2026 run successfully checked a snapshot
+covering 31 completed games. Records and scoreboard requests use a 60-second
+revalidation interval; EPA updates depend on nflverse publishing completed-game
+data and a deployment of the updated snapshot. GitHub scheduling and upstream
+publication can add delays. No deployment credentials were added.
 
 ## Team colors
 

@@ -1572,7 +1572,7 @@ a:hover .team-name-link {
 /* Let content size the columns; numeric headers and values share one alignment. */
 .nfl-epa-table thead th, .nfl-epa-table tbody td { padding-left: 6px; padding-right: 6px; white-space: nowrap; text-align: right; }
 .nfl-epa-table thead th:nth-child(2) { text-align: left; }
-.nfl-epa-table thead th:nth-child(2) button { margin-left: 6px; }
+.nfl-epa-table th button { padding: 0; }
 .nfl-epa-table tbody .nfl-team-cell { padding-left: 6px; padding-right: 10px; }
 .nfl-table .nfl-team-cell { text-transform: none; letter-spacing: 0; white-space: nowrap; text-align: left; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
 .nfl-team-cell > span { display: inline-block; vertical-align: middle; }
@@ -1581,6 +1581,17 @@ a:hover .team-name-link {
 .nfl-team-meta { display: block; margin-top: 3px; font-size: 10px; color: var(--color-text-secondary); font-weight: 400; }
 .nfl-epa-table tbody td { font-size: 11px; }
 .nfl-epa-table tbody th { z-index: 1; }
+.nfl-team-short { display: inline; text-decoration: none; }
+.nfl-team-full { display: none; }
+/* Keep the pinned identity compact so several metrics fit on a phone. */
+.nfl-epa-table .nfl-team-mark { margin-right: 6px; }
+.nfl-epa-table thead th:nth-child(2) { position: sticky; left: 0; z-index: 2; background: var(--color-body-bg); }
+@media (min-width: 768px) {
+  .nfl-team-short { display: none; }
+  .nfl-team-full { display: inline; }
+  .nfl-epa-table .nfl-team-mark { margin-right: 10px; }
+  .nfl-epa-table thead th:nth-child(2) { position: static; }
+}
 
 /* Conference tables fit the viewport without a horizontal scroller. */
 .nfl-conferences { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }

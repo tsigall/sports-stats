@@ -171,7 +171,7 @@ export default async function TeamPage({ params }: Props) {
 
   // Streak + L10
   let streakStr = ''
-  let lastTen = { w: 0, l: 0 }
+  const lastTen = { w: 0, l: 0 }
   if (recentGames.length > 0) {
     const outcome = (g: typeof recentGames[0]) =>
       (g.homeTeamId === teamId ? (g.homeScore ?? 0) >= (g.awayScore ?? 0) : (g.awayScore ?? 0) >= (g.homeScore ?? 0))

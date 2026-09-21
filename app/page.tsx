@@ -78,7 +78,6 @@ export default async function RankingsPage() {
     })
     .sort((a, b) => b.qualityScore - a.qualityScore)
     .slice(0, 3)
-    .map(({ qualityScore: _qs, ...rest }) => rest)
 
   // Division leaders: top team by Net AdjR per division
   const DIVISION_ORDER = ['AL E', 'AL C', 'AL W', 'NL E', 'NL C', 'NL W']

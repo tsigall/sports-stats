@@ -54,18 +54,6 @@ function formatIP(ip: number): string {
   return `${whole}.${outs}`
 }
 
-function hiColor(val: number, green: number, red: number): string {
-  if (val >= green) return 'td-metric-pos'
-  if (val < red) return 'td-metric-neg'
-  return ''
-}
-
-function loColor(val: number, green: number, red: number): string {
-  if (val <= green) return 'td-metric-pos'
-  if (val > red) return 'td-metric-neg'
-  return ''
-}
-
 function teamBadge(abbrev: string): React.CSSProperties {
   const color = TEAM_COLORS[abbrev] ?? '#666666'
   return {

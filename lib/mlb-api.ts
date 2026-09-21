@@ -440,7 +440,6 @@ export async function fetchTeamBatters(teamId: number, homeAbbrev: string): Prom
     { next: { revalidate: 3600 } }
   )
   const rosterData = await rosterRes.json()
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const positionPlayers = (rosterData.roster ?? []).filter(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (p: any) => p.position?.abbreviation && p.position.abbreviation !== 'P'
@@ -457,7 +456,6 @@ export async function fetchTeamBatters(teamId: number, homeAbbrev: string): Prom
         { next: { revalidate: 86400 } }
       )
       const peopleData = await peopleRes.json()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       for (const person of peopleData.people ?? []) {
         if (person.batSide?.code) batSideById.set(person.id, person.batSide.code)
       }

@@ -71,6 +71,41 @@ function computeRanks(teams: TeamMetrics[], key: SortKey, desc = true): Map<numb
   return ranks
 }
 
+function SortBtn({ sortK, label, align = 'right', sortKey, sortDesc, onSort }: {
+  sortK: SortKey
+  label: string
+  align?: 'left' | 'right' | 'center'
+  sortKey: SortKey
+  sortDesc: boolean
+  onSort: (key: SortKey) => void
+}) {
+  const active = sortKey === sortK
+  const indicator = active ? (sortDesc ? ' ▼' : ' ▲') : ''
+  return (
+    <button
+      onClick={() => onSort(sortK)}
+      className="sort-btn"
+      style={{
+        background: 'none',
+        border: 'none',
+        width: '100%',
+        textAlign: align,
+        padding: align === 'left' ? '5px 8px' : '5px 8px 5px 4px',
+        fontSize: '10px',
+        fontWeight: 600,
+        fontFamily: 'var(--font-sans)',
+        textTransform: 'uppercase',
+        letterSpacing: '0.9px',
+        color: active ? 'var(--color-accent)' : 'var(--color-text-muted)',
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {label}{indicator}
+    </button>
+  )
+}
+
 export default function SortableTable({ teams, recentMargins = {}, projections = {} }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>('adjRunMarginPerGame')
   const [sortDesc, setSortDesc] = useState(true)
@@ -106,44 +141,16 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
     padding: 0,
   }
 
-  function SortBtn({ sortK, label, align = 'right' }: { sortK: SortKey; label: string; align?: 'left' | 'right' | 'center' }) {
-    const active = sortKey === sortK
-    const indicator = active ? (sortDesc ? ' ▼' : ' ▲') : ''
-    return (
-      <button
-        onClick={() => handleSort(sortK)}
-        className="sort-btn"
-        style={{
-          background: 'none',
-          border: 'none',
-          width: '100%',
-          textAlign: align,
-          padding: align === 'left' ? '5px 8px' : '5px 8px 5px 4px',
-          fontSize: '10px',
-          fontWeight: 600,
-          fontFamily: 'var(--font-sans)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.9px',
-          color: active ? 'var(--color-accent)' : 'var(--color-text-muted)',
-          cursor: 'pointer',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {label}{indicator}
-      </button>
-    )
-  }
-
   return (
     <div className="table-scroll">
       <table className="data-table" style={{ width: 'auto', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
             <th style={{ ...stickyTh, width: '1px', textAlign: 'center' }} className="col-sticky-rank">
-              <SortBtn sortK="wins" label="#" align="center" />
+              <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="wins" label="#" align="center" />
             </th>
             <th style={{ ...stickyTh }} className="col-sticky-team">
-              <SortBtn sortK="wins" label="Team" align="left" />
+              <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="wins" label="Team" align="left" />
             </th>
             <th style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }}>
               <div style={{ display: 'flex', justifyContent: 'center', gap: '2px' }}>
@@ -173,7 +180,7 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
               </div>
             </th>
             <th style={{ ...stickyTh, width: '1px' }} title="Win percentage (W / G)">
-              <SortBtn sortK="winPct" label="W%" />
+              <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="winPct" label="W%" />
             </th>
             {METRICS.map((m, idx) => (
               <Fragment key={m.key}>
@@ -181,14 +188,14 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                   style={{ ...stickyTh, width: '1px', ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}) }}
                   title={m.tooltip}
                 >
-                  <SortBtn sortK={m.key} label={m.label} />
+                  <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK={m.key} label={m.label} />
                 </th>
                 {idx === 0 && (
                   <th
                     style={{ ...stickyTh, width: '1px' }}
                     title="Recent form — park-adjusted run margin over the team's last 15 games. ↑ / ↓ shows whether it's playing better or worse than its season AdjRM/G."
                   >
-                    <SortBtn sortK="l15" label="L15" />
+                    <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="l15" label="L15" />
                   </th>
                 )}
                 {idx === 2 && (
@@ -196,7 +203,7 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                     style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }}
                     title="Projected final record — Monte Carlo simulation of every remaining game (10,000 seasons), using each team's quality blended with recent form and the actual remaining schedule. Records sum to a full 162-game season and league-wide projected wins sum to the full-season total."
                   >
-                    <SortBtn sortK="projWins" label="Proj" />
+                    <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="projWins" label="Proj" />
                   </th>
                 )}
               </Fragment>
