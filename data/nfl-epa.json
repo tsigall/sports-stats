@@ -25,6 +25,7 @@
     "2026_02_CLE_TB",
     "2026_02_DET_BUF",
     "2026_02_GB_NYJ",
+    "2026_02_IND_KC",
     "2026_02_JAX_DEN",
     "2026_02_LV_LAC",
     "2026_02_MIA_SF",
@@ -181,14 +182,14 @@
     },
     {
       "team": "IND",
-      "offense": -0.22460371495143647,
-      "defense": 0.20870756780831912,
-      "net": -0.4333112827597556,
-      "offSuccess": 0.42592592592592593,
-      "defSuccess": 0.46875,
-      "offPlays": 54,
-      "defPlays": 64,
-      "games": 1
+      "offense": 0.011062758885106288,
+      "defense": 0.2018631144499969,
+      "net": -0.1908003555648906,
+      "offSuccess": 0.46218487394957986,
+      "defSuccess": 0.5069444444444444,
+      "offPlays": 119,
+      "defPlays": 144,
+      "games": 2
     },
     {
       "team": "JAX",
@@ -203,14 +204,14 @@
     },
     {
       "team": "KC",
-      "offense": 0.11825513521533042,
-      "defense": -0.37768716385946943,
-      "net": 0.49594229907479986,
-      "offSuccess": 0.4090909090909091,
-      "defSuccess": 0.36,
-      "offPlays": 66,
-      "defPlays": 50,
-      "games": 1
+      "offense": 0.16106741825533522,
+      "defense": -0.04729816763711527,
+      "net": 0.2083655858924505,
+      "offSuccess": 0.4794520547945205,
+      "defSuccess": 0.43478260869565216,
+      "offPlays": 146,
+      "defPlays": 115,
+      "games": 2
     },
     {
       "team": "LA",
@@ -390,5 +391,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-09-21T01:08:18.370896+00:00"
+  "generatedAt": "2026-09-21T06:58:11.828415+00:00"
 }
