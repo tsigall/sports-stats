@@ -2,7 +2,7 @@
   "version": 1,
   "season": 2026,
   "throughWeek": 2,
-  "lastGameDate": "2026-09-20",
+  "lastGameDate": "2026-09-21",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -31,6 +31,7 @@
     "2026_02_MIA_SF",
     "2026_02_MIN_CHI",
     "2026_02_NO_BAL",
+    "2026_02_NYG_LA",
     "2026_02_PHI_TEN",
     "2026_02_PIT_NE",
     "2026_02_SEA_ARI",
@@ -215,14 +216,14 @@
     },
     {
       "team": "LA",
-      "offense": -0.22551306308208321,
-      "defense": 0.19018166458623098,
-      "net": -0.41569472766831417,
-      "offSuccess": 0.43333333333333335,
-      "defSuccess": 0.5692307692307692,
-      "offPlays": 60,
-      "defPlays": 65,
-      "games": 1
+      "offense": 0.004358769485715477,
+      "defense": -0.08038421587265723,
+      "net": 0.08474298535837271,
+      "offSuccess": 0.4830508474576271,
+      "defSuccess": 0.43902439024390244,
+      "offPlays": 118,
+      "defPlays": 123,
+      "games": 2
     },
     {
       "team": "LAC",
@@ -292,14 +293,14 @@
     },
     {
       "team": "NYG",
-      "offense": 0.36287164812639483,
-      "defense": 0.2708669207430169,
-      "net": 0.09200472738337795,
-      "offSuccess": 0.5909090909090909,
-      "defSuccess": 0.4827586206896552,
-      "offPlays": 66,
-      "defPlays": 58,
-      "games": 1
+      "offense": 0.013713403434679094,
+      "defense": 0.256512068856331,
+      "net": -0.2427986654216519,
+      "offSuccess": 0.45161290322580644,
+      "defSuccess": 0.5086206896551724,
+      "offPlays": 124,
+      "defPlays": 116,
+      "games": 2
     },
     {
       "team": "NYJ",
@@ -391,5 +392,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-09-21T06:58:11.828415+00:00"
+  "generatedAt": "2026-09-22T06:46:48.668950+00:00"
 }
