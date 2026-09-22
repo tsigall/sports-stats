@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchNflStandings, fetchNflWeek, nflSeason, parseNflScoreboard, parseNflStandings } from '../lib/nfl-api'
+import { fetchNflStandings, fetchNflWeek, nflSeason, orderNflGames, parseNflScoreboard, parseNflStandings } from '../lib/nfl-api'
 
 const entry = (stats: Record<string, number>) => ({ team: { id: '1', displayName: 'Test Team', abbreviation: 'TST' }, stats: Object.entries(stats).map(([name, value]) => ({ name, value })) })
 const standings = (stats: Record<string, number>) => ({ children: [{ abbreviation: 'AFC', standings: { entries: [entry(stats)] } }] })
@@ -55,6 +55,32 @@ describe('NFL data boundary', () => {
     expect(parseNflScoreboard({ events: [game('pre')] })[0]).toMatchObject({ home: 'Home', away: 'Away', homeScore: null, awayScore: null })
     expect(parseNflScoreboard({ events: [game('in')] })[0]).toMatchObject({ homeScore: '7', awayScore: '0' })
     expect(parseNflScoreboard({ events: [game('post')] })[0].homeScore).toBe('7')
+  })
+  it('retains stable team identities for joining the league-wide rankings', () => {
+    const event = game('pre')
+    Object.assign(event.competitions[0].competitors[0].team, { id: '2', abbreviation: 'BUF' })
+    Object.assign(event.competitions[0].competitors[1].team, { id: '8', abbreviation: 'DET' })
+    expect(parseNflScoreboard({ events: [event] })[0]).toMatchObject({ awayId: '2', homeId: '8', awayAbbreviation: 'BUF', homeAbbreviation: 'DET' })
+  })
+  it('orders live and unplayed games before finals while keeping chronological order within groups', () => {
+    const make = (id: string, state: string, date: string, completed = false, detail = 'Game status') => {
+      const event = game(state)
+      Object.assign(event, { id, date })
+      Object.assign(event.competitions[0].status.type, { completed, detail })
+      return event
+    }
+    const games = parseNflScoreboard({ events: [
+      make('final', 'post', '2026-09-17T20:00Z', true, 'Final'),
+      make('later', 'pre', '2026-09-21T23:00Z'),
+      make('earlier', 'pre', '2026-09-21T20:00Z'),
+      make('live', 'in', '2026-09-21T19:00Z'),
+      make('postponed', 'post', '2026-09-20T20:00Z', true, 'Postponed'),
+      make('canceled', 'post', '2026-09-20T21:00Z', true, 'Canceled'),
+    ] })
+    const original = [...games]
+    expect(orderNflGames(games).map(g => g.id)).toEqual(['live', 'postponed', 'canceled', 'earlier', 'later', 'final'])
+    expect(games).toEqual(original)
+    expect(games.find(g => g.id === 'canceled')?.completed).toBe(false)
   })
   it('uses the previous season through July, including January playoffs', () => {
     expect(nflSeason(new Date('2027-01-15T12:00Z'))).toBe(2026)

@@ -2,13 +2,15 @@ import React from 'react'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import NflStandings from '../components/NflStandings'
-import { conferencePlayoffOrder, formatNflRecord, type NflTeam } from '../lib/nfl-api'
+import type { NflEpaTeam } from '../lib/nfl-epa'
+import { conferencePlayoffOrder, formatNflRecord } from '../lib/nfl-api'
 
 afterEach(cleanup)
 
-function conferenceTeams(conference: 'AFC' | 'NFC'): NflTeam[] {
+function conferenceTeams(conference: 'AFC' | 'NFC'): NflEpaTeam[] {
   return Array.from({ length: 16 }, (_, i) => ({
     id: `${conference}-${i + 1}`, name: `${conference} Team ${i + 1}`, abbreviation: `T${i + 1}`, conference, division: `${conference} ${['East', 'North', 'South', 'West'][i % 4]}`,
+    net: (conference === 'AFC' ? 32 : 16) - i, offense: null, defense: null, offSuccess: null, defSuccess: null, offPlays: 0, defPlays: 0, epaGames: 1,
     playoffSeed: i + 1, wins: i === 3 ? 0 : 1, losses: i === 3 ? 1 : 0, ties: 0, games: 1,
     pointsFor: null, pointsAgainst: null, margin: null, scored: null, allowed: null,
   })).reverse()
@@ -58,4 +60,13 @@ it('keeps a valid conference visible when the other conference lacks seeding', (
 it('includes ties only when present', () => {
   expect(formatNflRecord({ wins: 2, losses: 0, ties: 0 })).toBe('2–0')
   expect(formatNflRecord({ wins: 1, losses: 0, ties: 1 })).toBe('1–0–1')
+})
+
+ it('uses league-wide EPA ranks, not conference seeds or a top-25 cutoff', () => {
+  render(<NflStandings teams={[...conferenceTeams('AFC'), ...conferenceTeams('NFC')]} />)
+  const table = screen.getByRole('table', { name: /NFC playoff standings/ })
+  const rows = within(table).getAllByRole('row').slice(1)
+  expect(within(rows[0]).getByLabelText('EPA rank 17')).toHaveTextContent('17')
+  expect(within(rows[15]).getByLabelText('EPA rank 32')).toHaveTextContent('32')
+  expect(within(rows[0]).getAllByRole('cell')[0]).toHaveTextContent('1')
 })

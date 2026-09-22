@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from 'react'
 import type { NflEpaTeam } from '@/lib/nfl-epa'
 import { formatNflRecord } from '../lib/nfl-api'
 import colors from '../data/nfl-colors.json'
+import { getNflRanks } from '../lib/nfl-rankings'
 
 type Sort = 'net' | 'offense' | 'defense' | 'offSuccess' | 'defSuccess' | 'margin' | 'wins'
 const columns: [Sort, string, string][] = [
@@ -18,8 +19,7 @@ export default function NflRankings({ teams }: { teams: NflEpaTeam[] }) {
   const [conference, setConference] = useState('All')
   const [sort, setSort] = useState<Sort>('net')
   const [ascending, setAscending] = useState(false)
-  const ranked = [...teams].sort((a, b) => (b.net ?? -Infinity) - (a.net ?? -Infinity) || a.name.localeCompare(b.name))
-  const rank = new Map(ranked.map(t => [t.id, t.net === null ? '—' : String(ranked.findIndex(r => r.net === t.net) + 1)]))
+  const rank = getNflRanks(teams)
   const rows = teams.filter(t => conference === 'All' || t.conference === conference).sort((a, b) => {
     const av = a[sort], bv = b[sort]
     if (av === null) return bv === null ? a.name.localeCompare(b.name) : 1
@@ -51,7 +51,7 @@ export default function NflRankings({ teams }: { teams: NflEpaTeam[] }) {
           const palette = colors[team.abbreviation as keyof typeof colors]
           const style = palette ? { '--team-primary': `#${palette.primary}`, '--team-secondary': `#${palette.secondary}` } as CSSProperties : undefined
           return <tr key={team.id} className={i % 2 ? 'row-odd' : ''}>
-            <td>{rank.get(team.id)}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span><span className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation || team.name}</abbr></span><span className="nfl-team-meta" aria-label={`Record: ${formatNflRecord(team)}`}>{formatNflRecord(team)}</span></span></th>
+            <td>{rank.get(team.id) ?? '—'}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span><span className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation || team.name}</abbr></span><span className="nfl-team-meta" aria-label={`Record: ${formatNflRecord(team)}`}>{formatNflRecord(team)}</span></span></th>
             {columns.map(([key]) => <td key={key} className={key === 'net' && team.net !== null ? team.net > 0 ? 'td-metric-pos' : team.net < 0 ? 'td-metric-neg' : '' : ''}>{format(team, key)}</td>)}
             <td>{team.offense === null ? '—' : team.offPlays} / {team.defense === null ? '—' : team.defPlays}</td>
           </tr>

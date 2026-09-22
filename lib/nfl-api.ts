@@ -21,6 +21,11 @@ export interface NflGame {
   date: string
   home: string
   away: string
+  homeId: string
+  awayId: string
+  homeAbbreviation: string
+  awayAbbreviation: string
+  completed: boolean
   homeScore: string | null
   awayScore: string | null
   state: string
@@ -83,12 +88,21 @@ export function parseNflScoreboard(input: unknown): NflGame[] {
     const score = (value: unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null
     return [{
       id, date, home: string(object(home.team).displayName), away: string(object(away.team).displayName),
+      homeId: string(object(home.team).id), awayId: string(object(away.team).id),
+      homeAbbreviation: string(object(home.team).abbreviation), awayAbbreviation: string(object(away.team).abbreviation),
+      completed: status.completed === true && !/postponed|cancelled|canceled|suspended/i.test(`${string(status.name)} ${string(status.detail)} ${string(status.description)}`),
       homeScore: state === 'pre' ? null : score(home.score),
       awayScore: state === 'pre' ? null : score(away.score),
       state, status: string(status.detail) || string(status.description) || 'Status unavailable',
       broadcast: array(competition.broadcasts).flatMap(b => array(object(b).names)).filter(n => typeof n === 'string').join(' / '),
     }]
   }).sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** Keep live and unplayed games above results; never mutate the source slate. */
+export function orderNflGames(games: readonly NflGame[]): NflGame[] {
+  const group = (game: NflGame) => game.completed ? 2 : game.state === 'in' ? 0 : 1
+  return [...games].sort((a, b) => group(a) - group(b) || Date.parse(a.date) - Date.parse(b.date) || a.id.localeCompare(b.id))
 }
 
 export function nflSeason(now = new Date()): number {
