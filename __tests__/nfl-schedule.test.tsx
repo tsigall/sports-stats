@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import NflSchedule from '../components/NflSchedule'
 import type { NflGame } from '../lib/nfl-api'
+import type { NflGamePrediction } from '../lib/nfl-predictions'
 
 afterEach(cleanup)
 const base: NflGame = {
@@ -62,4 +63,16 @@ it('includes ranks and live or final scores in the accessible matchup link name'
   expect(screen.getByRole('link')).toHaveAccessibleName('Miami Dolphins, EPA rank 22, score 7 at Buffalo Bills, EPA rank unavailable, score unavailable game details')
   rerender(<NflSchedule games={[base]} ranks={new Map([['15', 22], ['2', 32]])} />)
   expect(screen.getByRole('link')).toHaveAccessibleName('Miami Dolphins, EPA rank 22 at Buffalo Bills, EPA rank 32 game details')
+})
+
+it('shows only stored pregame probabilities and marks missing predictions unavailable', () => {
+  const prediction = {
+    gameId: 'upcoming', homeTeamId: '2', awayTeamId: '15', homeWinProbability: 0.63,
+  } as NflGamePrediction
+  render(<NflSchedule games={[base, { ...base, id: 'missing' }, { ...base, id: 'final', state: 'post', completed: true }]}
+    predictions={new Map([['upcoming', prediction], ['final', prediction]])} />)
+  expect(screen.getByText('Win %')).toBeInTheDocument()
+  expect(screen.getByLabelText('BUF win probability 63%')).toHaveTextContent('BUF 63%')
+  expect(screen.getByLabelText('Win probability unavailable')).toHaveTextContent('—')
+  expect(screen.getAllByRole('listitem')[2]).not.toHaveTextContent('BUF 63%')
 })

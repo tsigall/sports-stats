@@ -12,9 +12,12 @@
 .nfl-schedule-at { text-align: center; color: var(--color-text-secondary); font-size: 12px; }
 .nfl-schedule-score { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 .nfl-schedule-broadcast { grid-column: 2; grid-row: 1; align-self: center; color: var(--color-text-secondary); font-size: 10px; text-align: right; }
+.nfl-schedule-probability { grid-column: 2; grid-row: 3; color: var(--color-text-secondary); font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 @media (min-width: 768px) {
   .nfl-schedule-row { grid-template-columns: 170px minmax(0, 1fr) 70px; align-items: center; padding: 6px 0; }
+  .nfl-schedule-has-predictions .nfl-schedule-row { grid-template-columns: 170px minmax(0, 1fr) 70px 75px; }
   .nfl-schedule-timing { display: flex; flex-direction: column; align-items: flex-start; }
   .nfl-schedule-matchup { grid-column: 2; grid-row: 1; gap: 12px; }
   .nfl-schedule-broadcast { grid-column: 3; }
+  .nfl-schedule-probability { grid-column: 4; grid-row: 1; }
 }
