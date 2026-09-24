@@ -62,10 +62,11 @@ function teamInput(team: NflEpaTeam): PredictionTeamInput {
 
 export function predictionInput(
   game: NflGame, season: number, teams: ReadonlyMap<string, NflEpaTeam>,
-  epaSnapshot: { version: number; throughWeek: number }, now = new Date(),
+  epaSnapshot: { version: number; throughWeek: number }, now = new Date(), allowTbdKickoff = false,
 ): PredictionInput | null {
   const home = teams.get(game.homeId), away = teams.get(game.awayId)
-  if (game.state !== 'pre' || game.completed || /postpon|cancel|delay|suspend|tbd/i.test(game.status)
+  if (game.state !== 'pre' || game.completed || /postpon|cancel|delay|suspend/i.test(game.status)
+    || (!allowTbdKickoff && /tbd/i.test(game.status))
     || Date.parse(game.date) <= now.getTime()
     || !home || !away || home.games === 0 || away.games === 0
     || home.epaGames === 0 || away.epaGames === 0) return null

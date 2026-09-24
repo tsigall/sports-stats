@@ -17,7 +17,7 @@ function redisCredentials(): { url: string; token: string } | null {
   return null
 }
 
-async function command<T>(args: (string | number)[]): Promise<T> {
+export async function redisCommand<T>(args: (string | number)[]): Promise<T> {
   const credentials = redisCredentials()
   if (!credentials) throw new Error('Prediction store is not configured')
   const { url, token } = credentials
@@ -37,7 +37,7 @@ async function command<T>(args: (string | number)[]): Promise<T> {
 export async function readNflPredictions(gameIds: readonly string[]): Promise<Map<string, NflGamePrediction>> {
   const predictions = new Map<string, NflGamePrediction>()
   if (!gameIds.length) return predictions
-  const rows = await command<(string | null)[]>(['MGET', ...gameIds.map(key)])
+  const rows = await redisCommand<(string | null)[]>(['MGET', ...gameIds.map(key)])
   if (!Array.isArray(rows) || rows.length !== gameIds.length) throw new Error('Prediction store returned an invalid MGET result')
   rows.forEach((row, index) => {
     if (typeof row !== 'string') return
@@ -51,10 +51,10 @@ export async function readNflPredictions(gameIds: readonly string[]): Promise<Ma
 
 /** The short-lived lock prevents overlapping cron requests from making duplicate model calls. */
 export async function claimPrediction(gameId: string): Promise<boolean> {
-  return await command<string | null>(['SET', lockKey(gameId), '1', 'NX', 'EX', 300]) === 'OK'
+  return await redisCommand<string | null>(['SET', lockKey(gameId), '1', 'NX', 'EX', 300]) === 'OK'
 }
 
 /** SET NX keeps the first pregame input and probability immutable. */
 export async function saveNflPrediction(prediction: NflGamePrediction): Promise<boolean> {
-  return await command<string | null>(['SET', key(prediction.gameId), JSON.stringify(prediction), 'NX']) === 'OK'
+  return await redisCommand<string | null>(['SET', key(prediction.gameId), JSON.stringify(prediction), 'NX']) === 'OK'
 }

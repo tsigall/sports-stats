@@ -153,3 +153,10 @@ export async function fetchNflWeek(season: number, week?: number, seasonType = 2
   if (!Array.isArray(data.events)) throw new Error('NFL scoreboard is unavailable')
   return { season, week, seasonType, games: parseNflScoreboard(data) }
 }
+
+/** ESPN's weekly feed is used instead of assuming its default scoreboard includes the season. */
+export async function fetchNflRegularSeason(season: number): Promise<NflGame[]> {
+  const weeks = await Promise.all(Array.from({ length: 18 }, (_, index) => fetchNflWeek(season, index + 1, 2)))
+  if (weeks.some(week => week.season !== season || week.seasonType !== 2)) throw new Error('NFL regular-season schedule is unavailable')
+  return weeks.flatMap(week => week.games).sort((a, b) => a.date.localeCompare(b.date))
+}

@@ -53,6 +53,8 @@ it('does not create a prediction input after kickoff or with missing real season
   expect(input.home.pointDifferentialPerGame).toBeCloseTo(10 / 3)
   expect(predictionInput(game, 2026, teams, { version: 1, throughWeek: 3 }, new Date(game.date))).toBeNull()
   expect(predictionInput({ ...game, state: 'in' }, 2026, teams, { version: 1, throughWeek: 3 }, new Date('2026-09-24'))).toBeNull()
+  expect(predictionInput({ ...game, status: 'Time TBD' }, 2026, teams, { version: 1, throughWeek: 3 }, new Date('2026-09-24'))).toBeNull()
+  expect(predictionInput({ ...game, status: 'Time TBD' }, 2026, teams, { version: 1, throughWeek: 3 }, new Date('2026-09-24'), true)).not.toBeNull()
   expect(predictionInput(game, 2026, new Map([['1', team('1', 0.2)]]), { version: 1, throughWeek: 3 }, new Date('2026-09-24'))).toBeNull()
 })
 

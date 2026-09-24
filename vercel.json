@@ -1,5 +1,6 @@
 {
   "crons": [
-    { "path": "/api/nfl/predictions/refresh", "schedule": "0 10 * * *" }
+    { "path": "/api/nfl/predictions/refresh", "schedule": "0 10 * * *" },
+    { "path": "/api/nfl/playoff-odds/refresh", "schedule": "0 11 * * *" }
   ]
 }
