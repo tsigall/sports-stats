@@ -1,8 +1,8 @@
 {
   "version": 1,
   "season": 2026,
-  "throughWeek": 2,
-  "lastGameDate": "2026-09-21",
+  "throughWeek": 3,
+  "lastGameDate": "2026-09-24",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -35,7 +35,8 @@
     "2026_02_PHI_TEN",
     "2026_02_PIT_NE",
     "2026_02_SEA_ARI",
-    "2026_02_WAS_DAL"
+    "2026_02_WAS_DAL",
+    "2026_03_ATL_GB"
   ],
   "teams": [
     {
@@ -51,14 +52,14 @@
     },
     {
       "team": "ATL",
-      "offense": -0.42585557472995067,
-      "defense": -0.10799766449211888,
-      "net": -0.3178579102378318,
-      "offSuccess": 0.35658914728682173,
-      "defSuccess": 0.36923076923076925,
-      "offPlays": 129,
-      "defPlays": 130,
-      "games": 2
+      "offense": -0.1681573395613278,
+      "defense": -0.062379288476454034,
+      "net": -0.10577805108487377,
+      "offSuccess": 0.4517766497461929,
+      "defSuccess": 0.37755102040816324,
+      "offPlays": 197,
+      "defPlays": 196,
+      "games": 3
     },
     {
       "team": "BAL",
@@ -161,14 +162,14 @@
     },
     {
       "team": "GB",
-      "offense": -0.1651995289901119,
-      "defense": -0.02363494154706965,
-      "net": -0.14156458744304223,
-      "offSuccess": 0.3543307086614173,
-      "defSuccess": 0.3805970149253731,
-      "offPlays": 127,
-      "defPlays": 134,
-      "games": 2
+      "offense": -0.09931079968473444,
+      "defense": 0.09228361920433033,
+      "net": -0.19159441888906475,
+      "offSuccess": 0.36787564766839376,
+      "defSuccess": 0.46534653465346537,
+      "offPlays": 193,
+      "defPlays": 202,
+      "games": 3
     },
     {
       "team": "HOU",
@@ -392,5 +393,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-09-22T06:46:48.668950+00:00"
+  "generatedAt": "2026-09-25T06:48:28.436214+00:00"
 }
