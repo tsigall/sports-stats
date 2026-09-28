@@ -90,7 +90,10 @@ export default async function NflTeamPage({ params }: Props) {
     </div>
   }
 
-  const schedule = await fetchNflTeamSchedule(season, team.id).catch(() => null)
+  const schedule = await fetchNflTeamSchedule(season, team.id).catch(error => {
+    console.error(`NFL team schedule failed for ${abbreviation}:`, error)
+    return null
+  })
   const games = schedule?.flatMap(row => row.game ? [row.game] : []) ?? []
   const predictions = games.length ? await readNflPredictions(games.map(game => game.id)).catch(() => new Map()) : new Map()
   const ranks = getNflRanks(merged)
