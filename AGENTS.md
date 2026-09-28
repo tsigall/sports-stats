@@ -24,12 +24,18 @@ baseball-rankings quiz. MLB routes remain at `/`, `/games`, `/divisions`,
   data as zero, mock data as live, or raw point margin as opponent-adjusted.
 - Run `npm test`, `npm run lint`, and `npm run build` for substantive changes.
   Report pre-existing failures separately. Do not include unrelated local artifacts.
-- Vercel deploys pushes to main. Do not run `vercel --prod`. Commit/push only when
-  requested; keep changes reviewable locally otherwise.
+- Vercel deploys pushes to main. Do not run `vercel --prod`. After completing a
+  task that changes code, commit and push to `main` with a descriptive message.
+  Do not leave uncommitted changes at the end of a session.
+- For work that completes a GitHub issue, include `Closes #N` for each completed
+  issue in the PR description when merging into `main`. For a direct push to
+  `main`, include `Closes #N` in the commit message. GitHub then closes the issue
+  automatically when the change reaches the default branch. Keep partial or
+  unverified issues open.
 - Evaluate local skills critically; prefer current installed framework docs and
   project conventions over stale or generic skill advice.
 
 ## Codex
 
-Project default: `gpt-6-astra`, medium reasoning, in `.codex/config.toml`.
-Project configuration requires repository trust and can be overridden by task settings.
+Project model and reasoning effort are unset in `.codex/config.toml` so the task picker can select them.
+User-level defaults in `~/.codex/config.toml` still apply when no task setting is selected.

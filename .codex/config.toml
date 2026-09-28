@@ -1,2 +1,1 @@
-model = "gpt-6-astra"
-model_reasoning_effort = "medium"
+# Model and reasoning effort use user defaults or task picker settings.
