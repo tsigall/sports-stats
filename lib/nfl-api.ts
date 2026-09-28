@@ -125,6 +125,17 @@ export async function fetchNflStandings(season: number): Promise<NflTeam[]> {
   return teams
 }
 
+export function nflTeamHref(abbreviation: string): string {
+  return `/nfl/teams/${encodeURIComponent(abbreviation.toLowerCase())}`
+}
+
+export interface NflTeamWeek { week: number; game: NflGame | null }
+
+/** One row per week; a week without a game for the team is its bye. */
+export function nflTeamSchedule(weeks: readonly { week: number; games: readonly NflGame[] }[], teamId: string): NflTeamWeek[] {
+  return weeks.map(({ week, games }) => ({ week, game: games.find(game => game.homeId === teamId || game.awayId === teamId) ?? null }))
+}
+
 export function formatNflRecord(team: Pick<NflTeam, 'wins' | 'losses' | 'ties'>): string {
   return `${team.wins}–${team.losses}${team.ties ? `–${team.ties}` : ''}`
 }

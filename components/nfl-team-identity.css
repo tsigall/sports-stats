@@ -8,3 +8,5 @@
   .nfl-identity-full { display: inline; }
   .nfl-identity-short { display: none; }
 }
+.nfl-identity-link { min-width: 0; color: inherit; text-decoration: none; }
+.nfl-identity-link:hover { text-decoration: underline; text-underline-offset: 3px; }

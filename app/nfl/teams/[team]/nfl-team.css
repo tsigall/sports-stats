@@ -1,0 +1,20 @@
+.nfl-team-hero h1 { display: flex; align-items: center; gap: 10px; }
+.nfl-team-hero-mark { flex: 0 0 7px; width: 7px; height: 30px; background: var(--team-primary); border-bottom: 9px solid var(--team-secondary); outline: 1px solid var(--color-border); }
+.nfl-team-hero .nfl-team-summary { margin: 0; font-size: 12px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+
+.nfl-team-stats { flex-wrap: wrap; }
+.nfl-team-stats .stat-box { flex: 1 1 calc(33.333% - 8px); min-width: 0; }
+.nfl-team-stats .stat-box-value { font-family: var(--font-mono); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) {
+  .nfl-team-stats .stat-box { flex-basis: 0; }
+}
+
+.nfl-team-schedule { width: 100%; }
+.nfl-team-schedule tbody td, .nfl-team-schedule tbody th { padding: 6px; font-size: 12px; white-space: nowrap; }
+.nfl-team-schedule tbody th { text-align: left; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
+.nfl-team-schedule tbody td:first-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.nfl-team-venue { display: inline-block; width: 2.5ch; color: var(--color-text-secondary); font-size: 11px; }
+.nfl-team-result { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.nfl-team-result a { color: inherit; text-decoration: none; }
+.nfl-team-result a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.nfl-team-bye td { color: var(--color-text-muted); }

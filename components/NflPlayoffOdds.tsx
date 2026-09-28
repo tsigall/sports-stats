@@ -1,6 +1,6 @@
 import type { NflEpaTeam } from '../lib/nfl-epa'
 import type { PlayoffOddsSnapshot } from '../lib/nfl-playoff-odds'
-import { formatNflRecord } from '../lib/nfl-api'
+import { formatNflRecord, nflTeamHref } from '../lib/nfl-api'
 import { getNflRanks } from '../lib/nfl-rankings'
 import NflTeamIdentity from './NflTeamIdentity'
 import './nfl-playoff-odds.css'
@@ -40,7 +40,7 @@ export default function NflPlayoffOdds({ teams, snapshot, sort = 'playoffs' }: {
               <tbody>{ordered.map((team, index) => {
                 const projection = odds.get(team.id)
                 return <tr key={team.id} className={index % 2 ? 'row-odd' : ''}>
-                  <th scope="row"><NflTeamIdentity name={team.name} abbreviation={team.abbreviation} rank={ranks.get(team.id) ?? null} /></th>
+                  <th scope="row"><NflTeamIdentity name={team.name} abbreviation={team.abbreviation} rank={ranks.get(team.id) ?? null} href={nflTeamHref(team.abbreviation)} /></th>
                   <td>{formatNflRecord(team)}</td>
                   <td>{projection ? projection.projectedWins.toFixed(1) : '—'}</td>
                   <td>{projection ? percent(projection.playoffPct) : '—'}</td>

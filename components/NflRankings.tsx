@@ -3,8 +3,9 @@
 import TableScroll from './TableScroll'
 
 import { useState, type CSSProperties } from 'react'
+import Link from 'next/link'
 import type { NflEpaTeam } from '@/lib/nfl-epa'
-import { formatNflRecord } from '../lib/nfl-api'
+import { formatNflRecord, nflTeamHref } from '../lib/nfl-api'
 import colors from '../data/nfl-colors.json'
 import { getNflRanks } from '../lib/nfl-rankings'
 
@@ -53,7 +54,7 @@ export default function NflRankings({ teams }: { teams: NflEpaTeam[] }) {
           const palette = colors[team.abbreviation as keyof typeof colors]
           const style = palette ? { '--team-primary': `#${palette.primary}`, '--team-secondary': `#${palette.secondary}` } as CSSProperties : undefined
           return <tr key={team.id} className={i % 2 ? 'row-odd' : ''}>
-            <td>{rank.get(team.id) ?? '—'}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span><span className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation || team.name}</abbr></span><span className="nfl-team-meta" aria-label={`Record: ${formatNflRecord(team)}`}>{formatNflRecord(team)}</span></span></th>
+            <td>{rank.get(team.id) ?? '—'}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span><Link href={nflTeamHref(team.abbreviation)} className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation || team.name}</abbr></Link><span className="nfl-team-meta" aria-label={`Record: ${formatNflRecord(team)}`}>{formatNflRecord(team)}</span></span></th>
             {columns.map(([key]) => <td key={key} className={key === 'net' && team.net !== null ? team.net > 0 ? 'td-metric-pos' : team.net < 0 ? 'td-metric-neg' : '' : ''}>{format(team, key)}</td>)}
             <td>{team.offense === null ? '—' : team.offPlays} / {team.defense === null ? '—' : team.defPlays}</td>
           </tr>

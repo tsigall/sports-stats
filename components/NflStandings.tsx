@@ -1,4 +1,4 @@
-import { conferencePlayoffOrder, formatNflRecord } from '../lib/nfl-api'
+import { conferencePlayoffOrder, formatNflRecord, nflTeamHref } from '../lib/nfl-api'
 import type { NflEpaTeam } from '../lib/nfl-epa'
 import { getNflRanks } from '../lib/nfl-rankings'
 import NflTeamIdentity from './NflTeamIdentity'
@@ -20,7 +20,7 @@ export default function NflStandings({ teams }: { teams: NflEpaTeam[] }) {
               const berth = seed <= 4 ? team.division ?? 'Division leader' : seed <= 7 ? `Wild Card ${seed - 4}` : null
               return <tr key={team.id} className={`${seed <= 7 ? 'playoff-row' : ''} ${seed === 7 ? 'cutline-row' : ''} ${seed % 2 === 0 ? 'row-odd' : ''}`}>
                 <td>{seed}<span className="sr-only">{seed <= 4 ? ', division leader' : seed <= 7 ? ', wild card' : ', outside playoff position'}</span></td>
-                <th scope="row"><NflTeamIdentity name={team.name} abbreviation={team.abbreviation} rank={ranks.get(team.id) ?? null} />{berth && <span className="nfl-berth-label">{berth}</span>}</th>
+                <th scope="row"><NflTeamIdentity name={team.name} abbreviation={team.abbreviation} rank={ranks.get(team.id) ?? null} href={nflTeamHref(team.abbreviation)} />{berth && <span className="nfl-berth-label">{berth}</span>}</th>
                 <td>{formatNflRecord(team)}</td>
               </tr>
             })}</tbody>
