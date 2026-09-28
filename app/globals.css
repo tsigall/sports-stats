@@ -1606,3 +1606,15 @@ a:hover .team-name-link {
 @media (min-width: 700px) {
   .nfl-conferences { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Translate the original header within its table: overflow-x wrappers otherwise
+   trap native vertical sticky positioning. Keep horizontal sticky cells intact. */
+.scrolling-table-header {
+  position: relative;
+  z-index: 5;
+  background: var(--color-body-bg);
+  box-shadow: 0 1px 0 var(--color-border);
+}
+.scrolling-table-header th {
+  background-color: var(--color-body-bg);
+}

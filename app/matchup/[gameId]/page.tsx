@@ -1,3 +1,4 @@
+import TableScroll from '@/components/TableScroll'
 import Link from 'next/link'
 import { Suspense, type ComponentProps } from 'react'
 import { notFound } from 'next/navigation'
@@ -451,7 +452,7 @@ export default async function MatchupPage({ params }: Props) {
       {linescore && <LinescoreTable linescore={linescore} awayAbbrev={game.awayTeamAbbreviation} homeAbbrev={game.homeTeamAbbreviation} />}
 
       {/* Head-to-head table with rank badges and form */}
-      <div className="table-scroll">
+      <TableScroll>
       <table className="data-table" style={{ marginBottom: '12px' }}>
         <thead>
           <tr>
@@ -497,7 +498,7 @@ export default async function MatchupPage({ params }: Props) {
           ))}
         </tbody>
       </table>
-      </div>
+      </TableScroll>
 
       {injuryNotes.length > 0 && (
         <p style={{ fontSize: '10px', fontStyle: 'italic', color: 'var(--color-text-muted)', margin: '-6px 0 12px' }}>
@@ -509,7 +510,7 @@ export default async function MatchupPage({ params }: Props) {
       {!homeStarter && !awayStarter ? (
         <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No probable pitchers announced yet.</p>
       ) : (
-        <div className="table-scroll">
+        <TableScroll>
         <table className="data-table">
           <thead>
             <tr>
@@ -555,7 +556,7 @@ export default async function MatchupPage({ params }: Props) {
             })}
           </tbody>
         </table>
-        </div>
+        </TableScroll>
       )}
 
       <div style={{ marginTop: '20px' }}>
@@ -606,7 +607,7 @@ export default async function MatchupPage({ params }: Props) {
           {teamBlocks.filter(t => t.split.bullpen.length > 0).map(({ name, abbrev, split }) => (
             <div key={abbrev}>
               <div className="section-label">{name}</div>
-              <div className="table-scroll">
+              <TableScroll>
               <table className="data-table">
                 <thead>
                   <tr>
@@ -643,7 +644,7 @@ export default async function MatchupPage({ params }: Props) {
                   })}
                 </tbody>
               </table>
-              </div>
+              </TableScroll>
             </div>
           ))}
         </>

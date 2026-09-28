@@ -1,3 +1,4 @@
+import TableScroll from './TableScroll'
 import type { TeamHittingSplits } from '@/lib/types'
 
 interface Props {
@@ -39,7 +40,7 @@ export default function TeamSplits({ splits, vsLRank, vsRRank }: Props) {
   }
 
   return (
-    <div className="table-scroll">
+    <TableScroll>
       <table className="data-table">
         <thead>
           <tr>
@@ -56,6 +57,6 @@ export default function TeamSplits({ splits, vsLRank, vsRRank }: Props) {
           {row('vs RHP', vsR, vsRRank)}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }

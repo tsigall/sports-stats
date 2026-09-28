@@ -1,3 +1,4 @@
+import TableScroll from '@/components/TableScroll'
 import Link from 'next/link'
 import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions } from '@/lib/mlb-api'
 import { buildTeamMetrics, simulatePostseasonOdds } from '@/lib/metrics'
@@ -203,7 +204,7 @@ export default async function DivisionsPage() {
                       <span style={{ fontWeight: 700, fontSize: '13px' }}>{divLabel}</span>
                       <Link href={`/divisions/${slug}`} style={{ fontSize: '11px', color: 'var(--color-accent)', textDecoration: 'none' }}>Full standings →</Link>
                     </div>
-                    <div className="table-scroll">
+                    <TableScroll>
                     <table className="data-table">
                       <thead>
                         <tr>
@@ -243,7 +244,7 @@ export default async function DivisionsPage() {
                         })}
                       </tbody>
                     </table>
-                    </div>
+                    </TableScroll>
                   </div>
                 )
               })}
@@ -256,7 +257,7 @@ export default async function DivisionsPage() {
                   <span style={{ fontWeight: 700, fontSize: '13px' }}>{league} Wild Card</span>
                   <span style={{ fontSize: '10px', color: 'var(--color-text-muted)' }}>division leaders excluded</span>
                 </div>
-                <div className="table-scroll">
+                <TableScroll>
                 <table className="data-table" style={{ maxWidth: '480px' }}>
                   <thead>
                     <tr>
@@ -288,7 +289,7 @@ export default async function DivisionsPage() {
                     })}
                   </tbody>
                 </table>
-                </div>
+                </TableScroll>
               </div>
             )}
           </div>

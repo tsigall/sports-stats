@@ -1,5 +1,7 @@
 'use client'
 
+import TableScroll from './TableScroll'
+
 import { useState, type CSSProperties } from 'react'
 import type { NflEpaTeam } from '@/lib/nfl-epa'
 import { formatNflRecord } from '../lib/nfl-api'
@@ -40,7 +42,7 @@ export default function NflRankings({ teams }: { teams: NflEpaTeam[] }) {
     <div className="nfl-filters" role="group" aria-label="Filter by conference">
       {['All', 'AFC', 'NFC'].map(c => <button key={c} aria-pressed={conference === c} onClick={() => setConference(c)}>{c === 'All' ? 'All 32 teams' : c}</button>)}
     </div>
-    <div className="table-scroll nfl-table-scroll" tabIndex={0} role="region" aria-label="NFL team rankings, scroll horizontally for all statistics">
+    <TableScroll className="nfl-table-scroll" tabIndex={0} role="region" aria-label="NFL team rankings, scroll horizontally for all statistics">
       <table className="data-table nfl-table nfl-epa-table">
         <caption className="sr-only">Regular-season NFL teams ranked by net EPA per play</caption>
         <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col" className="th-left" aria-sort={sort === 'wins' ? ascending ? 'ascending' : 'descending' : 'none'}><button title="Sort by wins" aria-label="Record: sort by wins" onClick={() => changeSort('wins')}>Team <span aria-hidden="true">{sort === 'wins' ? ascending ? '↑' : '↓' : '↕'}</span></button></th>
@@ -57,6 +59,6 @@ export default function NflRankings({ teams }: { teams: NflEpaTeam[] }) {
           </tr>
         })}</tbody>
       </table>
-    </div>
+    </TableScroll>
   </>
 }

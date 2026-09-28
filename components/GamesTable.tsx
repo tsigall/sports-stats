@@ -1,5 +1,7 @@
 'use client'
 
+import TableScroll from './TableScroll'
+
 import { useEffect, useState, Fragment } from 'react'
 import Link from 'next/link'
 
@@ -108,7 +110,7 @@ export default function GamesTable({ rows }: { rows: GameRow[] }) {
   let rowIndex = 0
 
   return (
-    <div className="table-scroll">
+    <TableScroll>
     <table className="data-table">
       <thead>
         <tr>
@@ -247,6 +249,6 @@ export default function GamesTable({ rows }: { rows: GameRow[] }) {
         </tr>
       </tbody>
     </table>
-    </div>
+    </TableScroll>
   )
 }

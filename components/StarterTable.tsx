@@ -1,3 +1,4 @@
+import TableScroll from './TableScroll'
 import type { StarterStats, PitcherLeagueRanks } from '@/lib/types'
 
 interface Props {
@@ -51,7 +52,7 @@ export default function StarterTable({ starters, leagueRanks, variant = 'starter
   }
 
   return (
-    <div className="table-scroll">
+    <TableScroll>
     <table className="data-table">
       <thead>
         <tr>
@@ -86,6 +87,6 @@ export default function StarterTable({ starters, leagueRanks, variant = 'starter
         })}
       </tbody>
     </table>
-    </div>
+    </TableScroll>
   )
 }

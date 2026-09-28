@@ -1,5 +1,7 @@
 'use client'
 
+import TableScroll from './TableScroll'
+
 import { useState, useMemo, Fragment } from 'react'
 import Link from 'next/link'
 import type { TeamMetrics } from '@/lib/types'
@@ -142,7 +144,7 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
   }
 
   return (
-    <div className="table-scroll">
+    <TableScroll>
       <table className="data-table" style={{ width: 'auto', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
@@ -371,6 +373,6 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
           })}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }

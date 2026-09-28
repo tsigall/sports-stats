@@ -1,5 +1,7 @@
 'use client'
 
+import TableScroll from './TableScroll'
+
 import { useState, useMemo } from 'react'
 import type { BatterStats, StarterStats } from '@/lib/types'
 import { TEAM_COLORS } from '@/lib/teamConstants'
@@ -183,7 +185,7 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
       </div>
 
       {tab === 'batters' && (
-        <div className="table-scroll">
+        <TableScroll>
           <table className="data-table">
             <thead>
               <tr>
@@ -224,11 +226,11 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       {tab === 'pitchers' && (
-        <div className="table-scroll">
+        <TableScroll>
           <table className="data-table">
             <thead>
               <tr>
@@ -267,7 +269,7 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

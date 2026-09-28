@@ -1,3 +1,4 @@
+import TableScroll from '@/components/TableScroll'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchRecentResults } from '@/lib/mlb-api'
@@ -272,7 +273,7 @@ export default async function DivisionPage({ params }: Props) {
       </div>
 
       {/* Main standings table */}
-      <div className="table-scroll">
+      <TableScroll>
       <table className="data-table" style={{ marginBottom: '20px' }}>
         <thead>
           <tr>
@@ -365,14 +366,14 @@ export default async function DivisionPage({ params }: Props) {
           </tr>
         </tbody>
       </table>
-      </div>
+      </TableScroll>
 
       {/* Wild card standings */}
       <div className="section-label" style={{ marginTop: '24px' }}>
         {league} Wild Card Standings
         <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 'normal', marginLeft: '8px' }}>division leaders excluded</span>
       </div>
-      <div className="table-scroll">
+      <TableScroll>
       <table className="data-table" style={{ marginBottom: '20px' }}>
         <thead>
           <tr>
@@ -420,7 +421,7 @@ export default async function DivisionPage({ params }: Props) {
           })}
         </tbody>
       </table>
-      </div>
+      </TableScroll>
 
       {/* All-division comparison */}
       {(() => {
@@ -438,7 +439,7 @@ export default async function DivisionPage({ params }: Props) {
         return (
           <>
             <div className="section-label" style={{ marginTop: '28px' }}>Division Rankings</div>
-            <div className="table-scroll">
+            <TableScroll>
             <table className="data-table">
               <thead>
                 <tr>
@@ -476,7 +477,7 @@ export default async function DivisionPage({ params }: Props) {
                 })}
               </tbody>
             </table>
-            </div>
+            </TableScroll>
           </>
         )
       })()}

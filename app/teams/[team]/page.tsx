@@ -1,3 +1,4 @@
+import TableScroll from '@/components/TableScroll'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
@@ -281,7 +282,7 @@ export default async function TeamPage({ params }: Props) {
       )}
 
       <div className="section-label">Schedule</div>
-      <div className="table-scroll">
+      <TableScroll>
         <table className="data-table schedule-table">
           <thead>
             <tr>
@@ -365,7 +366,7 @@ export default async function TeamPage({ params }: Props) {
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   )
 }

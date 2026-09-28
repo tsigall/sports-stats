@@ -1,3 +1,4 @@
+import TableScroll from './TableScroll'
 import type { BatterLineupEntry, BatterStats, BatterLeagueRanks } from '@/lib/types'
 
 interface Props {
@@ -72,7 +73,7 @@ export default function LineupGrid({ lineups, batters, leagueRanks, maxLineups =
 
   return (
     <div className="lineup-grid-wrap">
-      <div className="table-scroll">
+      <TableScroll>
         <table className="lineup-grid">
           <thead>
             <tr>
@@ -134,7 +135,7 @@ export default function LineupGrid({ lineups, batters, leagueRanks, maxLineups =
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <div className="lineup-legend">
         Columns are the most-used starting lineups (% = share of {totalGames}{' '}games this season).
         Rows are batting-order slots; each cell shows the hitter&apos;s season OPS and top-100 rank.
