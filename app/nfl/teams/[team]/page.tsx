@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import TableScroll from '@/components/TableScroll'
 import NflTeamIdentity from '@/components/NflTeamIdentity'
 import colors from '@/data/nfl-colors.json'
-import { fetchNflStandings, fetchNflWeek, formatNflRecord, nflSeason, nflTeamHref, nflTeamSchedule, type NflGame } from '@/lib/nfl-api'
+import { fetchNflStandings, fetchNflTeamSchedule, formatNflRecord, nflSeason, nflTeamHref, type NflGame } from '@/lib/nfl-api'
 import { mergeNflEpa, type NflEpaTeam } from '@/lib/nfl-epa'
 import { getNflRanks } from '@/lib/nfl-rankings'
 import { readNflPredictions } from '@/lib/nfl-prediction-store'
@@ -75,12 +75,7 @@ export default async function NflTeamPage({ params }: Props) {
   if (!abbreviation) notFound()
 
   const season = nflSeason()
-  const [teams, weeks] = await Promise.all([
-    fetchNflStandings(season).catch(() => null),
-    Promise.all(Array.from({ length: 18 }, (_, index) => fetchNflWeek(season, index + 1, 2)))
-      .then(weeks => weeks.every(week => week.season === season && week.seasonType === 2) ? weeks : null)
-      .catch(() => null),
-  ])
+  const teams = await fetchNflStandings(season).catch(() => null)
   const merged = teams ? mergeNflEpa(teams, season) : null
   const team = merged?.find(t => t.abbreviation === abbreviation)
 
@@ -95,7 +90,7 @@ export default async function NflTeamPage({ params }: Props) {
     </div>
   }
 
-  const schedule = weeks ? nflTeamSchedule(weeks, team.id) : null
+  const schedule = await fetchNflTeamSchedule(season, team.id).catch(() => null)
   const games = schedule?.flatMap(row => row.game ? [row.game] : []) ?? []
   const predictions = games.length ? await readNflPredictions(games.map(game => game.id)).catch(() => new Map()) : new Map()
   const ranks = getNflRanks(merged)

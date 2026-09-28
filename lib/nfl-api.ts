@@ -85,7 +85,9 @@ export function parseNflScoreboard(input: unknown): NflGame[] {
     if (!id || !home || !away || !Number.isFinite(Date.parse(date))) return []
     const status = object(object(competition.status ?? event.status).type)
     const state = string(status.state)
-    const score = (value: unknown) => typeof value === 'string' || typeof value === 'number' ? String(value) : null
+    // The scoreboard sends a string; the team schedule feed sends { value, displayValue }.
+    const score = (value: unknown) => typeof value === 'string' || typeof value === 'number' ? String(value)
+      : typeof object(value).displayValue === 'string' ? string(object(value).displayValue) : null
     return [{
       id, date, home: string(object(home.team).displayName), away: string(object(away.team).displayName),
       homeId: string(object(home.team).id), awayId: string(object(away.team).id),
@@ -134,6 +136,26 @@ export interface NflTeamWeek { week: number; game: NflGame | null }
 /** One row per week; a week without a game for the team is its bye. */
 export function nflTeamSchedule(weeks: readonly { week: number; games: readonly NflGame[] }[], teamId: string): NflTeamWeek[] {
   return weeks.map(({ week, games }) => ({ week, game: games.find(game => game.homeId === teamId || game.awayId === teamId) ?? null }))
+}
+
+/** Parse ESPN's per-team schedule feed into all 18 regular-season weeks. */
+export function parseNflTeamSchedule(input: unknown, teamId: string): NflTeamWeek[] {
+  const weekById = new Map(array(object(input).events).map(value => {
+    const event = object(value)
+    return [string(event.id), Number(object(event.week).number)] as const
+  }))
+  const games = parseNflScoreboard(input)
+  return nflTeamSchedule(Array.from({ length: 18 }, (_, index) => ({
+    week: index + 1, games: games.filter(game => weekById.get(game.id) === index + 1),
+  })), teamId)
+}
+
+/** One request for a team's season, instead of one scoreboard request per week. */
+export async function fetchNflTeamSchedule(season: number, teamId: string): Promise<NflTeamWeek[]> {
+  const data = await readFeed(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${encodeURIComponent(teamId)}/schedule?season=${season}&seasontype=2`, 60)
+  const schedule = parseNflTeamSchedule(data, teamId)
+  if (!schedule.some(row => row.game)) throw new Error('NFL team schedule is unavailable')
+  return schedule
 }
 
 export function formatNflRecord(team: Pick<NflTeam, 'wins' | 'losses' | 'ties'>): string {
