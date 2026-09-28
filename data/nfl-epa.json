@@ -44,6 +44,7 @@
     "2026_03_HOU_IND",
     "2026_03_KC_MIA",
     "2026_03_LAC_BUF",
+    "2026_03_LA_DEN",
     "2026_03_LV_NO",
     "2026_03_MIN_TB",
     "2026_03_NE_JAX",
@@ -153,14 +154,14 @@
     },
     {
       "team": "DEN",
-      "offense": -0.10339993652635818,
-      "defense": 0.03866603954621173,
-      "net": -0.1420659760725699,
-      "offSuccess": 0.42201834862385323,
-      "defSuccess": 0.42857142857142855,
-      "offPlays": 109,
-      "defPlays": 126,
-      "games": 2
+      "offense": -0.06301550777908414,
+      "defense": 0.02306559253064229,
+      "net": -0.08608110030972643,
+      "offSuccess": 0.40804597701149425,
+      "defSuccess": 0.41904761904761906,
+      "offPlays": 174,
+      "defPlays": 210,
+      "games": 3
     },
     {
       "team": "DET",
@@ -230,14 +231,14 @@
     },
     {
       "team": "LA",
-      "offense": 0.004358769485715477,
-      "defense": -0.08038421587265723,
-      "net": 0.08474298535837271,
-      "offSuccess": 0.4830508474576271,
-      "defSuccess": 0.43902439024390244,
-      "offPlays": 118,
-      "defPlays": 123,
-      "games": 2
+      "offense": 0.0024068725144882645,
+      "defense": -0.05096470119427892,
+      "net": 0.05337157370876718,
+      "offSuccess": 0.4504950495049505,
+      "defSuccess": 0.42021276595744683,
+      "offPlays": 202,
+      "defPlays": 188,
+      "games": 3
     },
     {
       "team": "LAC",
@@ -406,5 +407,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-09-28T01:12:43.804336+00:00"
+  "generatedAt": "2026-09-28T07:03:30.709717+00:00"
 }
