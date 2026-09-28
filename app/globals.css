@@ -1592,6 +1592,12 @@ a:hover .team-name-link {
   .nfl-epa-table .nfl-team-mark { margin-right: 10px; }
   .nfl-epa-table thead th:nth-child(2) { position: static; }
 }
+/* Edge and fade on the pinned team column so partly scrolled stats slide under it cleanly. */
+@media (max-width: 767px) {
+  .nfl-epa-table tbody th, .nfl-epa-table thead th:nth-child(2) { --sticky-bg: var(--color-body-bg); box-shadow: inset -1px 0 0 var(--color-border); }
+  .nfl-epa-table .row-odd th { --sticky-bg: var(--color-row-alt); }
+  .nfl-epa-table tbody th::after, .nfl-epa-table thead th:nth-child(2)::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 8px; background: linear-gradient(to right, var(--sticky-bg), transparent); pointer-events: none; }
+}
 
 /* Conference tables fit the viewport without a horizontal scroller. */
 .nfl-conferences { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
