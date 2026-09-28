@@ -18,3 +18,4 @@
 .nfl-team-result a { color: inherit; text-decoration: none; }
 .nfl-team-result a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .nfl-team-bye td { color: var(--color-text-muted); }
+.nfl-team-hero-rank { font-family: var(--font-mono); font-size: 16px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }

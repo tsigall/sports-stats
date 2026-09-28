@@ -20,7 +20,7 @@ it('puts live games and unplayed matchups before completed games, with chronolog
     { ...base, id: 'live', state: 'in', status: 'Q3 5:21', homeScore: '14', awayScore: '7' },
   ]} />)
   const rows = screen.getAllByRole('listitem')
-  expect(rows.map(row => within(row).getByRole('link').getAttribute('href')?.split('/').at(-1))).toEqual(['live', 'upcoming', 'later', 'final'])
+  expect(rows.map(row => within(row).getByRole('link', { name: /game details/ }).getAttribute('href')?.split('/').at(-1))).toEqual(['live', 'upcoming', 'later', 'final'])
   expect(rows[0]).toHaveTextContent('Live · Q3 5:21')
   expect(rows[0]).toHaveTextContent('14')
   expect(rows[3]).toHaveTextContent('Final')
@@ -58,14 +58,21 @@ it('preserves postponed and cancelled statuses without presenting those games as
 
 it('includes ranks and live or final scores in the accessible matchup link name', () => {
   const { rerender } = render(<NflSchedule games={[{ ...base, state: 'in', awayScore: '0', homeScore: '14' }]} ranks={new Map([['15', 22], ['2', 32]])} />)
-  expect(screen.getByRole('link')).toHaveAccessibleName('Miami Dolphins, EPA rank 22, score 0 at Buffalo Bills, EPA rank 32, score 14 game details')
+  expect(screen.getByRole('link', { name: /game details/ })).toHaveAccessibleName('Miami Dolphins, EPA rank 22, score 0 at Buffalo Bills, EPA rank 32, score 14 game details')
   rerender(<NflSchedule games={[{ ...base, completed: true, state: 'post', status: 'Final', awayScore: '7', homeScore: null }]} ranks={new Map([['15', 22]])} />)
-  expect(screen.getByRole('link')).toHaveAccessibleName('Miami Dolphins, EPA rank 22, score 7 at Buffalo Bills, EPA rank unavailable, score unavailable game details')
+  expect(screen.getByRole('link', { name: /game details/ })).toHaveAccessibleName('Miami Dolphins, EPA rank 22, score 7 at Buffalo Bills, EPA rank unavailable, score unavailable game details')
   rerender(<NflSchedule games={[base]} ranks={new Map([['15', 22], ['2', 32]])} />)
-  expect(screen.getByRole('link')).toHaveAccessibleName('Miami Dolphins, EPA rank 22 at Buffalo Bills, EPA rank 32 game details')
+  expect(screen.getByRole('link', { name: /game details/ })).toHaveAccessibleName('Miami Dolphins, EPA rank 22 at Buffalo Bills, EPA rank 32 game details')
 })
 
-it('shows only stored pregame probabilities and marks missing predictions unavailable', () => {
+it('links each team to its team page and keeps the ESPN game link separate', () => {
+  render(<NflSchedule games={[base]} />)
+  expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
+    'https://www.espn.com/nfl/game/_/gameId/upcoming', '/nfl/teams/mia', '/nfl/teams/buf',
+  ])
+})
+
+it('shows stored pregame probabilities for upcoming and finished games and marks missing ones unavailable', () => {
   const prediction = {
     gameId: 'upcoming', homeTeamId: '2', awayTeamId: '15', homeWinProbability: 0.63,
   } as NflGamePrediction
@@ -74,5 +81,5 @@ it('shows only stored pregame probabilities and marks missing predictions unavai
   expect(screen.getByText('Win %')).toBeInTheDocument()
   expect(screen.getByLabelText('BUF win probability 63%')).toHaveTextContent('BUF 63%')
   expect(screen.getByLabelText('Win probability unavailable')).toHaveTextContent('—')
-  expect(screen.getAllByRole('listitem')[2]).not.toHaveTextContent('BUF 63%')
+  expect(screen.getByLabelText('Pregame BUF win probability 63%')).toHaveTextContent('BUF 63%')
 })

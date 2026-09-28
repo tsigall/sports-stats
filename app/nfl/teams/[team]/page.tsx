@@ -102,13 +102,12 @@ export default async function NflTeamPage({ params }: Props) {
   const summary = [
     formatNflRecord(team),
     team.playoffSeed !== null && `${team.conference} seed ${team.playoffSeed}`,
-    `Net EPA rank ${ranks.get(team.id) ?? '—'}`,
   ].filter(Boolean).join(' · ')
 
   return <div className="nfl-page">
     <header className="nfl-hero nfl-team-hero" style={style}>
       <p className="nfl-eyebrow">{season} / {team.division ?? team.conference}</p>
-      <h1><span className="nfl-team-hero-mark" aria-hidden="true" />{team.name}</h1>
+      <h1><span className="nfl-team-hero-mark" aria-hidden="true" /><span className="nfl-team-hero-rank" title="Current league rank by net EPA" aria-label={ranks.get(team.id) ? `EPA rank ${ranks.get(team.id)}` : 'EPA rank unavailable'}>{ranks.get(team.id) ?? '—'}</span>{team.name}</h1>
       <p className="nfl-team-summary">{summary}</p>
     </header>
 
@@ -137,7 +136,7 @@ export default async function NflTeamPage({ params }: Props) {
               <th scope="col" className="th-left">Date</th>
               <th scope="col" className="th-left">Opponent</th>
               <th scope="col" className="th-left">Result</th>
-              {predictions.size > 0 && <th scope="col" title="Jev pregame win probability">Win %</th>}
+              {predictions.size > 0 && <th scope="col" title="Pregame Jev win probability">Win %</th>}
             </tr></thead>
             <tbody>{schedule.map(({ week, game }, index) => {
               const rowClass = index % 2 ? 'row-odd' : ''
@@ -147,8 +146,7 @@ export default async function NflTeamPage({ params }: Props) {
               const home = game.homeId === team.id
               const prediction = predictions.get(game.id)
               const homeProbability = prediction?.homeTeamId === game.homeId && prediction.awayTeamId === game.awayId ? prediction.homeWinProbability : null
-              const upcoming = game.state === 'pre' && !game.completed
-              const probability = upcoming && homeProbability !== null ? Math.round(100 * (home ? homeProbability : 1 - homeProbability)) : null
+              const probability = homeProbability === null ? null : Math.round(100 * (home ? homeProbability : 1 - homeProbability))
               const outcome = result(game, team.id)
               return <tr key={week} className={rowClass}>
                 <td>{week}</td>
@@ -158,6 +156,7 @@ export default async function NflTeamPage({ params }: Props) {
                   <NflTeamIdentity
                     name={home ? game.away : game.home}
                     abbreviation={home ? game.awayAbbreviation : game.homeAbbreviation}
+                    rank={ranks.get(home ? game.awayId : game.homeId) ?? null}
                     href={nflTeamHref(home ? game.awayAbbreviation : game.homeAbbreviation)} />
                 </th>
                 <td className={`td-left nfl-team-result${outcome.startsWith('W ') ? ' td-metric-pos' : outcome.startsWith('L ') ? ' td-metric-neg' : ''}`}>

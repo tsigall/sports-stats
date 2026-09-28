@@ -6,8 +6,9 @@
 .nfl-schedule-status { font-weight: 600; }
 .nfl-schedule-live .nfl-schedule-status { color: var(--color-accent); }
 .nfl-schedule-matchup { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); align-items: center; gap: 6px; grid-column: 1 / -1; grid-row: 2; min-height: 44px; color: var(--color-text-primary); text-decoration: none; }
-.nfl-schedule-matchup:hover { text-decoration: underline; text-underline-offset: 3px; }
-.nfl-schedule-matchup:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.nfl-schedule-timing { text-decoration: none; }
+.nfl-schedule-timing:hover { text-decoration: underline; text-underline-offset: 3px; }
+.nfl-schedule-timing:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .nfl-schedule-team { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .nfl-schedule-at { text-align: center; color: var(--color-text-secondary); font-size: 12px; }
 .nfl-schedule-score { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
