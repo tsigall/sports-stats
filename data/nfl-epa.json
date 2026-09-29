@@ -2,7 +2,7 @@
   "version": 1,
   "season": 2026,
   "throughWeek": 3,
-  "lastGameDate": "2026-09-27",
+  "lastGameDate": "2026-09-28",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -49,6 +49,7 @@
     "2026_03_MIN_TB",
     "2026_03_NE_JAX",
     "2026_03_NYJ_DET",
+    "2026_03_PHI_CHI",
     "2026_03_SEA_WAS",
     "2026_03_TEN_NYG"
   ],
@@ -110,14 +111,14 @@
     },
     {
       "team": "CHI",
-      "offense": 0.11474547242852767,
-      "defense": 0.04198698078904266,
-      "net": 0.07275849163948502,
-      "offSuccess": 0.42567567567567566,
-      "defSuccess": 0.4166666666666667,
-      "offPlays": 148,
-      "defPlays": 120,
-      "games": 2
+      "offense": 0.12083486151757047,
+      "defense": -0.05223392100771025,
+      "net": 0.17306878252528074,
+      "offSuccess": 0.4541284403669725,
+      "defSuccess": 0.4117647058823529,
+      "offPlays": 218,
+      "defPlays": 170,
+      "games": 3
     },
     {
       "team": "CIN",
@@ -330,14 +331,14 @@
     },
     {
       "team": "PHI",
-      "offense": 0.03525599097846064,
-      "defense": 0.060214615055258,
-      "net": -0.02495862407679736,
-      "offSuccess": 0.37209302325581395,
-      "defSuccess": 0.4262295081967213,
-      "offPlays": 129,
-      "defPlays": 122,
-      "games": 2
+      "offense": -0.052347382289242676,
+      "defense": 0.08700965066744655,
+      "net": -0.13935703295668922,
+      "offSuccess": 0.37988826815642457,
+      "defSuccess": 0.4583333333333333,
+      "offPlays": 179,
+      "defPlays": 192,
+      "games": 3
     },
     {
       "team": "PIT",
@@ -407,5 +408,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-09-28T07:03:30.709717+00:00"
+  "generatedAt": "2026-09-29T06:50:33.731838+00:00"
 }
