@@ -1,8 +1,8 @@
 {
   "version": 1,
   "season": 2026,
-  "throughWeek": 3,
-  "lastGameDate": "2026-09-28",
+  "throughWeek": 4,
+  "lastGameDate": "2026-10-01",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -51,7 +51,8 @@
     "2026_03_NYJ_DET",
     "2026_03_PHI_CHI",
     "2026_03_SEA_WAS",
-    "2026_03_TEN_NYG"
+    "2026_03_TEN_NYG",
+    "2026_04_PIT_CLE"
   ],
   "teams": [
     {
@@ -133,14 +134,14 @@
     },
     {
       "team": "CLE",
-      "offense": -0.05989786223044111,
-      "defense": -0.015475876302101533,
-      "net": -0.044421985928339576,
-      "offSuccess": 0.41379310344827586,
-      "defSuccess": 0.4329896907216495,
-      "offPlays": 174,
-      "defPlays": 194,
-      "games": 3
+      "offense": -0.01093836208486174,
+      "defense": 0.019760832755916044,
+      "net": -0.030699194840777783,
+      "offSuccess": 0.4364406779661017,
+      "defSuccess": 0.44866920152091255,
+      "offPlays": 236,
+      "defPlays": 263,
+      "games": 4
     },
     {
       "team": "DAL",
@@ -342,14 +343,14 @@
     },
     {
       "team": "PIT",
-      "offense": -0.14066273829672907,
-      "defense": -0.050212370388110515,
-      "net": -0.09045036790861855,
-      "offSuccess": 0.4020618556701031,
-      "defSuccess": 0.4470588235294118,
-      "offPlays": 194,
-      "defPlays": 170,
-      "games": 3
+      "offense": -0.07258232780285864,
+      "defense": -0.002997105128919858,
+      "net": -0.06958522267393878,
+      "offSuccess": 0.42585551330798477,
+      "defSuccess": 0.46120689655172414,
+      "offPlays": 263,
+      "defPlays": 232,
+      "games": 4
     },
     {
       "team": "SEA",
@@ -408,5 +409,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-09-29T06:50:33.731838+00:00"
+  "generatedAt": "2026-10-02T06:50:18.746427+00:00"
 }
