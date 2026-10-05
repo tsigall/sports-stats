@@ -55,6 +55,7 @@
     "2026_04_ARI_NYG",
     "2026_04_DAL_HOU",
     "2026_04_DEN_SF",
+    "2026_04_DET_CAR",
     "2026_04_GB_TB",
     "2026_04_IND_WAS",
     "2026_04_JAX_CIN",
@@ -114,14 +115,14 @@
     },
     {
       "team": "CAR",
-      "offense": 0.020903039572971568,
-      "defense": -0.034754844757505246,
-      "net": 0.05565788433047682,
-      "offSuccess": 0.41346153846153844,
-      "defSuccess": 0.4218009478672986,
-      "offPlays": 208,
-      "defPlays": 211,
-      "games": 3
+      "offense": 0.08978553975446343,
+      "defense": 0.012339132534241447,
+      "net": 0.07744640722022199,
+      "offSuccess": 0.43416370106761565,
+      "defSuccess": 0.42907801418439717,
+      "offPlays": 281,
+      "defPlays": 282,
+      "games": 4
     },
     {
       "team": "CHI",
@@ -180,14 +181,14 @@
     },
     {
       "team": "DET",
-      "offense": 0.14065424409742217,
-      "defense": 0.18294875484125633,
-      "net": -0.04229451074383417,
-      "offSuccess": 0.5121951219512195,
-      "defSuccess": 0.49327354260089684,
-      "offPlays": 205,
-      "defPlays": 223,
-      "games": 3
+      "offense": 0.14364865093645376,
+      "defense": 0.2083766107075213,
+      "net": -0.06472795977106754,
+      "offSuccess": 0.4963768115942029,
+      "defSuccess": 0.49324324324324326,
+      "offPlays": 276,
+      "defPlays": 296,
+      "games": 4
     },
     {
       "team": "GB",
@@ -422,5 +423,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-05T01:14:34.816846+00:00"
+  "generatedAt": "2026-10-05T07:09:00.119314+00:00"
 }
