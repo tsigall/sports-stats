@@ -2,7 +2,7 @@
   "version": 1,
   "season": 2026,
   "throughWeek": 4,
-  "lastGameDate": "2026-10-04",
+  "lastGameDate": "2026-10-05",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -53,6 +53,7 @@
     "2026_03_SEA_WAS",
     "2026_03_TEN_NYG",
     "2026_04_ARI_NYG",
+    "2026_04_ATL_NO",
     "2026_04_DAL_HOU",
     "2026_04_DEN_SF",
     "2026_04_DET_CAR",
@@ -82,14 +83,14 @@
     },
     {
       "team": "ATL",
-      "offense": -0.1681573395613278,
-      "defense": -0.062379288476454034,
-      "net": -0.10577805108487377,
-      "offSuccess": 0.4517766497461929,
-      "defSuccess": 0.37755102040816324,
-      "offPlays": 197,
-      "defPlays": 196,
-      "games": 3
+      "offense": -0.029204373917097542,
+      "defense": -0.05481968541031327,
+      "net": 0.025615311493215727,
+      "offSuccess": 0.48412698412698413,
+      "defSuccess": 0.37777777777777777,
+      "offPlays": 252,
+      "defPlays": 270,
+      "games": 4
     },
     {
       "team": "BAL",
@@ -313,14 +314,14 @@
     },
     {
       "team": "NO",
-      "offense": 0.023546194410008835,
-      "defense": 0.07691454440613074,
-      "net": -0.0533683499961219,
-      "offSuccess": 0.47368421052631576,
-      "defSuccess": 0.505,
-      "offPlays": 228,
-      "defPlays": 200,
-      "games": 3
+      "offense": 0.00925019141086895,
+      "defense": 0.16137412763803588,
+      "net": -0.15212393622716694,
+      "offSuccess": 0.4503311258278146,
+      "defSuccess": 0.5254901960784314,
+      "offPlays": 302,
+      "defPlays": 255,
+      "games": 4
     },
     {
       "team": "NYG",
@@ -423,5 +424,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-05T07:09:00.119314+00:00"
+  "generatedAt": "2026-10-06T06:51:16.592312+00:00"
 }
