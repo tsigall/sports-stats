@@ -1581,6 +1581,7 @@ a:hover .team-name-link {
 a.nfl-team-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .nfl-team-meta { display: block; margin-top: 3px; font-size: 10px; color: var(--color-text-secondary); font-weight: 400; }
 .nfl-epa-table tbody td { font-size: 11px; }
+.nfl-qb-table .nfl-team-meta a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .nfl-epa-table tbody th { z-index: 1; }
 .nfl-team-short { display: inline; text-decoration: none; }
 .nfl-team-full { display: none; }

@@ -46,3 +46,16 @@ it('does not present unavailable EPA play counts as zero', () => {
   expect(within(row).getByText('— / —')).toBeInTheDocument()
   expect(row).toHaveTextContent('1–0')
 })
+it('shows opponent-adjusted columns, sorts adjusted defense low first, and keeps missing values as —', () => {
+  render(<NflRankings teams={[
+    { ...teams[0], adjOffense: 0.16, adjDefense: -0.05, adjNet: 0.21 },
+    { ...teams[1], adjOffense: 0.05, adjDefense: -0.12, adjNet: 0.17 },
+    teams[2],
+  ]} />)
+  expect(screen.getByRole('columnheader', { name: /Adj Net/ })).toBeInTheDocument()
+  expect(within(screen.getAllByRole('row')[1]).getByText('+0.210')).toHaveClass('td-metric-pos')
+  fireEvent.click(screen.getByRole('button', { name: /Adj Def/ }))
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent('Beta')
+  expect(screen.getAllByRole('row')[3]).toHaveTextContent('Gamma')
+  expect(within(screen.getAllByRole('row')[3]).getAllByText('—')).toHaveLength(7)
+})

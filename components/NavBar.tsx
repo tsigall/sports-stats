@@ -55,6 +55,7 @@ export default function NavBar() {
         <Link href="/nfl" className={navClass('/nfl')} aria-current={pathname === '/nfl' ? 'page' : undefined}>Rankings</Link>
         <Link href="/nfl/standings" className={navClass('/nfl/standings')} aria-current={pathname === '/nfl/standings' ? 'page' : undefined}>Standings</Link>
         <Link href="/nfl/games" className={navClass('/nfl/games')} aria-current={pathname === '/nfl/games' ? 'page' : undefined}>Schedule</Link>
+        <Link href="/nfl/qbs" className={pathname === '/nfl/qbs' ? 'nav-link nav-link-active' : 'nav-link'} aria-current={pathname === '/nfl/qbs' ? 'page' : undefined}>QBs</Link>
       </> : <>
       <Link href="/mlb" className={navClass('/mlb')}>
         Rankings
