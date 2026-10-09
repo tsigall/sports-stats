@@ -13,7 +13,7 @@ export default function NavBar() {
     if (href === '/nfl') active = pathname === '/nfl'
     else if (href === '/nfl/games') active = pathname.startsWith('/nfl/games')
     else if (href === '/nfl/standings') active = pathname.startsWith('/nfl/standings')
-    else if (href === '/') active = pathname === '/'
+    else if (href === '/mlb') active = pathname === '/mlb'
     else if (href === '/games') active = pathname.startsWith('/games')
     else if (href === '/divisions') active = pathname === '/divisions' || pathname.startsWith('/divisions/')
     else if (href === '/leaderboards') active = pathname.startsWith('/leaderboards')
@@ -33,7 +33,7 @@ export default function NavBar() {
       top: 0,
       zIndex: 100,
     }}>
-      <Link href="/" className="nav-brand" style={{
+      <Link href="/nfl" className="nav-brand" style={{
         fontFamily: 'var(--font-serif)',
         fontStyle: 'italic',
         fontWeight: 400,
@@ -47,7 +47,7 @@ export default function NavBar() {
         Sports Stats
       </Link>
       <div className="sport-switch" aria-label="Choose sport">
-        <Link href="/" className={!isNfl ? 'sport-active' : ''} aria-current={!isNfl ? 'true' : undefined}>MLB</Link>
+        <Link href="/mlb" className={!isNfl ? 'sport-active' : ''} aria-current={!isNfl ? 'true' : undefined}>MLB</Link>
         <Link href="/nfl" className={isNfl ? 'sport-active' : ''} aria-current={isNfl ? 'true' : undefined}>NFL</Link>
       </div>
       <div className="sport-pages">
@@ -56,7 +56,7 @@ export default function NavBar() {
         <Link href="/nfl/standings" className={navClass('/nfl/standings')} aria-current={pathname === '/nfl/standings' ? 'page' : undefined}>Standings</Link>
         <Link href="/nfl/games" className={navClass('/nfl/games')} aria-current={pathname === '/nfl/games' ? 'page' : undefined}>Schedule</Link>
       </> : <>
-      <Link href="/" className={navClass('/')}>
+      <Link href="/mlb" className={navClass('/mlb')}>
         Rankings
       </Link>
       <Link href="/games" className={navClass('/games')}>

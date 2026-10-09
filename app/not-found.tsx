@@ -7,7 +7,7 @@ export default function NotFound() {
       <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', margin: '8px 0 16px' }}>
         That team, game, or page doesn&apos;t exist.
       </p>
-      <Link href="/" className="table-link">← Back to Rankings</Link>
+      <Link href="/nfl" className="table-link">← Back to Rankings</Link>
     </div>
   )
 }
