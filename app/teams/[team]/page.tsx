@@ -24,6 +24,12 @@ interface Props {
   params: Promise<{ team: string }>
 }
 
+// An empty list enables ISR: each team page renders on its first visit, then the CDN
+// serves it until its fetches revalidate. Without this, every view re-read ~160 boxscores.
+export async function generateStaticParams() {
+  return []
+}
+
 export async function generateMetadata({ params }: Props) {
   const { team } = await params
   return { title: `${team.toUpperCase()} Team Stats` }
