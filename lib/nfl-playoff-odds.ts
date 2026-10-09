@@ -1,5 +1,5 @@
 import type { NflGame, NflTeam } from './nfl-api'
-import { validProbability, type PredictionInput } from './nfl-predictions'
+import { NFL_PREDICTION_MODEL_VERSION, validProbability, type PredictionInput } from './nfl-predictions'
 
 export const PLAYOFF_ODDS_VERSION = 1
 export const PLAYOFF_SIMULATIONS = 25_000
@@ -243,7 +243,7 @@ export function parsePlayoffOddsSnapshot(value: unknown): PlayoffOddsSnapshot | 
   const row = value as Partial<PlayoffOddsSnapshot>
   if (row.version !== PLAYOFF_ODDS_VERSION || !Number.isInteger(row.season)
     || typeof row.inputHash !== 'string' || !row.inputHash
-    || typeof row.modelVersion !== 'string' || !row.modelVersion
+    || row.modelVersion !== NFL_PREDICTION_MODEL_VERSION
     || !Number.isFinite(Date.parse(row.generatedAt ?? ''))
     || !Number.isInteger(row.simulations) || !Number.isInteger(row.seed)
     || !Array.isArray(row.teams) || row.teams.length !== 32

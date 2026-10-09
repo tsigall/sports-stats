@@ -5,7 +5,7 @@ import './nfl-schedule.css'
 
 export default function NflSchedule({ games, ranks, predictions }: { games: readonly NflGame[]; ranks?: ReadonlyMap<string, number | null>; predictions?: ReadonlyMap<string, NflGamePrediction> }) {
   return <div className={`nfl-schedule${predictions ? ' nfl-schedule-has-predictions' : ''}`}>
-    <div className="nfl-schedule-heading"><span>Matchups</span>{ranks && <span>Current EPA rank</span>}{predictions && <span title="Pregame Jev win probability">Win %</span>}</div>
+    <div className="nfl-schedule-heading"><span>Matchups</span>{ranks && <span>Current EPA rank</span>}{predictions && <span title="Pregame win probability from a simple, uncalibrated net EPA model">Win %</span>}</div>
     <ol className="nfl-schedule-list">
       {orderNflGames(games).map(game => {
         const live = game.state === 'in' && !game.completed

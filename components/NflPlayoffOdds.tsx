@@ -16,7 +16,7 @@ export default function NflPlayoffOdds({ teams, snapshot, sort = 'playoffs' }: {
       {snapshot && <span>{snapshot.simulations.toLocaleString('en-US')} simulations · {new Date(snapshot.generatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}</span>}
     </div>
     {!snapshot ? <p className="nfl-notice" role="status">Playoff odds are awaiting a complete prediction refresh.</p> : <>
-      <p className="nfl-odds-note">Season projections from stored Jev game probabilities, still awaiting outcome validation. Current seeds above; percentages below are simulated outcomes.</p>
+      <p className="nfl-odds-note">Season projections from a simple net EPA game model, not calibrated against outcomes. Current seeds above; percentages below are simulated outcomes.</p>
       <div className="nfl-odds-conferences">
         {(['AFC', 'NFC'] as const).map(conference => {
           const value = (team: NflEpaTeam) => sort === 'division' ? odds.get(team.id)?.divisionPct ?? -1

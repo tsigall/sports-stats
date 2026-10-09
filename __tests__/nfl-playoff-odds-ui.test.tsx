@@ -19,7 +19,7 @@ const teams: NflEpaTeam[] = Array.from({ length: 32 }, (_, i) => {
   }
 })
 const snapshot = {
-  generatedAt: '2026-09-23T20:00:00Z', simulations: 25_000, modelVersion: 'jev-1.13.0',
+  generatedAt: '2026-09-23T20:00:00Z', simulations: 25_000, modelVersion: 'epa-baseline-v1',
   odds: teams.map((team, i) => ({ teamId: team.id, projectedWins: 12 - i / 10, projectedLosses: 5 + i / 10,
     playoffPct: i, divisionPct: i / 2, oneSeedPct: i / 4 })),
 } as PlayoffOddsSnapshot

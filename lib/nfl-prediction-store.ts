@@ -1,7 +1,7 @@
 import { parseStoredPrediction, type NflGamePrediction } from './nfl-predictions'
 
-const key = (gameId: string) => `nfl:prediction:v1:${gameId}`
-const lockKey = (gameId: string) => `nfl:prediction:lock:v1:${gameId}`
+// v1 keys hold retired external-model records; v2 holds EPA baseline predictions only.
+const key = (gameId: string) => `nfl:prediction:v2:${gameId}`
 
 export function predictionStoreConfigured(): boolean {
   return Boolean(redisCredentials())
@@ -47,11 +47,6 @@ export async function readNflPredictions(gameIds: readonly string[]): Promise<Ma
     } catch { /* An invalid stored record is unavailable, never a fabricated probability. */ }
   })
   return predictions
-}
-
-/** The short-lived lock prevents overlapping cron requests from making duplicate model calls. */
-export async function claimPrediction(gameId: string): Promise<boolean> {
-  return await redisCommand<string | null>(['SET', lockKey(gameId), '1', 'NX', 'EX', 300]) === 'OK'
 }
 
 /** SET NX keeps the first pregame input and probability immutable. */

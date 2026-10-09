@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import type { NflTeam } from '../lib/nfl-api'
 import { parsePlayoffOddsSnapshot, playoffGame, simulatePlayoffOdds, validatePlayoffSlate, type PlayoffGame, type PlayoffOddsSnapshot } from '../lib/nfl-playoff-odds'
+import { NFL_PREDICTION_MODEL_VERSION } from '../lib/nfl-predictions'
 
 const teams: NflTeam[] = Array.from({ length: 32 }, (_, i) => {
   const conference = i < 16 ? 'AFC' : 'NFC'
@@ -94,7 +95,7 @@ it('uses head-to-head before EPA for tied division leaders', () => {
 it('rejects malformed stored odds rather than displaying them', () => {
   const games = seasonGames()
   const snapshot: PlayoffOddsSnapshot = {
-    version: 1, season: 2026, generatedAt: '2026-09-23T00:00:00Z', inputHash: 'abc', modelVersion: 'jev-1.13.0',
+    version: 1, season: 2026, generatedAt: '2026-09-23T00:00:00Z', inputHash: 'abc', modelVersion: NFL_PREDICTION_MODEL_VERSION,
     epaSnapshotVersion: 1, epaThroughWeek: 2, simulations: 25_000, seed: 42,
     teams: teams.map(({ id, abbreviation, conference, division, wins, losses, ties }) => ({ id, abbreviation, conference, division, wins, losses, ties })),
     games, odds: simulatePlayoffOdds(teams, games, 1, 42),
@@ -102,6 +103,7 @@ it('rejects malformed stored odds rather than displaying them', () => {
   expect(parsePlayoffOddsSnapshot(snapshot)).toEqual(snapshot)
   expect(parsePlayoffOddsSnapshot({ ...snapshot, odds: [{ ...snapshot.odds[0], playoffPct: 120 }, ...snapshot.odds.slice(1)] })).toBeNull()
   expect(parsePlayoffOddsSnapshot({ ...snapshot, odds: snapshot.odds.slice(1) })).toBeNull()
+  expect(parsePlayoffOddsSnapshot({ ...snapshot, modelVersion: 'jev-1.13.0' })).toBeNull()
 })
 
 it('normalizes the season schedule without inventing a completed result', () => {

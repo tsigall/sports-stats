@@ -1,9 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import type { NflGame } from '../lib/nfl-api'
-import { baselineHomeWinProbability, evaluatePredictions, parseJevNoul, predictionInput, validProbability, type NflGamePrediction } from '../lib/nfl-predictions'
-import { claimPrediction, predictionStoreConfigured, readNflPredictions, saveNflPrediction } from '../lib/nfl-prediction-store'
+import { NFL_PREDICTION_MODEL_VERSION, baselineHomeWinProbability, evaluatePredictions, parseStoredPrediction, predictionInput, validProbability, type NflGamePrediction } from '../lib/nfl-predictions'
+import { predictionStoreConfigured, readNflPredictions, saveNflPrediction } from '../lib/nfl-prediction-store'
 import type { NflEpaTeam } from '../lib/nfl-epa'
-import { predictHomeWin } from '../lib/jev-nfl'
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
@@ -23,29 +22,20 @@ const input = predictionInput(game, 2026, new Map([['1', team('1', 0.2)], ['2', 
   { version: 1, throughWeek: 3 }, new Date('2026-09-24T00:00:00Z'))!
 const prediction: NflGamePrediction = {
   gameId: game.id, homeTeamId: game.homeId, awayTeamId: game.awayId,
-  homeWinProbability: 0.7, baselineHomeWinProbability: baselineHomeWinProbability(input),
-  modelVersion: 'jev-1.13.0', generatedAt: '2026-09-24T00:00:00Z', input,
+  homeWinProbability: 0.7, modelVersion: NFL_PREDICTION_MODEL_VERSION, generatedAt: '2026-09-24T00:00:00Z', input,
 }
 
-it('accepts only a typed, finite Jev Noul in the probability range', () => {
-  expect(parseJevNoul({ model: 'jev-1.13.0', answers: { home_win: { type: 'noul', noul: 0 } } })).toEqual({ homeWinProbability: 0, modelVersion: 'jev-1.13.0' })
-  expect(parseJevNoul({ model: 'jev-1.13.0', answers: { home_win: { type: 'noul', noul: 1 } } })?.homeWinProbability).toBe(1)
-  for (const value of [-0.01, 1.01, NaN, Infinity, '0.6']) {
-    expect(validProbability(value)).toBe(false)
-    expect(parseJevNoul({ model: 'jev-1.13.0', answers: { home_win: { type: 'noul', noul: value } } })).toBeNull()
-  }
-  expect(parseJevNoul({ model: 'jev-1.13.0', answers: { home_win: { type: 'choice', confidence: 0.8 } } })).toBeNull()
+it('computes the baseline from net EPA difference and home field, and never from missing EPA', () => {
+  expect(baselineHomeWinProbability(input)).toBeCloseTo(1 / (1 + Math.exp(-(0.17 + 4 * 0.1))))
+  expect(baselineHomeWinProbability({ ...input, away: { ...input.away, netEpaPerPlay: 0.2 } })).toBeCloseTo(1 / (1 + Math.exp(-0.17)))
+  expect(baselineHomeWinProbability({ ...input, home: { ...input.home, netEpaPerPlay: null } })).toBeNull()
+  for (const value of [-0.01, 1.01, NaN, Infinity, '0.6']) expect(validProbability(value)).toBe(false)
 })
 
-it('uses the live Jev model alias and preserves the concrete response version', async () => {
-  vi.stubEnv('TYPESAFE_API_KEY', 'test-key')
-  const requests: unknown[] = []
-  vi.stubGlobal('fetch', vi.fn(async (_url: string, options: RequestInit) => {
-    requests.push(JSON.parse(String(options.body)))
-    return { ok: true, json: async () => ({ model: 'jev-1.13.0', answers: { home_win: { type: 'noul', noul: 0.68 } } }) }
-  }))
-  expect(await predictHomeWin(input)).toEqual({ homeWinProbability: 0.68, modelVersion: 'jev-1.13.0' })
-  expect(requests[0]).toMatchObject({ model: 'jev-latest', questions: { home_win: { type: 'noul' } } })
+it('ignores stored predictions from any other model version', () => {
+  expect(parseStoredPrediction(prediction)).toEqual(prediction)
+  expect(parseStoredPrediction({ ...prediction, modelVersion: 'jev-1.13.0' })).toBeNull()
+  expect(parseStoredPrediction({ ...prediction, homeWinProbability: 1.2 })).toBeNull()
 })
 
 it('does not create a prediction input after kickoff or with missing real season stats', () => {
@@ -61,18 +51,17 @@ it('does not create a prediction input after kickoff or with missing real season
 it('scores only immutable, valid pregame predictions against completed non-tie outcomes', () => {
   const completed: NflGame = { ...game, completed: true, state: 'post', homeScore: '27', awayScore: '20' }
   const map = new Map([[game.id, prediction]])
-  const jev = evaluatePredictions([completed], map, 'jev')
-  expect(jev.games).toBe(1)
-  expect(jev.brierScore).toBeCloseTo(0.09)
-  expect(jev.logLoss).toBeCloseTo(-Math.log(0.7))
-  expect(jev.accuracy).toBe(1)
-  expect(jev.calibration[0]).toMatchObject({ games: 1, homeWinRate: 1 })
-  expect(evaluatePredictions([completed], map, 'baseline').brierScore).toBeCloseTo((1 - prediction.baselineHomeWinProbability!) ** 2)
-  expect(evaluatePredictions([completed], new Map([[game.id, { ...prediction, generatedAt: game.date }]]), 'jev').games).toBe(0)
-  expect(evaluatePredictions([{ ...completed, homeScore: '20' }], map, 'jev').games).toBe(0)
+  const metrics = evaluatePredictions([completed], map)
+  expect(metrics.games).toBe(1)
+  expect(metrics.brierScore).toBeCloseTo(0.09)
+  expect(metrics.logLoss).toBeCloseTo(-Math.log(0.7))
+  expect(metrics.accuracy).toBe(1)
+  expect(metrics.calibration[0]).toMatchObject({ games: 1, homeWinRate: 1 })
+  expect(evaluatePredictions([completed], new Map([[game.id, { ...prediction, generatedAt: game.date }]])).games).toBe(0)
+  expect(evaluatePredictions([{ ...completed, homeScore: '20' }], map).games).toBe(0)
 })
 
-it('loads stored records and uses atomic NX writes and a short generation lock', async () => {
+it('loads stored records and uses atomic NX writes', async () => {
   vi.stubEnv('UPSTASH_REDIS_REST_URL', 'https://redis.example.test')
   vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', 'token')
   const commands: unknown[][] = []
@@ -81,16 +70,15 @@ it('loads stored records and uses atomic NX writes and a short generation lock',
     const command = JSON.parse(String(options.body)) as unknown[]
     commands.push(command)
     const result = command[0] === 'MGET' ? [JSON.stringify(prediction), null]
-      : command[0] === 'SET' && command[1] === 'nfl:prediction:v1:401' && saved ? null : 'OK'
-    if (command[0] === 'SET' && command[1] === 'nfl:prediction:v1:401') saved = true
+      : command[0] === 'SET' && command[1] === 'nfl:prediction:v2:401' && saved ? null : 'OK'
+    if (command[0] === 'SET' && command[1] === 'nfl:prediction:v2:401') saved = true
     return { ok: true, json: async () => ({ result }) }
   }))
   expect((await readNflPredictions(['401', '402'])).get('401')).toEqual(prediction)
-  expect(await claimPrediction('401')).toBe(true)
+  expect(commands[0]).toEqual(['MGET', 'nfl:prediction:v2:401', 'nfl:prediction:v2:402'])
   expect(await saveNflPrediction(prediction)).toBe(true)
   expect(await saveNflPrediction({ ...prediction, homeWinProbability: 0.1 })).toBe(false)
-  expect(commands[1]).toEqual(['SET', 'nfl:prediction:lock:v1:401', '1', 'NX', 'EX', 300])
-  expect(commands[2]).toEqual(['SET', 'nfl:prediction:v1:401', JSON.stringify(prediction), 'NX'])
+  expect(commands[1]).toEqual(['SET', 'nfl:prediction:v2:401', JSON.stringify(prediction), 'NX'])
 })
 
 it('accepts the credential pair injected by the Vercel Upstash integration', async () => {

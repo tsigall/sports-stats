@@ -1,6 +1,9 @@
 import type { NflGame } from './nfl-api'
 import type { NflEpaTeam } from './nfl-epa'
 
+/** Stored predictions and playoff snapshots from any other model version are ignored. */
+export const NFL_PREDICTION_MODEL_VERSION = 'epa-baseline-v1'
+
 export interface PredictionTeamInput {
   id: string
   abbreviation: string
@@ -38,7 +41,6 @@ export interface NflGamePrediction {
   homeTeamId: string
   awayTeamId: string
   homeWinProbability: number
-  baselineHomeWinProbability: number | null
   modelVersion: string
   generatedAt: string
   input: PredictionInput
@@ -77,22 +79,11 @@ export function predictionInput(
   }
 }
 
-/** Transparent, deliberately uncalibrated comparator: +0.17 home log odds and 4 log odds per net EPA/play difference. */
+/** Transparent, deliberately uncalibrated model: +0.17 home log odds and 4 log odds per net EPA/play difference. */
 export function baselineHomeWinProbability(input: PredictionInput): number | null {
   const home = input.home.netEpaPerPlay, away = input.away.netEpaPerPlay
   if (home === null || away === null || !Number.isFinite(home) || !Number.isFinite(away)) return null
   return 1 / (1 + Math.exp(-(0.17 + 4 * (home - away))))
-}
-
-export function parseJevNoul(value: unknown): { homeWinProbability: number; modelVersion: string } | null {
-  if (!value || typeof value !== 'object') return null
-  const response = value as Record<string, unknown>
-  const answer = (response.answers as Record<string, unknown> | null)?.home_win
-  if (!answer || typeof answer !== 'object') return null
-  const noul = answer as Record<string, unknown>
-  if (noul.type !== 'noul' || !validProbability(noul.noul)
-    || typeof response.model !== 'string' || !response.model.trim()) return null
-  return { homeWinProbability: noul.noul, modelVersion: response.model }
 }
 
 export function parseStoredPrediction(value: unknown): NflGamePrediction | null {
@@ -100,8 +91,7 @@ export function parseStoredPrediction(value: unknown): NflGamePrediction | null 
   const row = value as Record<string, unknown>
   if (typeof row.gameId !== 'string' || typeof row.homeTeamId !== 'string'
     || typeof row.awayTeamId !== 'string' || !validProbability(row.homeWinProbability)
-    || (row.baselineHomeWinProbability !== null && !validProbability(row.baselineHomeWinProbability))
-    || typeof row.modelVersion !== 'string' || !row.modelVersion
+    || row.modelVersion !== NFL_PREDICTION_MODEL_VERSION
     || typeof row.generatedAt !== 'string' || !Number.isFinite(Date.parse(row.generatedAt))
     || !row.input || typeof row.input !== 'object') return null
   const input = row.input as Record<string, unknown>
@@ -120,7 +110,6 @@ export interface PredictionMetrics {
 
 export function evaluatePredictions(
   games: readonly NflGame[], predictions: ReadonlyMap<string, NflGamePrediction>,
-  source: 'jev' | 'baseline',
 ): PredictionMetrics {
   const rows = games.flatMap(game => {
     const prediction = predictions.get(game.id)
@@ -129,7 +118,7 @@ export function evaluatePredictions(
       || game.homeScore === null || game.awayScore === null || homeScore === awayScore
       || prediction.homeTeamId !== game.homeId || prediction.awayTeamId !== game.awayId
       || Date.parse(prediction.generatedAt) >= Date.parse(game.date)) return []
-    const probability = source === 'jev' ? prediction.homeWinProbability : prediction.baselineHomeWinProbability
+    const probability = prediction.homeWinProbability
     return validProbability(probability) ? [{ probability, outcome: homeScore > awayScore ? 1 : 0 }] : []
   })
   const gamesCount = rows.length
