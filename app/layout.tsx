@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Inter, Newsreader, Roboto_Mono } from 'next/font/google'
 import './globals.css'
 import NavBar from '@/components/NavBar'
 import SportFooter from '@/components/SportFooter'
@@ -13,13 +14,19 @@ export const metadata: Metadata = {
   description: 'MLB and NFL team analytics — rankings, matchups, and weekly scores.',
 }
 
+// Self-hosted at build time: no render-blocking request to fonts.googleapis.com.
+// globals.css maps these to --font-serif / --font-sans / --font-mono.
+const newsreader = Newsreader({ subsets: ['latin'], weight: ['400', '500'], style: ['normal', 'italic'], variable: '--font-newsreader' })
+const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-inter' })
+const robotoMono = Roboto_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-roboto-mono' })
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${newsreader.variable} ${inter.variable} ${robotoMono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `
           (function(){
@@ -29,14 +36,6 @@ export default function RootLayout({
             document.documentElement.setAttribute('data-theme', theme);
           })();
         ` }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Shared App Router root layout loads these fonts for every route. */}
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap"
-          rel="stylesheet"
-        />
       </head>
       <body className="site-body">
         <NavBar />

@@ -6,7 +6,7 @@ import colors from '@/data/nfl-colors.json'
 import { fetchNflStandings, fetchNflTeamSchedule, formatNflRecord, nflSeason, nflTeamHref, type NflGame } from '@/lib/nfl-api'
 import { mergeNflEpa, type NflEpaTeam } from '@/lib/nfl-epa'
 import { getNflRanks } from '@/lib/nfl-rankings'
-import { readNflPredictions } from '@/lib/nfl-prediction-store'
+import { readCachedNflPredictions } from '@/lib/nfl-page-cache'
 import './nfl-team.css'
 
 export const dynamic = 'force-dynamic'
@@ -95,7 +95,7 @@ export default async function NflTeamPage({ params }: Props) {
     return null
   })
   const games = schedule?.flatMap(row => row.game ? [row.game] : []) ?? []
-  const predictions = games.length ? await readNflPredictions(games.map(game => game.id)).catch(() => new Map()) : new Map()
+  const predictions = games.length ? await readCachedNflPredictions(games.map(game => game.id)).catch(() => new Map()) : new Map()
   const ranks = getNflRanks(merged)
   const palette = colors[abbreviation as keyof typeof colors]
   const style = { '--team-primary': `#${palette.primary}`, '--team-secondary': `#${palette.secondary}` } as CSSProperties

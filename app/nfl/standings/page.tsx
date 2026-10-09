@@ -1,7 +1,7 @@
 import NflStandings from '@/components/NflStandings'
 import { fetchNflStandings, nflSeason } from '@/lib/nfl-api'
 import { mergeNflEpa, nflEpaSnapshot } from '@/lib/nfl-epa'
-import { readPlayoffOdds } from '@/lib/nfl-playoff-odds-store'
+import { readCachedPlayoffOdds } from '@/lib/nfl-page-cache'
 import NflPlayoffOdds, { type OddsSort } from '@/components/NflPlayoffOdds'
 
 export const metadata = { title: 'NFL Playoff Standings' }
@@ -13,7 +13,7 @@ export default async function NflStandingsPage({ searchParams }: { searchParams:
   const season = nflSeason()
   const [teams, storedOdds] = await Promise.all([
     fetchNflStandings(season).catch(() => null),
-    readPlayoffOdds(season).catch(() => null),
+    readCachedPlayoffOdds(season).catch(() => null),
   ])
   const merged = teams ? mergeNflEpa(teams, season) : null
   const currentOdds = teams && storedOdds?.epaSnapshotVersion === nflEpaSnapshot.version

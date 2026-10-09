@@ -36,9 +36,10 @@
   --color-tonight-bg:      var(--color-surface);
   --color-tonight-border:  var(--color-border);
 
-  --font-serif: 'Newsreader', Georgia, serif;
-  --font-sans: 'Inter', Arial, sans-serif;
-  --font-mono: 'Roboto Mono', monospace;
+  /* Families come from next/font in app/layout.tsx (self-hosted, preloaded). */
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-inter), Arial, sans-serif;
+  --font-mono: var(--font-roboto-mono), monospace;
 }
 
 [data-theme="dark"] {
