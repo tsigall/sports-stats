@@ -1,8 +1,8 @@
 {
   "version": 1,
   "season": 2026,
-  "throughWeek": 4,
-  "lastGameDate": "2026-10-05",
+  "throughWeek": 5,
+  "lastGameDate": "2026-10-08",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -67,9 +67,10 @@
     "2026_04_NE_BUF",
     "2026_04_NYJ_CHI",
     "2026_04_PIT_CLE",
-    "2026_04_TEN_BAL"
+    "2026_04_TEN_BAL",
+    "2026_05_TB_DAL"
   ],
-  "minDropbacks": 60,
+  "minDropbacks": 75,
   "dropbacksPerTeamGame": 15,
   "qbs": [
     {
@@ -81,16 +82,6 @@
       "cpoe": 4.5236772569743104,
       "dropbacks": 122,
       "games": 4
-    },
-    {
-      "id": "00-0039918",
-      "name": "C.Williams",
-      "team": "CHI",
-      "epa": 0.38078173730177006,
-      "success": 0.5,
-      "cpoe": 6.17992792810713,
-      "dropbacks": 70,
-      "games": 2
     },
     {
       "id": "00-0034796",
@@ -110,16 +101,6 @@
       "success": 0.4632352941176471,
       "cpoe": 6.020658822464088,
       "dropbacks": 136,
-      "games": 4
-    },
-    {
-      "id": "00-0033077",
-      "name": "D.Prescott",
-      "team": "DAL",
-      "epa": 0.2875855793694915,
-      "success": 0.49700598802395207,
-      "cpoe": 5.403504582742855,
-      "dropbacks": 167,
       "games": 4
     },
     {
@@ -153,6 +134,16 @@
       "games": 4
     },
     {
+      "id": "00-0033077",
+      "name": "D.Prescott",
+      "team": "DAL",
+      "epa": 0.21859822095406053,
+      "success": 0.5023923444976076,
+      "cpoe": 1.9270349414117902,
+      "dropbacks": 209,
+      "games": 5
+    },
+    {
       "id": "00-0033873",
       "name": "P.Mahomes",
       "team": "KC",
@@ -161,16 +152,6 @@
       "cpoe": 0.8044557551206187,
       "dropbacks": 142,
       "games": 4
-    },
-    {
-      "id": "00-0039910",
-      "name": "J.Daniels",
-      "team": "WAS",
-      "epa": 0.19826905919200793,
-      "success": 0.4426229508196721,
-      "cpoe": -0.97778131564458,
-      "dropbacks": 61,
-      "games": 2
     },
     {
       "id": "00-0033537",
@@ -384,5 +365,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-09T02:39:34.120749+00:00"
+  "generatedAt": "2026-10-09T06:52:58.689789+00:00"
 }
