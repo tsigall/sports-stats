@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { fetchNflStandings, fetchNflWeek, nflSeason } from '@/lib/nfl-api'
 import { mergeNflEpa } from '@/lib/nfl-epa'
 import { getNflRanks } from '@/lib/nfl-rankings'
-import { readNflPredictions } from '@/lib/nfl-prediction-store'
+import { readCachedNflPredictions } from '@/lib/nfl-page-cache'
 import NflSchedule from '@/components/NflSchedule'
 
 export const metadata = { title: 'NFL Schedule' }
@@ -22,7 +22,7 @@ export default async function NflGamesPage({ searchParams }: { searchParams: Pro
     season === currentSeason ? fetchNflStandings(currentSeason).catch(() => null) : Promise.resolve(null),
   ])
   const ranks = teams && slate?.season === currentSeason ? getNflRanks(mergeNflEpa(teams, currentSeason)) : undefined
-  const predictions = slate ? await readNflPredictions(slate.games.map(game => game.id)).catch(() => new Map()) : new Map()
+  const predictions = slate ? await readCachedNflPredictions(slate.games.map(game => game.id)).catch(() => new Map()) : new Map()
   const label = slate?.seasonType === 1 ? 'Preseason' : slate?.seasonType === 3 ? 'Postseason' : slate?.seasonType === 4 ? 'Offseason' : 'Regular season'
   const lastWeek = slate?.seasonType === 2 ? 18 : slate?.seasonType === 1 ? 4 : 5
   const href = (week: number) => `/nfl/games?season=${slate?.season}&type=${slate?.seasonType}&week=${week}`

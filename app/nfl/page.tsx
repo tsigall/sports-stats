@@ -4,7 +4,8 @@ import { fetchNflStandings, nflSeason } from '@/lib/nfl-api'
 import { mergeNflEpa } from '@/lib/nfl-epa'
 
 export const metadata = { title: 'NFL Rankings' }
-export const dynamic = 'force-dynamic'
+// ISR: no request-time inputs, so the CDN serves it. Matches the 60-second standings fetch.
+export const revalidate = 60
 
 export default async function NflPage() {
   const season = nflSeason()
