@@ -8,7 +8,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## Project
 
 Sports Stats is a Next.js 16 App Router analytics site, not the separate
-baseball-rankings quiz. MLB routes remain at `/`, `/games`, `/divisions`,
+baseball-rankings quiz. MLB rankings live at `/mlb` (`/` temporarily redirects to `/nfl` in
+next.config.ts for the NFL season); other MLB routes remain at `/games`, `/divisions`,
 `/leaderboards`, `/teams/[team]`, and `/matchup/[gameId]`. NFL lives under `/nfl`.
 
 ## Workflow
