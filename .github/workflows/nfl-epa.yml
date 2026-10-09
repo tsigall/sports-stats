@@ -27,9 +27,9 @@ jobs:
         run: python scripts/update_nfl_epa.py
       - name: Save changed data
         run: |
-          if git diff --quiet -- data/nfl-epa.json; then exit 0; fi
+          if git diff --quiet -- data/nfl-epa.json data/nfl-qb.json; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/nfl-epa.json
-          git commit -m 'Refresh NFL EPA rankings'
+          git add data/nfl-epa.json data/nfl-qb.json
+          git commit -m 'Refresh NFL EPA rankings and QB stats'
           git push

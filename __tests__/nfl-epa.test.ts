@@ -23,3 +23,16 @@ it('bundled snapshot balances offense and defense across the league', () => {
   const defense = teams.reduce((sum, t) => sum + (t.defense ?? 0) * t.defPlays, 0)
   expect(offense).toBeCloseTo(defense, 8)
 })
+it('bundled snapshot centers opponent-adjusted EPA on the league average', () => {
+  const teams = nflEpaSnapshot.teams
+  const plays = teams.reduce((sum, t) => sum + t.offPlays, 0)
+  const raw = teams.reduce((sum, t) => sum + (t.offense ?? 0) * t.offPlays, 0) / plays
+  expect(teams.every(t => Math.abs(t.adjNet - (t.adjOffense - t.adjDefense)) < 1e-12)).toBe(true)
+  expect(teams.reduce((sum, t) => sum + t.adjOffense * t.offPlays, 0) / plays).toBeCloseTo(raw, 9)
+  expect(teams.reduce((sum, t) => sum + t.adjDefense * t.defPlays, 0) / plays).toBeCloseTo(raw, 9)
+})
+it('merges adjusted values and leaves them unavailable for another season', () => {
+  const [current] = mergeNflEpa([team('BUF')], nflEpaSnapshot.season)
+  expect(current.adjNet).toBe(nflEpaSnapshot.teams.find(t => t.team === 'BUF')?.adjNet)
+  expect(mergeNflEpa([team('BUF')], nflEpaSnapshot.season + 1)[0]).toMatchObject({ adjOffense: null, adjDefense: null, adjNet: null })
+})
