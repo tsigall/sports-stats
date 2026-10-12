@@ -68,6 +68,7 @@
     "2026_04_NYJ_CHI",
     "2026_04_PIT_CLE",
     "2026_04_TEN_BAL",
+    "2026_05_BAL_ATL",
     "2026_05_CHI_GB",
     "2026_05_CIN_MIA",
     "2026_05_CLE_NYJ",
@@ -124,6 +125,16 @@
       "cpoe": 1.3107455791311053,
       "dropbacks": 207,
       "games": 5
+    },
+    {
+      "id": "00-0039917",
+      "name": "M.Penix",
+      "team": "ATL",
+      "epa": 0.30174887345914875,
+      "success": 0.5180722891566265,
+      "cpoe": 1.1050820753381123,
+      "dropbacks": 83,
+      "games": 3
     },
     {
       "id": "00-0036971",
@@ -387,5 +398,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-12T01:19:55.585728+00:00"
+  "generatedAt": "2026-10-12T07:11:12.636234+00:00"
 }
