@@ -2,7 +2,7 @@
   "version": 1,
   "season": 2026,
   "throughWeek": 5,
-  "lastGameDate": "2026-10-11",
+  "lastGameDate": "2026-10-12",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -69,6 +69,7 @@
     "2026_04_PIT_CLE",
     "2026_04_TEN_BAL",
     "2026_05_BAL_ATL",
+    "2026_05_BUF_LA",
     "2026_05_CHI_GB",
     "2026_05_CIN_MIA",
     "2026_05_CLE_NYJ",
@@ -97,6 +98,16 @@
       "games": 5
     },
     {
+      "id": "00-0034857",
+      "name": "J.Allen",
+      "team": "BUF",
+      "epa": 0.3955697445616217,
+      "success": 0.4878048780487805,
+      "cpoe": 4.995463387324257,
+      "dropbacks": 164,
+      "games": 5
+    },
+    {
       "id": "00-0034796",
       "name": "L.Jackson",
       "team": "BAL",
@@ -104,16 +115,6 @@
       "success": 0.5765765765765766,
       "cpoe": 8.094578885263012,
       "dropbacks": 111,
-      "games": 4
-    },
-    {
-      "id": "00-0034857",
-      "name": "J.Allen",
-      "team": "BUF",
-      "epa": 0.3370980906334684,
-      "success": 0.4632352941176471,
-      "cpoe": 6.020658822464088,
-      "dropbacks": 136,
       "games": 4
     },
     {
@@ -217,6 +218,16 @@
       "games": 5
     },
     {
+      "id": "00-0026498",
+      "name": "M.Stafford",
+      "team": "LA",
+      "epa": 0.15204749850346097,
+      "success": 0.49107142857142855,
+      "cpoe": 0.26902996975442717,
+      "dropbacks": 224,
+      "games": 5
+    },
+    {
       "id": "00-0039163",
       "name": "C.Stroud",
       "team": "HOU",
@@ -235,16 +246,6 @@
       "cpoe": -3.0576259968030537,
       "dropbacks": 196,
       "games": 5
-    },
-    {
-      "id": "00-0026498",
-      "name": "M.Stafford",
-      "team": "LA",
-      "epa": 0.08650141286092913,
-      "success": 0.47337278106508873,
-      "cpoe": -0.08439731364156801,
-      "dropbacks": 169,
-      "games": 4
     },
     {
       "id": "00-0033537",
@@ -398,5 +399,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-12T07:11:12.636234+00:00"
+  "generatedAt": "2026-10-13T06:56:24.863348+00:00"
 }
