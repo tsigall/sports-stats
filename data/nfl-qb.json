@@ -1,8 +1,8 @@
 {
   "version": 1,
   "season": 2026,
-  "throughWeek": 5,
-  "lastGameDate": "2026-10-12",
+  "throughWeek": 6,
+  "lastGameDate": "2026-10-15",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -82,9 +82,10 @@
     "2026_05_NYG_WAS",
     "2026_05_PHI_JAX",
     "2026_05_SF_SEA",
-    "2026_05_TB_DAL"
+    "2026_05_TB_DAL",
+    "2026_06_SEA_DEN"
   ],
-  "minDropbacks": 75,
+  "minDropbacks": 90,
   "dropbacksPerTeamGame": 15,
   "qbs": [
     {
@@ -126,16 +127,6 @@
       "cpoe": 1.3107455791311053,
       "dropbacks": 207,
       "games": 5
-    },
-    {
-      "id": "00-0039917",
-      "name": "M.Penix",
-      "team": "ATL",
-      "epa": 0.30174887345914875,
-      "success": 0.5180722891566265,
-      "cpoe": 1.1050820753381123,
-      "dropbacks": 83,
-      "games": 3
     },
     {
       "id": "00-0036971",
@@ -328,24 +319,14 @@
       "games": 5
     },
     {
-      "id": "00-0039732",
-      "name": "B.Nix",
-      "team": "DEN",
-      "epa": -0.0959435183965928,
-      "success": 0.38953488372093026,
-      "cpoe": -2.6389903661345184,
-      "dropbacks": 172,
-      "games": 5
-    },
-    {
       "id": "00-0034869",
       "name": "S.Darnold",
       "team": "SEA",
-      "epa": -0.10120349807567897,
-      "success": 0.44545454545454544,
-      "cpoe": 2.079467523482535,
-      "dropbacks": 110,
-      "games": 4
+      "epa": -0.10247864651395559,
+      "success": 0.42168674698795183,
+      "cpoe": -0.11922147848623653,
+      "dropbacks": 166,
+      "games": 5
     },
     {
       "id": "00-0038128",
@@ -356,6 +337,16 @@
       "cpoe": -7.337265857495372,
       "dropbacks": 160,
       "games": 5
+    },
+    {
+      "id": "00-0039732",
+      "name": "B.Nix",
+      "team": "DEN",
+      "epa": -0.11263185904206273,
+      "success": 0.3712871287128713,
+      "cpoe": -2.401701757433823,
+      "dropbacks": 202,
+      "games": 6
     },
     {
       "id": "00-0035710",
@@ -399,5 +390,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-13T06:56:24.863348+00:00"
+  "generatedAt": "2026-10-16T06:48:30.575037+00:00"
 }
