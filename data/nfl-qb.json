@@ -88,6 +88,7 @@
     "2026_06_BUF_LV",
     "2026_06_CAR_PHI",
     "2026_06_CHI_ATL",
+    "2026_06_DAL_GB",
     "2026_06_HOU_JAX",
     "2026_06_LAC_KC",
     "2026_06_NO_NYG",
@@ -180,16 +181,6 @@
       "games": 5
     },
     {
-      "id": "00-0033077",
-      "name": "D.Prescott",
-      "team": "DAL",
-      "epa": 0.21859822095406053,
-      "success": 0.5023923444976076,
-      "cpoe": 1.9270349414117902,
-      "dropbacks": 209,
-      "games": 5
-    },
-    {
       "id": "00-0029604",
       "name": "K.Cousins",
       "team": "LV",
@@ -240,6 +231,16 @@
       "games": 6
     },
     {
+      "id": "00-0033077",
+      "name": "D.Prescott",
+      "team": "DAL",
+      "epa": 0.14102429620222914,
+      "success": 0.4830188679245283,
+      "cpoe": 0.8061825484037424,
+      "dropbacks": 265,
+      "games": 6
+    },
+    {
       "id": "00-0026498",
       "name": "M.Stafford",
       "team": "LA",
@@ -253,11 +254,11 @@
       "id": "00-0036264",
       "name": "J.Love",
       "team": "GB",
-      "epa": 0.10591410697459339,
-      "success": 0.42857142857142855,
-      "cpoe": -3.0576259968030537,
-      "dropbacks": 196,
-      "games": 5
+      "epa": 0.11181627005951962,
+      "success": 0.42916666666666664,
+      "cpoe": -3.5539250770305633,
+      "dropbacks": 240,
+      "games": 6
     },
     {
       "id": "00-0039917",
@@ -431,5 +432,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-19T01:06:44.844988+00:00"
+  "generatedAt": "2026-10-19T07:01:40.444675+00:00"
 }
