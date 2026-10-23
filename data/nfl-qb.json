@@ -1,8 +1,8 @@
 {
   "version": 1,
   "season": 2026,
-  "throughWeek": 6,
-  "lastGameDate": "2026-10-19",
+  "throughWeek": 7,
+  "lastGameDate": "2026-10-22",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -96,9 +96,10 @@
     "2026_06_PIT_TB",
     "2026_06_SEA_DEN",
     "2026_06_TEN_IND",
-    "2026_06_WAS_SF"
+    "2026_06_WAS_SF",
+    "2026_07_NE_CHI"
   ],
-  "minDropbacks": 90,
+  "minDropbacks": 105,
   "dropbacksPerTeamGame": 15,
   "qbs": [
     {
@@ -135,11 +136,11 @@
       "id": "00-0039918",
       "name": "C.Williams",
       "team": "CHI",
-      "epa": 0.3315356240279596,
-      "success": 0.5225225225225225,
-      "cpoe": 9.838977383404245,
-      "dropbacks": 111,
-      "games": 3
+      "epa": 0.3482323761758317,
+      "success": 0.52,
+      "cpoe": 9.006042911538056,
+      "dropbacks": 150,
+      "games": 4
     },
     {
       "id": "00-0033106",
@@ -165,11 +166,11 @@
       "id": "00-0039851",
       "name": "D.Maye",
       "team": "NE",
-      "epa": 0.23114028277772675,
-      "success": 0.5186915887850467,
-      "cpoe": 5.165611526180554,
-      "dropbacks": 214,
-      "games": 6
+      "epa": 0.2538267914517072,
+      "success": 0.5261044176706827,
+      "cpoe": 6.658953384225593,
+      "dropbacks": 249,
+      "games": 7
     },
     {
       "id": "00-0039150",
@@ -433,5 +434,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-20T06:48:02.977418+00:00"
+  "generatedAt": "2026-10-23T06:48:53.098317+00:00"
 }
