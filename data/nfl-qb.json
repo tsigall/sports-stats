@@ -102,6 +102,7 @@
     "2026_07_DEN_ARI",
     "2026_07_GB_DET",
     "2026_07_IND_MIN",
+    "2026_07_KC_SEA",
     "2026_07_LA_LV",
     "2026_07_MIA_NYJ",
     "2026_07_NE_CHI",
@@ -194,16 +195,6 @@
       "games": 6
     },
     {
-      "id": "00-0033873",
-      "name": "P.Mahomes",
-      "team": "KC",
-      "epa": 0.18675324724698825,
-      "success": 0.5057471264367817,
-      "cpoe": 2.509077065655977,
-      "dropbacks": 174,
-      "games": 5
-    },
-    {
       "id": "00-0029604",
       "name": "K.Cousins",
       "team": "LV",
@@ -252,6 +243,16 @@
       "cpoe": 0.12762700911048858,
       "dropbacks": 156,
       "games": 5
+    },
+    {
+      "id": "00-0033873",
+      "name": "P.Mahomes",
+      "team": "KC",
+      "epa": 0.1349175658392508,
+      "success": 0.49047619047619045,
+      "cpoe": 0.30988826099054934,
+      "dropbacks": 210,
+      "games": 6
     },
     {
       "id": "00-0026498",
@@ -344,6 +345,16 @@
       "games": 6
     },
     {
+      "id": "00-0034869",
+      "name": "S.Darnold",
+      "team": "SEA",
+      "epa": -0.008089611589633214,
+      "success": 0.44387755102040816,
+      "cpoe": 0.5479329411523862,
+      "dropbacks": 196,
+      "games": 6
+    },
+    {
       "id": "00-0033119",
       "name": "J.Brissett",
       "team": "ARI",
@@ -392,16 +403,6 @@
       "cpoe": -1.0775560140609746,
       "dropbacks": 286,
       "games": 7
-    },
-    {
-      "id": "00-0034869",
-      "name": "S.Darnold",
-      "team": "SEA",
-      "epa": -0.10247864651395559,
-      "success": 0.42168674698795183,
-      "cpoe": -0.11922147848623653,
-      "dropbacks": 166,
-      "games": 5
     },
     {
       "id": "00-0041251",
@@ -455,5 +456,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-26T01:05:54.245319+00:00"
+  "generatedAt": "2026-10-26T07:02:55.466363+00:00"
 }
