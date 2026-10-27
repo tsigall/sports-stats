@@ -2,7 +2,7 @@
   "version": 1,
   "season": 2026,
   "throughWeek": 7,
-  "lastGameDate": "2026-10-25",
+  "lastGameDate": "2026-10-26",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -99,6 +99,7 @@
     "2026_06_WAS_SF",
     "2026_07_CIN_BAL",
     "2026_07_CLE_TEN",
+    "2026_07_DAL_PHI",
     "2026_07_DEN_ARI",
     "2026_07_GB_DET",
     "2026_07_IND_MIN",
@@ -195,6 +196,16 @@
       "games": 6
     },
     {
+      "id": "00-0033077",
+      "name": "D.Prescott",
+      "team": "DAL",
+      "epa": 0.17034270848264524,
+      "success": 0.49146757679180886,
+      "cpoe": 0.7888159133437905,
+      "dropbacks": 293,
+      "games": 7
+    },
+    {
       "id": "00-0029604",
       "name": "K.Cousins",
       "team": "LV",
@@ -213,16 +224,6 @@
       "cpoe": 7.363782244399913,
       "dropbacks": 143,
       "games": 4
-    },
-    {
-      "id": "00-0033077",
-      "name": "D.Prescott",
-      "team": "DAL",
-      "epa": 0.14102429620222914,
-      "success": 0.4830188679245283,
-      "cpoe": 0.8061825484037424,
-      "dropbacks": 265,
-      "games": 6
     },
     {
       "id": "00-0039163",
@@ -456,5 +457,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-26T07:02:55.466363+00:00"
+  "generatedAt": "2026-10-27T06:50:51.123974+00:00"
 }
