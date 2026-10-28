@@ -149,7 +149,7 @@
       "id": "00-0037834",
       "name": "B.Purdy",
       "team": "SF",
-      "epa": 0.32774571228901317,
+      "epa": 0.3277706787108687,
       "success": 0.5497835497835498,
       "cpoe": 4.251220735107981,
       "dropbacks": 231,
@@ -271,7 +271,7 @@
       "team": "GB",
       "epa": 0.11804497756763599,
       "success": 0.4160839160839161,
-      "cpoe": -3.0693093463495216,
+      "cpoe": -2.9734245781209547,
       "dropbacks": 286,
       "games": 7
     },
@@ -457,5 +457,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-27T06:50:51.123974+00:00"
+  "generatedAt": "2026-10-28T09:28:56.961264+00:00"
 }
