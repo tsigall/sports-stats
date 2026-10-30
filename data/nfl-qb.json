@@ -1,8 +1,8 @@
 {
   "version": 1,
   "season": 2026,
-  "throughWeek": 7,
-  "lastGameDate": "2026-10-26",
+  "throughWeek": 8,
+  "lastGameDate": "2026-10-29",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -110,21 +110,12 @@
     "2026_07_NYG_HOU",
     "2026_07_PIT_NO",
     "2026_07_SF_ATL",
-    "2026_07_TB_CAR"
+    "2026_07_TB_CAR",
+    "2026_08_CAR_GB"
   ],
-  "minDropbacks": 105,
+  "minDropbacks": 120,
   "dropbacksPerTeamGame": 15,
   "qbs": [
-    {
-      "id": "00-0034796",
-      "name": "L.Jackson",
-      "team": "BAL",
-      "epa": 0.37526719102082406,
-      "success": 0.5765765765765766,
-      "cpoe": 8.094578885263012,
-      "dropbacks": 111,
-      "games": 4
-    },
     {
       "id": "00-0034857",
       "name": "J.Allen",
@@ -236,6 +227,16 @@
       "games": 7
     },
     {
+      "id": "00-0036264",
+      "name": "J.Love",
+      "team": "GB",
+      "epa": 0.13915916773775724,
+      "success": 0.43425076452599387,
+      "cpoe": -1.077485632225378,
+      "dropbacks": 327,
+      "games": 8
+    },
+    {
       "id": "00-0039917",
       "name": "M.Penix",
       "team": "ATL",
@@ -266,26 +267,6 @@
       "games": 7
     },
     {
-      "id": "00-0036264",
-      "name": "J.Love",
-      "team": "GB",
-      "epa": 0.11804497756763599,
-      "success": 0.4160839160839161,
-      "cpoe": -2.9734245781209547,
-      "dropbacks": 286,
-      "games": 7
-    },
-    {
-      "id": "00-0039150",
-      "name": "B.Young",
-      "team": "CAR",
-      "epa": 0.11771214970812705,
-      "success": 0.448,
-      "cpoe": 0.7195049553241524,
-      "dropbacks": 250,
-      "games": 6
-    },
-    {
       "id": "00-0030565",
       "name": "G.Smith",
       "team": "NYJ",
@@ -304,6 +285,16 @@
       "cpoe": 1.6460259755452469,
       "dropbacks": 125,
       "games": 4
+    },
+    {
+      "id": "00-0039150",
+      "name": "B.Young",
+      "team": "CAR",
+      "epa": 0.07695782800446703,
+      "success": 0.43243243243243246,
+      "cpoe": -0.24942007549571,
+      "dropbacks": 296,
+      "games": 7
     },
     {
       "id": "00-0033537",
@@ -457,5 +448,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-10-28T09:28:56.961264+00:00"
+  "generatedAt": "2026-10-30T06:38:02.264030+00:00"
 }
