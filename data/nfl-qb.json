@@ -2,7 +2,7 @@
   "version": 1,
   "season": 2026,
   "throughWeek": 8,
-  "lastGameDate": "2026-11-01",
+  "lastGameDate": "2026-11-02",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -115,6 +115,7 @@
     "2026_08_ATL_TB",
     "2026_08_BAL_BUF",
     "2026_08_CAR_GB",
+    "2026_08_CHI_SEA",
     "2026_08_CLE_PIT",
     "2026_08_IND_JAX",
     "2026_08_KC_DEN",
@@ -139,16 +140,6 @@
       "games": 7
     },
     {
-      "id": "00-0039918",
-      "name": "C.Williams",
-      "team": "CHI",
-      "epa": 0.3482323761758317,
-      "success": 0.52,
-      "cpoe": 9.006042911538056,
-      "dropbacks": 150,
-      "games": 4
-    },
-    {
       "id": "00-0037834",
       "name": "B.Purdy",
       "team": "SF",
@@ -157,6 +148,16 @@
       "cpoe": 4.251220735107981,
       "dropbacks": 231,
       "games": 7
+    },
+    {
+      "id": "00-0039918",
+      "name": "C.Williams",
+      "team": "CHI",
+      "epa": 0.3204164067110244,
+      "success": 0.521505376344086,
+      "cpoe": 7.601937131114203,
+      "dropbacks": 186,
+      "games": 5
     },
     {
       "id": "00-0036971",
@@ -349,16 +350,6 @@
       "games": 6
     },
     {
-      "id": "00-0034869",
-      "name": "S.Darnold",
-      "team": "SEA",
-      "epa": -0.008089611589633214,
-      "success": 0.44387755102040816,
-      "cpoe": 0.5479329411523862,
-      "dropbacks": 196,
-      "games": 6
-    },
-    {
       "id": "00-0039732",
       "name": "B.Nix",
       "team": "DEN",
@@ -377,6 +368,16 @@
       "cpoe": -2.191057832727963,
       "dropbacks": 179,
       "games": 5
+    },
+    {
+      "id": "00-0034869",
+      "name": "S.Darnold",
+      "team": "SEA",
+      "epa": -0.03820461808544022,
+      "success": 0.4297872340425532,
+      "cpoe": -2.4261047318577784,
+      "dropbacks": 235,
+      "games": 7
     },
     {
       "id": "00-0033119",
@@ -470,5 +471,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-11-02T06:41:20.203469+00:00"
+  "generatedAt": "2026-11-03T06:33:06.910763+00:00"
 }
