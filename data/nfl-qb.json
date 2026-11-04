@@ -375,7 +375,7 @@
       "team": "SEA",
       "epa": -0.03820461808544022,
       "success": 0.4297872340425532,
-      "cpoe": -2.4261047318577784,
+      "cpoe": -2.4527892246842398,
       "dropbacks": 235,
       "games": 7
     },
@@ -471,5 +471,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-11-03T06:33:06.910763+00:00"
+  "generatedAt": "2026-11-04T12:30:09.288478+00:00"
 }
