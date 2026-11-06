@@ -1,8 +1,8 @@
 {
   "version": 1,
   "season": 2026,
-  "throughWeek": 8,
-  "lastGameDate": "2026-11-02",
+  "throughWeek": 9,
+  "lastGameDate": "2026-11-05",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -124,9 +124,10 @@
     "2026_08_MIN_DET",
     "2026_08_NE_MIA",
     "2026_08_PHI_WAS",
-    "2026_08_TEN_CIN"
+    "2026_08_TEN_CIN",
+    "2026_09_JAX_BAL"
   ],
-  "minDropbacks": 120,
+  "minDropbacks": 135,
   "dropbacksPerTeamGame": 15,
   "qbs": [
     {
@@ -163,11 +164,11 @@
       "id": "00-0036971",
       "name": "T.Lawrence",
       "team": "JAX",
-      "epa": 0.2828986261498703,
-      "success": 0.5114155251141552,
-      "cpoe": 3.925854852423073,
-      "dropbacks": 219,
-      "games": 7
+      "epa": 0.3034379021759155,
+      "success": 0.5142857142857142,
+      "cpoe": 2.8114939364818268,
+      "dropbacks": 245,
+      "games": 8
     },
     {
       "id": "00-0039851",
@@ -300,16 +301,6 @@
       "games": 7
     },
     {
-      "id": "00-0035993",
-      "name": "T.Huntley",
-      "team": "BAL",
-      "epa": 0.029494128722397452,
-      "success": 0.46923076923076923,
-      "cpoe": 0.9450613085283047,
-      "dropbacks": 130,
-      "games": 5
-    },
-    {
       "id": "00-0038128",
       "name": "M.Willis",
       "team": "MIA",
@@ -420,26 +411,6 @@
       "games": 8
     },
     {
-      "id": "00-0041251",
-      "name": "J.Daniels",
-      "team": "TB",
-      "epa": -0.10946872450225671,
-      "success": 0.3902439024390244,
-      "cpoe": -6.574172859496256,
-      "dropbacks": 123,
-      "games": 4
-    },
-    {
-      "id": "00-0038400",
-      "name": "T.McKee",
-      "team": "PHI",
-      "epa": -0.16788447745825338,
-      "success": 0.37209302325581395,
-      "cpoe": -2.408609368385527,
-      "dropbacks": 129,
-      "games": 3
-    },
-    {
       "id": "00-0035710",
       "name": "D.Jones",
       "team": "IND",
@@ -448,16 +419,6 @@
       "cpoe": -3.674206667737999,
       "dropbacks": 299,
       "games": 8
-    },
-    {
-      "id": "00-0034855",
-      "name": "B.Mayfield",
-      "team": "TB",
-      "epa": -0.21582048888866034,
-      "success": 0.373134328358209,
-      "cpoe": -0.9304782776075017,
-      "dropbacks": 134,
-      "games": 5
     },
     {
       "id": "00-0036355",
@@ -471,5 +432,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-11-04T12:30:09.288478+00:00"
+  "generatedAt": "2026-11-06T06:33:53.887428+00:00"
 }
