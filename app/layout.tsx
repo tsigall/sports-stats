@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Newsreader, Roboto_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import NavBar from '@/components/NavBar'
 import SportFooter from '@/components/SportFooter'
@@ -14,11 +14,17 @@ export const metadata: Metadata = {
   description: 'MLB and NFL team analytics — rankings, matchups, and weekly scores.',
 }
 
-// Self-hosted at build time: no render-blocking request to fonts.googleapis.com.
+// Font files live in app/fonts, so builds need no network request to Google.
 // globals.css maps these to --font-serif / --font-sans / --font-mono.
-const newsreader = Newsreader({ subsets: ['latin'], weight: ['400', '500'], style: ['normal', 'italic'], variable: '--font-newsreader' })
-const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-inter' })
-const robotoMono = Roboto_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-roboto-mono' })
+const newsreader = localFont({
+  src: [
+    { path: './fonts/newsreader-latin-wght-normal.woff2', weight: '200 800', style: 'normal' },
+    { path: './fonts/newsreader-latin-wght-italic.woff2', weight: '200 800', style: 'italic' },
+  ],
+  variable: '--font-newsreader',
+})
+const inter = localFont({ src: './fonts/inter-latin-wght-normal.woff2', weight: '100 900', variable: '--font-inter' })
+const robotoMono = localFont({ src: './fonts/roboto-mono-latin-wght-normal.woff2', weight: '100 700', variable: '--font-roboto-mono' })
 
 export default function RootLayout({
   children,
