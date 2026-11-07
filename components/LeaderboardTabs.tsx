@@ -207,7 +207,7 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
               {topBatters.map((b, i) => {
                 const abbrev = teamAbbrevs[b.teamId] ?? ''
                 return (
-                  <tr key={b.batterId} className={i % 2 === 1 ? 'row-odd' : 'row-even'} style={{ '--row-index': i } as React.CSSProperties}>
+                  <tr key={b.batterId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
                     <td className="td-muted col-sticky-rank" style={rankCellStyle(abbrev)}>{i + 1}</td>
                     <td className="td-left td-primary col-sticky-team" style={{ whiteSpace: 'nowrap' }}>
                       <span style={teamBadge(abbrev)}>{abbrev}</span>
@@ -252,7 +252,7 @@ export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Prop
               {topPitchers.map((p, i) => {
                 const abbrev = teamAbbrevs[p.teamId] ?? ''
                 return (
-                  <tr key={p.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'} style={{ '--row-index': i } as React.CSSProperties}>
+                  <tr key={p.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
                     <td className="td-muted col-sticky-rank" style={rankCellStyle(abbrev)}>{i + 1}</td>
                     <td className="td-left td-primary col-sticky-team" style={{ whiteSpace: 'nowrap' }}>
                       <span style={teamBadge(abbrev)}>{abbrev}</span>

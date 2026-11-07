@@ -2,7 +2,7 @@ export const metadata = { title: 'NFL Playoff Odds Methodology' }
 
 export default function NflPlayoffOddsMethodology() {
   return <div className="nfl-page">
-    <header className="nfl-hero"><p className="nfl-eyebrow">Football / Playoff picture</p><h1>Playoff Odds Methodology</h1></header>
+    <header className="nfl-hero"><h1>Playoff Odds Methodology</h1></header>
     <section className="nfl-method">
       <h2>Game probabilities</h2>
       <p>A simple EPA model estimates the home-team win probability for each remaining regular-season game: sigmoid(0.17 + 4 × (home net EPA/play − away net EPA/play)). The home-field term and EPA coefficient are fixed values, not fitted to outcomes. The same model powers the Win % column on the schedule pages. Completed results stay fixed; the model does not predict playoff odds directly.</p>

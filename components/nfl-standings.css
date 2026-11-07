@@ -1,14 +1,12 @@
-.nfl-playoff-standings .page-heading { margin-top: 0; padding-bottom: 8px; }
+.nfl-playoff-standings .page-heading { margin: 0; font-size: 14px; line-height: 20px; }
 .nfl-playoff-standings .nfl-standings-table { table-layout: auto; }
-.nfl-playoff-standings .nfl-standings-table thead th { padding: 8px 6px; }
+.nfl-playoff-standings .nfl-standings-table thead th { padding: 0 3px; line-height: 21px; font-size: 10px; letter-spacing: .3px; }
 .nfl-playoff-standings .nfl-standings-table th:first-child,
-.nfl-playoff-standings .nfl-standings-table td:first-child { width: 36px; text-align: left; }
+.nfl-playoff-standings .nfl-standings-table td:first-child { width: 30px; text-align: left; }
 .nfl-playoff-standings .nfl-standings-table th:last-child,
 .nfl-playoff-standings .nfl-standings-table td:last-child { width: 54px; text-align: right; }
-.nfl-playoff-standings .nfl-standings-table tbody th,
-.nfl-playoff-standings .nfl-standings-table tbody td { padding: 7px 6px; }
-.nfl-playoff-standings .nfl-berth-label { margin: 2px 0 0 39px; }
 .nfl-standings-rank-heading { font-weight: 400; }
+.nfl-playoff-standings .nfl-identity { display: flex; }
 .nfl-playoff-standings .nfl-identity-full { display: inline; }
 .nfl-playoff-standings .nfl-identity-short { display: none; }
 .nfl-standings-source { font-size: 10px; }

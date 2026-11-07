@@ -30,7 +30,7 @@ export default function NflPlayoffOdds({ teams, snapshot, sort = 'playoffs' }: {
             || a.id.localeCompare(b.id))
           return <section key={conference} aria-labelledby={`nfl-odds-${conference}`}>
             <h3 className="section-label" id={`nfl-odds-${conference}`}>{conference}</h3>
-            <div className="table-scroll"><table className="data-table nfl-odds-table">
+            <table className="data-table nfl-odds-table table-sticky">
               <caption className="sr-only">{conference} projected playoff odds, sorted by playoff probability</caption>
               <thead><tr><th scope="col" className="th-left" aria-sort={sort === 'epa' ? 'ascending' : undefined}><a href="?sort=epa">Team <span className="sr-only">sort by EPA rank</span></a></th><th scope="col">Record</th>
                 <th scope="col" aria-sort={sort === 'wins' ? 'descending' : undefined}><a href="?sort=wins">Proj W</a></th>
@@ -48,7 +48,7 @@ export default function NflPlayoffOdds({ teams, snapshot, sort = 'playoffs' }: {
                   <td>{projection ? percent(projection.oneSeedPct) : '—'}</td>
                 </tr>
               })}</tbody>
-            </table></div>
+            </table>
           </section>
         })}
       </div>

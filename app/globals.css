@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --sticky-top: 40px;           /* nav height: table headers pin below it */
   --color-header-bg: #111111;
   --color-hero-text: #141414;
   --color-hero-text-muted: rgba(20,20,20,0.35);
@@ -11,7 +12,7 @@
   --color-surface: #ffffff;
   --color-text-primary: #141414;
   --color-text-secondary: #4a4845;
-  --color-text-muted: #aaa9a7;
+  --color-text-muted: #706e69;
   --color-border: #dddad5;
   --color-row-alt: #eeebe6;
   --color-metric-pos: #1a7a3a;
@@ -53,9 +54,9 @@
   --color-surface: #111114;
   --color-text-primary: #f0ede8;
   --color-text-secondary: #9a9691;
-  --color-text-muted: #4a4845;
+  --color-text-muted: #807d79;
   --color-border: #1e1e22;
-  --color-row-alt: #111116;
+  --color-row-alt: #18181c;
   --color-metric-pos: #4caf7d;
   --color-metric-neg: #e05050;
   --color-hero-border: rgba(200, 67, 45, 0.18);
@@ -104,6 +105,12 @@
   max-width: 960px;
   margin: 24px auto 0;
   font-family: var(--font-sans);
+}
+
+/* Compact page header: inline styles on the MLB pages set a larger padding */
+.hero-strip {
+  padding: 6px 12px !important;
+  margin-bottom: 4px !important;
 }
 
 /* Page headings */
@@ -177,7 +184,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.8px;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   text-align: center;
   white-space: nowrap;
   border-bottom: 2px solid var(--color-text-primary);
@@ -311,7 +318,7 @@ a:hover .team-name-link {
   padding: 0 12px;
   display: inline-flex;
   align-items: center;
-  height: 46px;
+  height: 38px;
   transition: color 0.15s ease;
 }
 
@@ -806,23 +813,6 @@ a:hover .team-name-link {
   }
 }
 
-/* Table row stagger entry — first page load + re-sort cascade */
-@keyframes row-enter {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.data-table tbody tr {
-  animation: row-enter 200ms ease-out both;
-  animation-delay: calc(var(--row-index, 0) * 15ms);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .data-table tbody tr {
-    animation: none;
-  }
-}
-
 /* Nav label helpers */
 .nav-games-short {
   display: none;
@@ -875,9 +865,6 @@ a:hover .team-name-link {
   }
 
   /* Hero strip */
-  .hero-strip {
-    padding: 1rem 1rem 0 !important;
-  }
 
   .hero-title {
     font-size: 18px !important;
@@ -1523,24 +1510,30 @@ a:hover .team-name-link {
 
 /* Sport navigation and NFL: shared editorial palette, independent statistics. */
 .sport-switch { display: flex; align-items: center; gap: 4px; margin-right: 16px; }
-.sport-switch a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--color-on-accent); opacity: .6; text-decoration: none; font-size: 12px; }
+.sport-switch a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 10px; color: var(--color-on-accent); opacity: .6; text-decoration: none; font-size: 12px; }
 .sport-switch .sport-active { opacity: 1; text-decoration: underline; text-underline-offset: 6px; }
 .sport-pages { display: flex; }
 .nfl-page { padding-bottom: 12px; }
-.nfl-hero { margin: 0 -12px 16px; padding: 24px; border-bottom: 1px solid var(--color-hero-border); }
-.nfl-hero h1 { font-family: var(--font-serif); font-size: 26px; font-weight: 400; margin: 6px 0; }
-.nfl-hero p, .nfl-method, .nfl-notice { font-size: 12px; line-height: 1.7; color: var(--color-text-secondary); }
-.nfl-hero .nfl-eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+.nfl-hero, .nfl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 30px; padding: 3px 0; }
+.nfl-hero h1, .nfl-bar h1 { font-family: var(--font-serif); font-size: 17px; font-weight: 400; line-height: 24px; margin: 0; }
+.nfl-hero p { margin: 0; }
+.nfl-hero p, .nfl-method, .nfl-notice { font-size: 11px; line-height: 1.7; color: var(--color-text-secondary); }
+.nfl-method, .nfl-notice { font-size: 12px; }
+.nfl-hero .nfl-eyebrow { order: 1; font-size: 11px; }
+.nfl-bar-tag { font-size: 10px; color: var(--color-text-secondary); white-space: nowrap; }
+.nfl-bar-controls { display: flex; gap: 4px; margin-left: auto; }
 .nfl-notice { padding: 12px 16px; border-left: 2px solid var(--color-border); background: var(--color-row-alt); margin: 16px 0; }
 .nfl-notice h2, .nfl-method h2 { font-family: var(--font-serif); font-size: 20px; font-weight: 500; }
-.nfl-filters, .nfl-week-nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
-.nfl-filters button, .nfl-week-nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text-primary); font-size: 12px; cursor: pointer; text-decoration: none; }
-.nfl-filters button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
-.nfl-table-scroll { display: block; }
-.nfl-table { width: 100%; min-width: 620px; }
-.nfl-table th button { min-height: 44px; background: none; border: 0; color: inherit; cursor: pointer; font: inherit; }
+.nfl-filters, .nfl-week-nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.nfl-week-nav { margin: 0 0 6px; }
+.nfl-filters button, .nfl-week-nav a, .nfl-more-toggle { min-height: 24px; display: inline-flex; align-items: center; padding: 0 8px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text-primary); font-size: 11px; cursor: pointer; text-decoration: none; }
+.nfl-filters button[aria-pressed="true"], .nfl-more-toggle[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
+.nfl-more-toggle { display: none; }
+.nfl-table { width: 100%; }
+.nfl-table th button { display: inline; background: none; border: 0; color: inherit; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; padding: 0; }
 .nfl-table thead th[aria-sort="ascending"], .nfl-table thead th[aria-sort="descending"] { color: var(--color-accent); }
-.nfl-table tbody td, .nfl-table tbody th { padding: 9px 8px; font-size: 12px; }
+.nfl-table thead th { padding: 0 3px; font-size: 10px; letter-spacing: .3px; line-height: 21px; }
+.nfl-table tbody td, .nfl-table tbody th { padding: 0 3px; font-size: 12px; line-height: 19px; }
 .nfl-table tbody td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .nfl-table tbody th { font-weight: 500; }
 .nfl-method { margin: 24px 0; max-width: 720px; }
@@ -1557,58 +1550,64 @@ a:hover .team-name-link {
 @media (min-width: 700px) { .nfl-games { grid-template-columns: 1fr 1fr; } .nfl-game:nth-child(odd) { border-right: 1px solid var(--color-border); } }
 @media (max-width: 768px) {
   .sports-nav { flex-wrap: wrap; padding: 0 12px !important; }
-  /* Let the two-row NFL header scroll with the document on small screens.
-     A pinned 92px header competes with Safari's expanding browser controls. */
-  .sports-nav-nfl { position: static !important; }
+  /* Let the two-row header scroll with the document on small screens, as KenPom's does.
+     A pinned header competes with Safari's expanding browser controls. */
+  :root { --sticky-top: 0px; }
+  .sports-nav { position: static !important; }
   .sports-nav .nav-brand { margin-right: 12px !important; }
   .sport-switch { margin-right: 0; }
+  .sport-switch a { min-height: 30px; }
   .sport-pages { order: 3; width: 100%; }
-  .sport-pages .nav-link { flex: 1; justify-content: center; padding: 0 8px; }
-  .nfl-table tbody th { position: sticky; left: 0; background: var(--color-body-bg); }
-  .nfl-table .row-odd th { background: var(--color-row-alt); }
+  .sport-pages .nav-link { flex: 1; justify-content: center; height: 28px; padding: 0 8px; }
 }
 
+/* Native sticky headers. These tables fit the viewport width, so no overflow wrapper
+   traps position: sticky. Separate borders travel with the pinned cells. */
+.table-sticky { border-collapse: separate; border-spacing: 0; }
+.table-sticky thead th { position: sticky; top: var(--sticky-top); z-index: 3; background: var(--color-body-bg); }
+
 /* Team branding uses provider colors as data-driven custom properties. */
-.nfl-table.nfl-epa-table { width: max-content; min-width: 100%; }
 /* Let content size the columns; numeric headers and values share one alignment. */
-.nfl-epa-table thead th, .nfl-epa-table tbody td { padding-left: 6px; padding-right: 6px; white-space: nowrap; text-align: right; }
-.nfl-epa-table thead th:nth-child(2) { text-align: left; }
-.nfl-epa-table th button { padding: 0; }
-.nfl-epa-table tbody .nfl-team-cell { padding-left: 6px; padding-right: 10px; }
-.nfl-table .nfl-team-cell { text-transform: none; letter-spacing: 0; white-space: nowrap; text-align: left; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
-.nfl-team-cell > span { display: inline-block; vertical-align: middle; }
-.nfl-team-mark { width: 5px; height: 30px; margin-right: 10px; background: var(--team-primary, var(--color-border)); border-bottom: 9px solid var(--team-secondary, var(--color-border)); outline: 1px solid var(--color-border); }
-.nfl-team-name { display: block; font-size: 12px; color: inherit; text-decoration: none; }
+.nfl-epa-table thead th, .nfl-epa-table tbody td { white-space: nowrap; text-align: right; }
+.nfl-epa-table thead th:nth-child(2), .nfl-epa-table .th-left, .nfl-epa-table td.td-left { text-align: left; }
+.nfl-table .nfl-team-cell { position: relative; text-transform: none; letter-spacing: 0; white-space: nowrap; text-align: left; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
+.nfl-team-mark { display: inline-block; vertical-align: -2px; width: 4px; height: 13px; margin-right: 5px; background: var(--team-primary, var(--color-border)); border-bottom: 4px solid var(--team-secondary, var(--color-border)); outline: 1px solid var(--color-border); }
+.nfl-team-name { font-size: 12px; color: inherit; text-decoration: none; }
 a.nfl-team-name:hover { text-decoration: underline; text-underline-offset: 3px; }
-.nfl-team-meta { display: block; margin-top: 3px; font-size: 10px; color: var(--color-text-secondary); font-weight: 400; }
-.nfl-epa-table tbody td { font-size: 11px; }
-.nfl-qb-table .nfl-team-meta a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.nfl-epa-table tbody th { z-index: 1; }
+/* The whole team cell is the tap target; the row itself stays 20px tall. */
+a.nfl-team-name::after { content: ''; position: absolute; inset: 0; }
+.nfl-qb-table td a { color: inherit; }
 .nfl-team-short { display: inline; text-decoration: none; }
 .nfl-team-full { display: none; }
-/* Keep the pinned identity compact so several metrics fit on a phone. */
-.nfl-epa-table .nfl-team-mark { margin-right: 6px; }
-.nfl-epa-table thead th:nth-child(2) { position: sticky; left: 0; z-index: 2; background: var(--color-body-bg); }
+.label-short { display: none; }
 @media (min-width: 768px) {
   .nfl-team-short { display: none; }
   .nfl-team-full { display: inline; }
-  .nfl-epa-table .nfl-team-mark { margin-right: 10px; }
-  .nfl-epa-table thead th:nth-child(2) { position: static; }
 }
-/* Edge and fade on the pinned team column so partly scrolled stats slide under it cleanly. */
+/* Phones show one column set that fits the width, so nothing scrolls sideways. */
 @media (max-width: 767px) {
-  .nfl-epa-table tbody th, .nfl-epa-table thead th:nth-child(2) { --sticky-bg: var(--color-body-bg); box-shadow: inset -1px 0 0 var(--color-border); }
-  .nfl-epa-table .row-odd th { --sticky-bg: var(--color-row-alt); }
-  .nfl-epa-table tbody th::after, .nfl-epa-table thead th:nth-child(2)::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 8px; background: linear-gradient(to right, var(--sticky-bg), transparent); pointer-events: none; }
+  .label-full { display: none; }
+  .label-short { display: inline; }
+  .nfl-more-toggle { display: inline-flex; }
+  .nfl-rank-table .col-more { display: none; }
+  .nfl-rank-table.show-more .col-more { display: table-cell; }
+  .nfl-rank-table.show-more .col-core { display: none; }
+}
+@media (max-width: 380px) {
+  .nfl-table tbody td, .nfl-table tbody th { font-size: 11px; }
+  .nfl-table thead th { letter-spacing: 0; }
+}
+@media (max-width: 340px) {
+  .nfl-rank-table .col-diff, .nfl-rank-table.show-more .col-plays { display: none; }
 }
 
 /* Conference tables fit the viewport without a horizontal scroller. */
-.nfl-conferences { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.nfl-conferences { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; }
 .nfl-standings-key { margin: 12px 0; font-size: 11px; color: var(--color-text-secondary); }
 .nfl-standings-table tbody th { text-align: left; text-transform: none; letter-spacing: 0; color: var(--color-text-primary); font-size: 12px; font-weight: 500; border-bottom: 1px solid var(--color-border); }
 .nfl-standings-table tbody td { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
-.nfl-berth-label { display: block; font-size: 10px; font-weight: 400; line-height: 1.4; color: var(--color-text-secondary); }
-.nfl-standings-table tbody th, .nfl-standings-table tbody td { padding: 7px 6px; }
+.nfl-standings-table td.nfl-berth { font-family: var(--font-sans); font-size: 11px; text-align: left; }
+.nfl-standings-table tbody th, .nfl-standings-table tbody td { padding: 0 3px; line-height: 19px; }
 .nfl-standings-table .playoff-row th { background: var(--color-playoff-row); }
 .nfl-standings-table .playoff-row.row-odd th { background: var(--color-playoff-row-odd); }
 .nfl-standings-table .cutline-row th { border-bottom: 2px solid var(--color-text-primary); }

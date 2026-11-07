@@ -32,7 +32,7 @@ All colors are CSS custom properties defined in `globals.css`. Always use the va
 | `--color-surface` | `#ffffff` | Card/surface backgrounds |
 | `--color-text-primary` | `#141414` | Main text, strong labels |
 | `--color-text-secondary` | `#4a4845` | Table cell text |
-| `--color-text-muted` | `#aaa9a7` | Labels, captions, footnotes |
+| `--color-text-muted` | `#706e69` | Captions, footnotes (4.6:1 on the page background) |
 | `--color-border` | `#dddad5` | Table borders, dividers |
 | `--color-row-alt` | `#eeebe6` | Alternating table rows |
 | `--color-metric-pos` | `#1a7a3a` | Positive metrics (green) |
@@ -63,7 +63,7 @@ Three fonts, each with a strict role:
 | Hero title | serif | 23px | 400 | Letter-spacing -0.2px |
 | Page heading | serif | 20px | 500 | `.page-heading` class |
 | Section label | sans | 11px | 600 | Uppercase, letter-spacing 0.8px, muted color |
-| Table header | sans | 10px | 500 | Uppercase, letter-spacing 0.8px |
+| Table header | sans | 10px | 500 | Uppercase, `--color-text-secondary` |
 | Table body | sans | 12px | 400 | `--color-text-secondary` |
 | Table primary cell | sans | 12px | 500 | `--color-text-primary` |
 | Footnote / hint | sans | 10px | 400 | Italic, muted |
@@ -83,8 +83,9 @@ Three fonts, each with a strict role:
 
 - **Max content width**: 960px, centered (`margin: 0 auto`)
 - **Horizontal padding**: 12px on `.site-main`
-- **Nav height**: 46px, sticky top 0, z-index 100
-- **Hero strip**: full-bleed (`margin: 0 -12px`), bordered bottom, 20px 24px padding
+- **Nav height**: 40px on desktop (sticky, z-index 100); 60px on two rows at 768px and below, where it scrolls away with the page
+- **Page header**: one compact 30px bar (`.nfl-bar` / `.nfl-hero`): title, data-through tag, filters. MLB `.hero-strip` uses 6px 12px padding
+- **Density target**: every team fits on one 400x800 screen, as on KenPom. NFL rows are 32 × 20px; do not add height above the table without removing it elsewhere
 
 ---
 
@@ -110,7 +111,9 @@ The core component. Dense stats table with standardized class modifiers:
 | `.td-divide` / `.th-divide` | Left border to separate column groups |
 | `.table-footnote` | Spanning footnote row — italic, muted, left-aligned |
 
-Cell padding: `3px 6px` desktop, `5px 6px` mobile.
+Rows are 20px at all widths: one line only, `0 3px` cell padding, 19px line height, 1px bottom border. Never stack a second line in a table cell; give the value its own column. Keep tap targets through the link (the team link fills its cell), not through row height.
+
+`.table-sticky` pins the header natively with `position: sticky` at `var(--sticky-top)` (the nav height on desktop, 0 on phones). Use it on tables that fit the viewport, and do not put those tables in `table-scroll`: an overflow wrapper disables native sticky. On phones, cut columns or swap column sets instead of scrolling sideways.
 
 ### `hero-strip`
 
@@ -126,7 +129,7 @@ Category separator above table sections (e.g., "Regulars", "Bullpen"). 11px, upp
 
 ### `nav-link` / `nav-link-active`
 
-12px Inter, `0 12px` padding, 46px height. Active state: white text + `2px solid --color-accent` bottom border (with `-2px` margin-bottom to align with nav border).
+12px Inter, `0 12px` padding, 38px height (28px in the phone page row). Active state: white text + `2px solid --color-accent` bottom border (with `-2px` margin-bottom to align with nav border).
 
 ### `.date-nav-link`
 
@@ -138,13 +141,13 @@ In-table sort control. Looks like plain text with `dotted underline`. Active sta
 
 ### `table-scroll`
 
-Wrapper for wide tables. `overflow-x: auto`, flex-centered on desktop. On mobile: `display: block` so table starts at left edge.
+Wrapper for wide MLB and team-page tables. `overflow-x: auto`, flex-centered on desktop. On mobile: `display: block` so table starts at left edge. New tables should fit the width and use `.table-sticky` instead.
 
 ---
 
 ## Interactions
 
-All transitions use `0.15s ease`. No bounce, no spring, no delays. This is a utility app.
+All transitions use `0.15s ease`. No bounce, no spring, no delays. Table rows never animate in. This is a utility app.
 
 | Element | Default | Hover/Active |
 |---|---|---|

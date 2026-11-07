@@ -7,6 +7,8 @@ import ThemeToggle from './ThemeToggle'
 export default function NavBar() {
   const pathname = usePathname()
   const isNfl = pathname === '/nfl' || pathname.startsWith('/nfl/')
+  const isNba = pathname === '/nba' || pathname.startsWith('/nba/')
+  const isMlb = !isNfl && !isNba
 
   function navClass(href: string) {
     let active = false
@@ -21,14 +23,14 @@ export default function NavBar() {
   }
 
   return (
-    <nav className={`sports-nav${isNfl ? ' sports-nav-nfl' : ''}`} aria-label="Main navigation" style={{
+    <nav className="sports-nav" aria-label="Main navigation" style={{
       background: 'var(--color-header-bg)',
       borderBottom: '2px solid var(--color-accent)',
       padding: '0 24px',
       display: 'flex',
       gap: 0,
       alignItems: 'center',
-      minHeight: '46px',
+      minHeight: '38px',
       position: 'sticky',
       top: 0,
       zIndex: 100,
@@ -47,8 +49,9 @@ export default function NavBar() {
         Sports Stats
       </Link>
       <div className="sport-switch" aria-label="Choose sport">
-        <Link href="/mlb" className={!isNfl ? 'sport-active' : ''} aria-current={!isNfl ? 'true' : undefined}>MLB</Link>
         <Link href="/nfl" className={isNfl ? 'sport-active' : ''} aria-current={isNfl ? 'true' : undefined}>NFL</Link>
+        <Link href="/nba" className={isNba ? 'sport-active' : ''} aria-current={isNba ? 'true' : undefined}>NBA</Link>
+        <Link href="/mlb" className={isMlb ? 'sport-active' : ''} aria-current={isMlb ? 'true' : undefined}>MLB</Link>
       </div>
       <div className="sport-pages">
       {isNfl ? <>
@@ -56,7 +59,7 @@ export default function NavBar() {
         <Link href="/nfl/standings" className={navClass('/nfl/standings')} aria-current={pathname === '/nfl/standings' ? 'page' : undefined}>Standings</Link>
         <Link href="/nfl/games" className={navClass('/nfl/games')} aria-current={pathname === '/nfl/games' ? 'page' : undefined}>Schedule</Link>
         <Link href="/nfl/qbs" className={pathname === '/nfl/qbs' ? 'nav-link nav-link-active' : 'nav-link'} aria-current={pathname === '/nfl/qbs' ? 'page' : undefined}>QBs</Link>
-      </> : <>
+      </> : isNba ? null : <>
       <Link href="/mlb" className={navClass('/mlb')}>
         Rankings
       </Link>

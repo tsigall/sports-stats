@@ -39,10 +39,10 @@ it('shows both conferences with exactly seven playoff positions and a cutoff', (
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(16)
     expect(rows[0]).toHaveTextContent(`${conference} Team 1`)
-    expect(within(rows[0]).getByRole('rowheader')).toHaveTextContent(`${conference} East`)
-    expect(within(rows[1]).getByRole('rowheader')).toHaveTextContent(`${conference} North`)
+    expect(rows[0]).toHaveTextContent(`${conference} East`)
+    expect(rows[1]).toHaveTextContent(`${conference} North`)
     for (let seed = 5; seed <= 7; seed++) {
-      expect(within(rows[seed - 1]).getByRole('rowheader')).toHaveTextContent(`Wild Card ${seed - 4}`)
+      expect(rows[seed - 1]).toHaveTextContent(`Wild Card ${seed - 4}`)
     }
     expect(within(rows[7]).getByRole('rowheader')).not.toHaveTextContent(/Wild Card|East|North|South|West/)
     expect(rows.filter(row => row.classList.contains('playoff-row'))).toHaveLength(7)

@@ -1,7 +1,5 @@
 'use client'
 
-import TableScroll from './TableScroll'
-
 import { useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import type { NflEpaTeam } from '@/lib/nfl-epa'
@@ -11,21 +9,26 @@ import { getNflRanks } from '../lib/nfl-rankings'
 
 type Sort = 'net' | 'adjNet' | 'offense' | 'adjOffense' | 'defense' | 'adjDefense' | 'offSuccess' | 'defSuccess' | 'margin' | 'wins'
 const lowerIsBetter: Sort[] = ['defense', 'adjDefense', 'defSuccess']
-const columns: [Sort, string, string][] = [
-  ['net', 'Net EPA', 'Offensive EPA/play minus defensive EPA allowed/play; higher is better'],
-  ['adjNet', 'Adj Net', 'Opponent-adjusted offensive minus defensive EPA/play; higher is better'],
-  ['offense', 'Off EPA', 'Offensive EPA per play; higher is better'],
-  ['adjOffense', 'Adj Off', 'Offensive EPA per play adjusted for opposing defenses; higher is better'],
-  ['defense', 'Def EPA', 'EPA allowed per defensive play; lower is better'],
-  ['adjDefense', 'Adj Def', 'EPA allowed per play adjusted for opposing offenses; lower is better'],
-  ['offSuccess', 'Off SR', 'Offensive plays with positive EPA'],
-  ['defSuccess', 'Def SR', 'Opponent plays with positive EPA; lower is better'],
-  ['margin', 'Diff/G', 'Current point differential per game'],
+const columns: [Sort, string, string, string][] = [
+  ['net', 'Net EPA', 'Net', 'Offensive EPA/play minus defensive EPA allowed/play; higher is better'],
+  ['adjNet', 'Adj Net', 'Adj', 'Opponent-adjusted offensive minus defensive EPA/play; higher is better'],
+  ['offense', 'Off EPA', 'Off', 'Offensive EPA per play; higher is better'],
+  ['adjOffense', 'Adj Off', 'AdjO', 'Offensive EPA per play adjusted for opposing defenses; higher is better'],
+  ['defense', 'Def EPA', 'Def', 'EPA allowed per defensive play; lower is better'],
+  ['adjDefense', 'Adj Def', 'AdjD', 'EPA allowed per play adjusted for opposing offenses; lower is better'],
+  ['offSuccess', 'Off SR', 'OSR', 'Offensive plays with positive EPA'],
+  ['defSuccess', 'Def SR', 'DSR', 'Opponent plays with positive EPA; lower is better'],
+  ['margin', 'Diff/G', 'Diff', 'Current point differential per game'],
 ]
-export default function NflRankings({ teams }: { teams: NflEpaTeam[] }) {
+/** Phones show one set of columns at a time; "More" swaps to these. */
+const moreColumns: Sort[] = ['offense', 'defense', 'offSuccess', 'defSuccess']
+const phoneSet = (key: Sort) => `${moreColumns.includes(key) ? 'col-more' : 'col-core'}${key === 'margin' ? ' col-diff' : ''}`
+
+export default function NflRankings({ teams, title, dataThrough }: { teams: NflEpaTeam[]; title: string; dataThrough?: string }) {
   const [conference, setConference] = useState('All')
   const [sort, setSort] = useState<Sort>('net')
   const [ascending, setAscending] = useState(false)
+  const [more, setMore] = useState(false)
   const rank = getNflRanks(teams)
   const rows = teams.filter(t => conference === 'All' || t.conference === conference).sort((a, b) => {
     const av = a[sort], bv = b[sort]
@@ -48,27 +51,35 @@ export default function NflRankings({ teams }: { teams: NflEpaTeam[] }) {
     if ((key !== 'net' && key !== 'adjNet') || value == null) return ''
     return value > 0 ? 'td-metric-pos' : value < 0 ? 'td-metric-neg' : ''
   }
+  const arrow = (key: Sort) => sort === key ? ascending ? ' ↑' : ' ↓' : ''
   return <>
-    <div className="nfl-filters" role="group" aria-label="Filter by conference">
-      {['All', 'AFC', 'NFC'].map(c => <button key={c} aria-pressed={conference === c} onClick={() => setConference(c)}>{c === 'All' ? 'All 32 teams' : c}</button>)}
+    <div className="nfl-bar">
+      <h1>{title}</h1>
+      {dataThrough && <span className="nfl-bar-tag">Thru {dataThrough}</span>}
+      <div className="nfl-bar-controls">
+        <div className="nfl-filters" role="group" aria-label="Filter by conference">
+          {['All', 'AFC', 'NFC'].map(c => <button key={c} aria-pressed={conference === c} aria-label={c === 'All' ? 'All 32 teams' : c} onClick={() => setConference(c)}>{c}</button>)}
+        </div>
+        <button className="nfl-more-toggle" aria-pressed={more} onClick={() => setMore(!more)}>More</button>
+      </div>
     </div>
-    <TableScroll className="nfl-table-scroll" tabIndex={0} role="region" aria-label="NFL team rankings, scroll horizontally for all statistics">
-      <table className="data-table nfl-table nfl-epa-table">
-        <caption className="sr-only">Regular-season NFL teams ranked by net EPA per play</caption>
-        <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col" className="th-left" aria-sort={sort === 'wins' ? ascending ? 'ascending' : 'descending' : 'none'}><button title="Sort by wins" aria-label="Record: sort by wins" onClick={() => changeSort('wins')}>Team <span aria-hidden="true">{sort === 'wins' ? ascending ? '↑' : '↓' : '↕'}</span></button></th>
-          {columns.map(([key, label, description]) => <th key={key} scope="col" aria-sort={sort === key ? ascending ? 'ascending' : 'descending' : 'none'}><button title={description} onClick={() => changeSort(key)}>{label} {sort === key ? ascending ? '↑' : '↓' : '↕'}</button></th>)}
-          <th scope="col" title="Eligible offensive / defensive plays in the EPA dataset">Plays O/D</th>
-        </tr></thead>
-        <tbody>{rows.map((team, i) => {
-          const palette = colors[team.abbreviation as keyof typeof colors]
-          const style = palette ? { '--team-primary': `#${palette.primary}`, '--team-secondary': `#${palette.secondary}` } as CSSProperties : undefined
-          return <tr key={team.id} className={i % 2 ? 'row-odd' : ''}>
-            <td>{rank.get(team.id) ?? '—'}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span><Link href={nflTeamHref(team.abbreviation)} prefetch={false} className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation || team.name}</abbr></Link><span className="nfl-team-meta" aria-label={`Record: ${formatNflRecord(team)}`}>{formatNflRecord(team)}</span></span></th>
-            {columns.map(([key]) => <td key={key} className={tone(team, key)}>{format(team, key)}</td>)}
-            <td>{team.offense === null ? '—' : team.offPlays} / {team.defense === null ? '—' : team.defPlays}</td>
-          </tr>
-        })}</tbody>
-      </table>
-    </TableScroll>
+    <table className={`data-table nfl-table nfl-epa-table nfl-rank-table table-sticky${more ? ' show-more' : ''}`}>
+      <caption className="sr-only">Regular-season NFL teams ranked by net EPA per play</caption>
+      <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col" className="th-left">Team</th>
+        <th scope="col" aria-sort={sort === 'wins' ? ascending ? 'ascending' : 'descending' : 'none'}><button title="Sort by wins" aria-label="Record: sort by wins" onClick={() => changeSort('wins')}>W-L{arrow('wins')}</button></th>
+        {columns.map(([key, label, short, description]) => <th key={key} scope="col" className={phoneSet(key)} aria-sort={sort === key ? ascending ? 'ascending' : 'descending' : 'none'}><button title={description} onClick={() => changeSort(key)}><span className="label-full">{label}</span><span className="label-short" aria-hidden="true">{short}</span>{arrow(key)}</button></th>)}
+        <th scope="col" className="col-more col-plays" title="Eligible offensive / defensive plays in the EPA dataset"><span className="label-full">Plays O/D</span><span className="label-short" aria-hidden="true">Plays</span></th>
+      </tr></thead>
+      <tbody>{rows.map((team, i) => {
+        const palette = colors[team.abbreviation as keyof typeof colors]
+        const style = palette ? { '--team-primary': `#${palette.primary}`, '--team-secondary': `#${palette.secondary}` } as CSSProperties : undefined
+        return <tr key={team.id} className={i % 2 ? 'row-odd' : ''}>
+          <td>{rank.get(team.id) ?? '—'}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><Link href={nflTeamHref(team.abbreviation)} prefetch={false} className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation || team.name}</abbr></Link></th>
+          <td aria-label={`Record: ${formatNflRecord(team)}`}>{formatNflRecord(team)}</td>
+          {columns.map(([key]) => <td key={key} className={`${phoneSet(key)} ${tone(team, key)}`.trim()}>{format(team, key)}</td>)}
+          <td className="col-more col-plays">{team.offense === null ? '—' : team.offPlays} / {team.defense === null ? '—' : team.defPlays}</td>
+        </tr>
+      })}</tbody>
+    </table>
   </>
 }

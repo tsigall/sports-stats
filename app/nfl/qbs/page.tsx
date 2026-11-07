@@ -6,7 +6,7 @@ export const metadata = { title: 'NFL Quarterbacks' }
 export default function NflQbsPage() {
   const { season, throughWeek, minDropbacks, dropbacksPerTeamGame, qbs } = nflQbSnapshot
   return <div className="nfl-page">
-    <header className="nfl-hero"><p className="nfl-eyebrow">Football / Quarterbacks</p><h1>{season} NFL Quarterbacks</h1>
+    <header className="nfl-hero"><h1>{season} NFL Quarterbacks</h1>
       <p>Regular season through week {throughWeek}. Minimum {minDropbacks} dropbacks ({dropbacksPerTeamGame} per team game).</p>
     </header>
     {qbs.length ? <NflQbTable qbs={qbs} /> : <div className="nfl-notice" role="status"><h2>No qualified quarterbacks yet</h2><p>No quarterback has {minDropbacks} dropbacks in completed games.</p></div>}

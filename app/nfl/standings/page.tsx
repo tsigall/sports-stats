@@ -22,7 +22,6 @@ export default async function NflStandingsPage({ searchParams }: { searchParams:
       && saved.wins === team.wins && saved.losses === team.losses && saved.ties === team.ties)) ? storedOdds : null
   return <div className="nfl-page">
     <header className="nfl-hero">
-      <p className="nfl-eyebrow">Football / Playoff picture</p>
       <h1>{season} NFL Standings</h1>
     </header>
     {merged ? <>

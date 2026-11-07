@@ -32,9 +32,7 @@ export default function ThemeToggle() {
         cursor: 'pointer',
         padding: 0,
         display: 'flex',
-        flexDirection: 'column',
         alignItems: 'center',
-        gap: '3px',
       }}
     >
       <div style={{
@@ -56,16 +54,6 @@ export default function ThemeToggle() {
           transition: 'left 0.2s ease',
         }} />
       </div>
-      <span style={{
-        fontSize: '10px',
-        textTransform: 'uppercase',
-        color: 'rgba(255,255,255,0.4)',
-        letterSpacing: '0.5px',
-        fontFamily: 'var(--font-sans)',
-        lineHeight: 1,
-      }}>
-        {dark ? 'Dark' : 'Light'}
-      </span>
     </button>
   )
 }

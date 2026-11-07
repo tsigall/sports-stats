@@ -27,7 +27,7 @@ export default async function NflGamesPage({ searchParams }: { searchParams: Pro
   const lastWeek = slate?.seasonType === 2 ? 18 : slate?.seasonType === 1 ? 4 : 5
   const href = (week: number) => `/nfl/games?season=${slate?.season}&type=${slate?.seasonType}&week=${week}`
   return <div className="nfl-page">
-    <header className="nfl-hero"><p className="nfl-eyebrow">{slate ? `${slate.season} / ${label}` : 'Football / Schedule'}</p><h1>{slate && slate.seasonType !== 4 ? `Schedule · Week ${slate.week}` : 'Schedule'}</h1></header>
+    <header className="nfl-hero">{slate && <p className="nfl-eyebrow">{slate.season} {label}</p>}<h1>{slate && slate.seasonType !== 4 ? `Schedule · Week ${slate.week}` : 'Schedule'}</h1></header>
     {!slate ? <div className="nfl-notice" role="status"><h2>The scoreboard is temporarily unavailable</h2><p>Please try again shortly.</p><a href="/nfl/games">Retry scoreboard</a></div> : <>
       <nav className="nfl-week-nav" aria-label="NFL week navigation">
         {slate.week > 1 && slate.seasonType !== 4 && <Link href={href(slate.week - 1)}>← Previous</Link>}

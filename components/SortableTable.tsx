@@ -220,14 +220,13 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
               <tr
                 key={team.teamId}
                 className={isOdd ? 'row-odd' : 'row-even'}
-                style={{ ['--row-index' as string]: i } as React.CSSProperties}
               >
                 <td className="col-sticky-rank" style={{
                   fontFamily: 'var(--font-mono)',
                   fontSize: '11px',
                   color: 'var(--color-text-muted)',
                   textAlign: 'center',
-                  padding: '4px 6px',
+                  padding: '1px 6px',
                   borderBottom: '1px solid var(--color-border)',
                   verticalAlign: 'middle',
                   whiteSpace: 'nowrap',
@@ -235,19 +234,20 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                   {i + 1}
                 </td>
                 <td className="col-sticky-team" style={{
-                  padding: '4px 10px 4px 4px',
+                  padding: '1px 10px 1px 4px',
                   borderBottom: '1px solid var(--color-border)',
                 }}>
                   <Link href={`/teams/${team.abbreviation}`} style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '7px',
+                    lineHeight: '17px',
                     textDecoration: 'none',
                   }}>
                     <span style={{
                       display: 'inline-block',
                       width: '3px',
-                      height: '15px',
+                      height: '13px',
                       borderRadius: '2px',
                       background: pipColor,
                       opacity: 0.75,
@@ -270,7 +270,7 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                 <td style={{
                   color: 'var(--color-text-secondary)',
                   textAlign: 'center',
-                  padding: '4px 8px',
+                  padding: '1px 6px',
                   borderBottom: '1px solid var(--color-border)',
                   borderLeft: '1px solid var(--color-border)',
                   whiteSpace: 'nowrap',
@@ -281,7 +281,7 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                   fontFamily: 'var(--font-mono)',
                   color: sortKey === 'winPct' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
                   textAlign: 'center',
-                  padding: '4px 8px',
+                  padding: '1px 6px',
                   borderBottom: '1px solid var(--color-border)',
                   whiteSpace: 'nowrap',
                 }}>
@@ -300,7 +300,7 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                         style={{
                           color: 'var(--color-text-secondary)',
                           textAlign: 'right',
-                          padding: '4px 8px',
+                          padding: '1px 6px',
                           borderBottom: '1px solid var(--color-border)',
                           whiteSpace: 'nowrap',
                           ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}),
@@ -324,7 +324,7 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                           style={{
                             color: 'var(--color-text-secondary)',
                             textAlign: 'right',
-                            padding: '4px 8px',
+                            padding: '1px 6px',
                             borderBottom: '1px solid var(--color-border)',
                             whiteSpace: 'nowrap',
                           }}
@@ -355,7 +355,7 @@ export default function SortableTable({ teams, recentMargins = {}, projections =
                               fontFamily: 'var(--font-mono)',
                               color: sortKey === 'projWins' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
                               textAlign: 'center',
-                              padding: '4px 8px',
+                              padding: '1px 6px',
                               borderBottom: '1px solid var(--color-border)',
                               borderLeft: '1px solid var(--color-border)',
                               whiteSpace: 'nowrap',

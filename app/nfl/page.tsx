@@ -1,7 +1,7 @@
 import NflRankings from '@/components/NflRankings'
 import { fetchNflStandings, nflSeason } from '@/lib/nfl-api'
 
-import { mergeNflEpa } from '@/lib/nfl-epa'
+import { mergeNflEpa, nflEpaSnapshot } from '@/lib/nfl-epa'
 
 export const metadata = { title: 'NFL Rankings' }
 // ISR: no request-time inputs, so the CDN serves it. Matches the 60-second standings fetch.
@@ -10,12 +10,12 @@ export const revalidate = 60
 export default async function NflPage() {
   const season = nflSeason()
   const teams = await fetchNflStandings(season).catch(() => null)
+  const title = `${season} NFL Rankings`
+  const dataThrough = nflEpaSnapshot.season === season
+    ? new Date(`${nflEpaSnapshot.lastGameDate}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    : undefined
   return <div className="nfl-page">
-    <header className="nfl-hero"><p className="nfl-eyebrow">Football / Regular season</p><h1>{season} NFL Rankings</h1>
-    </header>
-    {teams ? <>
-      <NflRankings teams={mergeNflEpa(teams, season)} />
-    </> : <div className="nfl-notice" role="status"><h2>Standings are temporarily unavailable</h2><p>We couldn&apos;t retrieve complete NFL standings. Please try again shortly.</p><a href="/nfl">Retry standings</a></div>}
+    {teams ? <NflRankings teams={mergeNflEpa(teams, season)} title={title} dataThrough={dataThrough} /> : <><header className="nfl-hero"><h1>{title}</h1></header><div className="nfl-notice" role="status"><h2>Standings are temporarily unavailable</h2><p>We couldn&apos;t retrieve complete NFL standings. Please try again shortly.</p><a href="/nfl">Retry standings</a></div></>}
     <section className="nfl-method"><h2>Reading the numbers</h2>
       <p><strong>EPA</strong> (expected points added) measures how a play changes scoring expectations. <strong>Net EPA</strong> = offensive EPA/play − defensive EPA allowed/play. Higher net and offense are better; lower defense is better.</p>
       <p><strong>Adj Off</strong> and <strong>Adj Def</strong> are EPA/play adjusted for opponent strength; <strong>Adj Net</strong> = Adj Off − Adj Def. A play-weighted least-squares fit over all completed games models each game&apos;s EPA/play as offense + defense − league average. Raw EPA scale, centered on the league average, with no regression toward the mean. Our own method, not FTN&apos;s DVOA.</p>

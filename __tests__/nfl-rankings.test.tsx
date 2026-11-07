@@ -13,7 +13,7 @@ const teams: NflEpaTeam[] = [
   { ...base, id: '3', name: 'Gamma', conference: 'AFC', margin: null, net: null, defense: null, allowed: null },
 ]
 it('filters conferences while preserving league rank and missing metrics', () => {
-  render(<NflRankings teams={teams} />)
+  render(<NflRankings title="NFL" teams={teams} />)
   fireEvent.click(screen.getByRole('button', { name: 'NFC' }))
   expect(screen.queryByText('Alpha')).not.toBeInTheDocument()
   expect(within(screen.getAllByRole('row')[1]).getByText('2')).toBeInTheDocument()
@@ -21,7 +21,7 @@ it('filters conferences while preserving league rank and missing metrics', () =>
   expect(screen.getByText('Gamma')).toBeInTheDocument()
 })
 it('sorts lower defensive EPA first then reverses, keeping missing values last', () => {
-  render(<NflRankings teams={teams} />)
+  render(<NflRankings title="NFL" teams={teams} />)
   const button = screen.getByRole('button', { name: /Def EPA/ })
   fireEvent.click(button)
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('Alpha')
@@ -30,9 +30,9 @@ it('sorts lower defensive EPA first then reverses, keeping missing values last',
   expect(screen.getAllByRole('row')[3]).toHaveTextContent('Gamma')
 })
 it('keeps current records beside names, includes ties, and still sorts by wins', () => {
-  render(<NflRankings teams={[teams[0], { ...teams[1], wins: 2, losses: 1, ties: 1, games: 4, epaGames: 1 }]} />)
-  expect(screen.getByRole('rowheader', { name: /Beta/ })).toHaveTextContent('2–1–1')
-  expect(screen.getByRole('rowheader', { name: /Alpha/ })).toHaveTextContent('1–0')
+  render(<NflRankings title="NFL" teams={[teams[0], { ...teams[1], wins: 2, losses: 1, ties: 1, games: 4, epaGames: 1 }]} />)
+  expect(screen.getByRole('rowheader', { name: /Beta/ }).closest('tr')).toHaveTextContent('2–1–1')
+  expect(screen.getByRole('rowheader', { name: /Alpha/ }).closest('tr')).toHaveTextContent('1–0')
   expect(screen.queryByText(/EPA games?/)).not.toBeInTheDocument()
   expect(screen.queryByRole('columnheader', { name: /W–L/ })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /Record/ }))
@@ -41,13 +41,13 @@ it('keeps current records beside names, includes ties, and still sorts by wins',
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('Alpha')
 })
 it('does not present unavailable EPA play counts as zero', () => {
-  render(<NflRankings teams={[{ ...teams[0], offense: null, defense: null, net: null, offPlays: 0, defPlays: 0, epaGames: 0 }]} />)
+  render(<NflRankings title="NFL" teams={[{ ...teams[0], offense: null, defense: null, net: null, offPlays: 0, defPlays: 0, epaGames: 0 }]} />)
   const row = screen.getAllByRole('row')[1]
   expect(within(row).getByText('— / —')).toBeInTheDocument()
   expect(row).toHaveTextContent('1–0')
 })
 it('shows opponent-adjusted columns, sorts adjusted defense low first, and keeps missing values as —', () => {
-  render(<NflRankings teams={[
+  render(<NflRankings title="NFL" teams={[
     { ...teams[0], adjOffense: 0.16, adjDefense: -0.05, adjNet: 0.21 },
     { ...teams[1], adjOffense: 0.05, adjDefense: -0.12, adjNet: 0.17 },
     teams[2],

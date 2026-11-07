@@ -81,7 +81,7 @@ export default async function NflTeamPage({ params }: Props) {
 
   if (!merged || !team) {
     return <div className="nfl-page">
-      <header className="nfl-hero"><p className="nfl-eyebrow">Football / Team</p><h1>{abbreviation}</h1></header>
+      <header className="nfl-hero"><h1>{abbreviation}</h1></header>
       <div className="nfl-notice" role="status">
         <h2>Team data is temporarily unavailable</h2>
         <p>We couldn&apos;t retrieve complete NFL standings. Please try again shortly.</p>

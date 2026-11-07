@@ -8,6 +8,7 @@ export default function SportFooter({ updatedAt }: { updatedAt: string }) {
   if (pathname === '/nfl' || pathname.startsWith('/nfl/')) {
     return <footer className="site-footer nfl-footer">NFL EPA: nflverse / nflfastR. Records and scoreboard: ESPN. EPA and scoreboard coverage can differ.</footer>
   }
+  if (pathname === '/nba' || pathname.startsWith('/nba/')) return null
   return (
         <footer className="site-footer">
           <div>

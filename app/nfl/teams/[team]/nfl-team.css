@@ -10,7 +10,7 @@
 }
 
 .nfl-team-schedule { width: 100%; }
-.nfl-team-schedule tbody td, .nfl-team-schedule tbody th { padding: 6px; font-size: 12px; white-space: nowrap; }
+.nfl-team-schedule tbody td, .nfl-team-schedule tbody th { padding: 0 3px; font-size: 12px; line-height: 19px; white-space: nowrap; }
 .nfl-team-schedule tbody th { text-align: left; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
 .nfl-team-schedule tbody td:first-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .nfl-team-venue { display: inline-block; width: 2.5ch; color: var(--color-text-secondary); font-size: 11px; }
