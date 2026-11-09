@@ -16,7 +16,7 @@ it('filters conferences while preserving league rank and missing metrics', () =>
   render(<NflRankings title="NFL" teams={teams} />)
   fireEvent.click(screen.getByRole('button', { name: 'NFC' }))
   expect(screen.queryByText('Alpha')).not.toBeInTheDocument()
-  expect(within(screen.getAllByRole('row')[1]).getByText('2')).toBeInTheDocument()
+  expect(within(screen.getAllByRole('row')[1]).getAllByText('2')).toHaveLength(4)
   fireEvent.click(screen.getByRole('button', { name: 'All 32 teams' }))
   expect(screen.getByText('Gamma')).toBeInTheDocument()
 })
@@ -58,4 +58,12 @@ it('shows opponent-adjusted columns, sorts adjusted defense low first, and keeps
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('Beta')
   expect(screen.getAllByRole('row')[3]).toHaveTextContent('Gamma')
   expect(within(screen.getAllByRole('row')[3]).getAllByText('—')).toHaveLength(7)
+})
+
+it('shows league ranks beside available stats', () => {
+  render(<NflRankings title="NFL" teams={teams} />)
+  const alpha = screen.getByRole('rowheader', { name: /Alpha/ }).closest('tr')
+  expect(alpha).toHaveTextContent('1–0')
+  expect(alpha).toHaveTextContent('+0.2001')
+  expect(within(alpha!).getAllByText('1', { selector: '.metric-rank' })).toHaveLength(7)
 })

@@ -29,7 +29,12 @@ export default function NflRankings({ teams, title, dataThrough }: { teams: NflE
   const [sort, setSort] = useState<Sort>('net')
   const [ascending, setAscending] = useState(false)
   const [more, setMore] = useState(false)
-  const rank = getNflRanks(teams)
+  const ranks = new Map<Sort, Map<string, number | null>>(
+    (['wins', ...columns.map(([key]) => key)] as Sort[]).map(key => [
+      key,
+      getNflRanks(teams, key, lowerIsBetter.includes(key)),
+    ]),
+  )
   const rows = teams.filter(t => conference === 'All' || t.conference === conference).sort((a, b) => {
     const av = a[sort], bv = b[sort]
     if (av == null) return bv == null ? a.name.localeCompare(b.name) : 1
@@ -50,6 +55,14 @@ export default function NflRankings({ teams, title, dataThrough }: { teams: NflE
     const value = team[key]
     if ((key !== 'net' && key !== 'adjNet') || value == null) return ''
     return value > 0 ? 'td-metric-pos' : value < 0 ? 'td-metric-neg' : ''
+  }
+  function metricWithRank(team: NflEpaTeam, key: Sort) {
+    const value = format(team, key)
+    return <>{value}{rankSuffix(team, key)}</>
+  }
+  function rankSuffix(team: NflEpaTeam, key: Sort) {
+    const teamRank = ranks.get(key)?.get(team.id)
+    return teamRank && <span className="metric-rank" aria-label={`League rank ${teamRank}`}>{teamRank}</span>
   }
   const arrow = (key: Sort) => sort === key ? ascending ? ' ↑' : ' ↓' : ''
   return <>
@@ -74,9 +87,9 @@ export default function NflRankings({ teams, title, dataThrough }: { teams: NflE
         const palette = colors[team.abbreviation as keyof typeof colors]
         const style = palette ? { '--team-primary': `#${palette.primary}`, '--team-secondary': `#${palette.secondary}` } as CSSProperties : undefined
         return <tr key={team.id} className={i % 2 ? 'row-odd' : ''}>
-          <td>{rank.get(team.id) ?? '—'}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><Link href={nflTeamHref(team.abbreviation)} prefetch={false} className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation || team.name}</abbr></Link></th>
-          <td aria-label={`Record: ${formatNflRecord(team)}`}>{formatNflRecord(team)}</td>
-          {columns.map(([key]) => <td key={key} className={`${phoneSet(key)} ${tone(team, key)}`.trim()}>{format(team, key)}</td>)}
+          <td>{ranks.get('net')?.get(team.id) ?? '—'}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><Link href={nflTeamHref(team.abbreviation)} prefetch={false} className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation || team.name}</abbr></Link></th>
+          <td aria-label={`Record: ${formatNflRecord(team)}; league wins rank ${ranks.get('wins')?.get(team.id) ?? 'unranked'}`}>{formatNflRecord(team)}{rankSuffix(team, 'wins')}</td>
+          {columns.map(([key]) => <td key={key} className={`${phoneSet(key)} ${tone(team, key)}`.trim()}>{metricWithRank(team, key)}</td>)}
           <td className="col-more col-plays">{team.offense === null ? '—' : team.offPlays} / {team.defense === null ? '—' : team.defPlays}</td>
         </tr>
       })}</tbody>

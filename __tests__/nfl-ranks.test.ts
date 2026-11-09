@@ -19,3 +19,12 @@ it('preserves home-page tie ranks and excludes unavailable EPA', () => {
   ])
   expect(Object.fromEntries(ranks)).toEqual({ missing: null, low: 4, tie1: 1, tie2: 1, zero: 3 })
 })
+
+it('ranks arbitrary metrics in either direction', () => {
+  const teams = [
+    { id: 'a', name: 'A', defense: -0.1 },
+    { id: 'b', name: 'B', defense: -0.2 },
+    { id: 'c', name: 'C', defense: null },
+  ]
+  expect(Object.fromEntries(getNflRanks(teams, 'defense', true))).toEqual({ a: 2, b: 1, c: null })
+})
