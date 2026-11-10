@@ -313,8 +313,8 @@
     {
       "team": "HOU",
       "offense": 0.06364420041098215,
-      "defense": 0.023193910815993972,
-      "net": 0.04045028959498818,
+      "defense": 0.02319391081599397,
+      "net": 0.040450289594988184,
       "offSuccess": 0.43653846153846154,
       "defSuccess": 0.4143126177024482,
       "offPlays": 520,
@@ -592,5 +592,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-11-10T06:32:24.115336+00:00"
+  "generatedAt": "2026-11-10T12:29:52.895170+00:00"
 }
