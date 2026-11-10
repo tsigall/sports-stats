@@ -2,7 +2,7 @@
   "version": 1,
   "season": 2026,
   "throughWeek": 9,
-  "lastGameDate": "2026-11-08",
+  "lastGameDate": "2026-11-09",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -126,6 +126,7 @@
     "2026_08_PHI_WAS",
     "2026_08_TEN_CIN",
     "2026_09_ARI_SEA",
+    "2026_09_BUF_MIN",
     "2026_09_CIN_ATL",
     "2026_09_CLE_NO",
     "2026_09_DAL_IND",
@@ -144,16 +145,6 @@
   "dropbacksPerTeamGame": 15,
   "qbs": [
     {
-      "id": "00-0034857",
-      "name": "J.Allen",
-      "team": "BUF",
-      "epa": 0.3518888163384804,
-      "success": 0.4936708860759494,
-      "cpoe": 4.010851658070023,
-      "dropbacks": 237,
-      "games": 7
-    },
-    {
       "id": "00-0037834",
       "name": "B.Purdy",
       "team": "SF",
@@ -161,6 +152,16 @@
       "success": 0.5555555555555556,
       "cpoe": 4.85413193441274,
       "dropbacks": 261,
+      "games": 8
+    },
+    {
+      "id": "00-0034857",
+      "name": "J.Allen",
+      "team": "BUF",
+      "epa": 0.3054966367220613,
+      "success": 0.4981684981684982,
+      "cpoe": 4.001743178646843,
+      "dropbacks": 273,
       "games": 8
     },
     {
@@ -455,5 +456,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-11-09T12:31:08.261358+00:00"
+  "generatedAt": "2026-11-10T06:32:24.116448+00:00"
 }
