@@ -27,7 +27,7 @@ The simulator has no tiebreak code of its own. Because simulated games have scor
 
 ## Evaluation and limitations
 
-Backtest on 2019–2024, forecasts made before weeks 2 to 16: playoff log loss 0.375 (earlier model 0.422, coin-flip games 0.410), division 0.305 (0.406), No. 1 seed 0.132 (0.165). Ranges are wide because seasons are few; see the report. In the 2025 holdout season the coin-flip simulation beat every model, including this one.
+Backtest on 2019–2024, forecasts made before weeks 2 to 16: playoff log loss 0.375 (earlier model 0.422, coin-flip games 0.410), division 0.305 (0.406), No. 1 seed 0.132 (0.165). The gain over the earlier model comes from forecasts made early in the season; from week 6 on playoff odds are a statistical tie. Ranges are wide because seasons are few; see the report. In the 2025 holdout season the coin-flip simulation beat every model, including this one.
 
 Team strength is drawn once per simulated season and does not drift week to week. Injuries and quarterback changes are seen only through the coming week's betting spread. Simulated scores are simple (normal margin and total) and only matter for deep tiebreak steps. Percentages have Monte Carlo sampling error: with 25,000 runs, the standard error peaks near 0.3 percentage points; that does not measure forecast accuracy.
 

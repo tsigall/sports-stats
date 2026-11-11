@@ -5,6 +5,7 @@ This is the record of the work that replaced the first playoff-odds model. It li
 - The old odds were overconfident and, at season level, no better than pretending every game is a coin flip.
 - The new odds are clearly better on six test seasons and are close to calibrated.
 - Almost all of the gain comes from better **game** probabilities. The simulation changes matter much less.
+- At season level the gain over the old model is an **early-season** gain (forecasts made before weeks 2 and 4). From week 6 on, playoff odds from the two models are a statistical tie.
 - Seven seasons is a small sample. Read every number with its range.
 
 ## How things were measured
@@ -99,6 +100,15 @@ Season odds, test 2019–2024 (1,536 team-weeks). Log loss difference is against
 | Division | 0.1221 / 0.406 | 0.0986 / 0.305 | −0.101 [−0.195, −0.014] | 0.1185 / 0.363 |
 | No. 1 seed | 0.0449 / 0.165 | 0.0399 / 0.132 | −0.033 [−0.071, −0.002] | 0.0426 / 0.146 |
 
+**Where the season-level gain sits.** Split by when the forecast was made (2019–2024, playoff log loss):
+
+| Forecast made before | Old | New | Difference | Seasons new is better |
+|---|---|---|---|---|
+| Weeks 2 and 4 | 0.736 | 0.520 | −0.217 | 6 of 6 |
+| Weeks 6 to 16 | 0.317 | 0.326 | +0.009 [−0.008, +0.025] | 2 of 6 |
+
+Early in the season the old model was badly overconfident, and that is where the new one wins. From week 6 on, playoff odds are a tie (the old model is nominally ahead); the new model keeps a gain for the No. 1 seed (−0.016 [−0.029, −0.002]) and a nominal one for the division. The firmest season-level statement is against the coin-flip baseline: −0.036 [−0.048, −0.024] over all weeks, better in 6 of 6 seasons, and still −0.028 from week 6 on. At season level, spreads add nothing measurable over scores alone (−0.007 [−0.021, +0.008]); their value is in next-week game probabilities. Log loss here clips probabilities at 0.1%, which flatters the old model (unclipped it scores 0.438, not 0.422).
+
 Holdout 2025 (one season, so no range): playoff log loss old 0.572, new 0.499, **coin flip 0.425**. In 2025 the coin flip beat every model at season level: several teams rated strong early finished out of the playoffs. The new model was still better than the old one, and the strength draw is what limited the damage. One season does not overturn six, but it shows how large season-level noise is.
 
 ### Calibration
@@ -115,7 +125,7 @@ Game probabilities, test 2019–2024, all remaining games (14,907 forecasts):
 | 70–80% | 1,695 | 74% | 75% |
 | 80–90% | 399 | 83% | 87% |
 
-For next-week games alone the model is a little too cautious about strong favourites (74% forecasts won 79%; 84% forecasts won 91%, on small counts).
+For next-week games alone the model is measurably too cautious: favourites forecast at 70% or more (mean 76%) won 80.5%, and a recalibration slope of 1.32 [1.15, 1.53] is clearly above 1 (it was 1.39 on the tune years, so this was known and left alone: fixing it gains about 0.002 Brier and needs a second setting). For all remaining games the slope is 1.10 [0.93, 1.31], not distinguishable from 1. So "close to calibrated" holds for games weeks ahead and for season odds; next-week Win % understates strong favourites by a few points. In 2025 the long-range forecasts erred the other way (75% favourites won 69%).
 
 Playoff odds, test 2019–2024:
 
@@ -144,7 +154,8 @@ This is why the site copy no longer says "uncalibrated". It now says the model w
 - **Source**: the `spread_line` column of nflverse `games.csv` (github.com/nflverse/nfldata, compiled by Lee Sharpe), the same open-data project the EPA snapshot already uses. It is free and public. It holds the closing spread of every past game and the posted spread for roughly the next two weeks.
 - **How it is fetched**: `scripts/update_nfl_ratings.py`, run by the existing GitHub Action every three hours. No key is needed.
 - **If it disappears or goes stale**: ratings are still produced from scores (the fallback row above). Nothing breaks.
-- **Caution 1**: the backtest used closing spreads for the coming week. The live site sees whatever spread is posted when the job runs, which is earlier and a little less informed. Expect live next-week accuracy between the "scores only" row and the shipped row. The all-remaining and season-level results depend much less on this.
+- **Caution 1**: the backtest used closing spreads for the coming week. The live site sees whatever spread is posted when the job runs, which is earlier and a little less informed. With the coming week's spread removed entirely, next-week Brier is 0.2210 instead of 0.2158 (still −0.0142 [−0.0218, −0.0071] against the old model), all-remaining is 0.2262 instead of 0.2247, and playoff log loss is 0.377 instead of 0.375. So expect live next-week accuracy of about 0.216 to 0.221.
+- **The model does not beat the market.** It is worse than the closing spread itself by 0.0049 Brier [0.0027, 0.0069]. It should never be described as market-beating.
 - **Caution 2**: the project's own licence terms for the spread data were not verified from the sandbox. The site shows probabilities derived from many inputs, not the spreads themselves.
 - **Not available for free**: preseason win totals and futures prices, which would be the best early-season prior. One would have to record them by hand each August or pay for an odds feed.
 
@@ -153,6 +164,10 @@ This is why the site copy no longer says "uncalibrated". It now says the model w
 - **#35 neutral-site games**: fixed. ESPN's `neutralSite` flag is parsed and removes home field in both the Win % model and the simulation; the rating fit also ignores home field at neutral sites.
 - **#20 starting quarterbacks**: partly addressed, not closed. A quarterback change now reaches the model through the coming week's spread: on 2019–2024 next-week games where a team's starter differed from its previous game, the new model scored 0.2147 against 0.2161 for all other games, so those games are no longer a weak spot. There is still no explicit quarterback input, nothing for games more than a week or two away, and no "starter" display.
 - **#21 odds hidden on game days**: not changed.
+
+## Independent review
+
+A separate reviewer tried to break these results. It found no look-ahead leakage (scrambling every later result and spread left forecasts bit-identical at 11 cut-offs), confirmed the old-model baseline reproduces the site's own EPA numbers, confirmed the season truth for 2019–2025, and found the results insensitive to every constant except the margin noise (±50% on the others moves Brier by 0.002 or less). The settings follow the tune years, not the test years. Its corrections are the caveats written into this report: the early-season concentration of the season-level gain, the under-confident next-week probabilities, the closing-line dependence, and 2025.
 
 ## Known limits
 
@@ -163,6 +178,8 @@ This is why the site copy no longer says "uncalibrated". It now says the model w
 5. Simulated scores are simple. They only matter for deep tiebreak steps.
 6. Net touchdowns and the coin toss are not simulated.
 7. The stored Win % is written once, early in the week, and is not refreshed when the spread moves.
+8. After a Thursday game, that one result waits for the rest of the week before it enters the ratings (the shift is about 0.005 points).
+9. Team strength draws are independent across teams, and home-field uncertainty is ignored.
 
 ## Ideas not finished
 
