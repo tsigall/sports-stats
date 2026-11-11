@@ -1,19 +1,19 @@
 import NflQbTable from '@/components/NflQbTable'
 import { nflQbSnapshot } from '@/lib/nfl-qb'
 
-export const metadata = { title: 'NFL Quarterbacks' }
+export const metadata = { title: 'NFL Quarterback Rankings' }
 
 export default function NflQbsPage() {
-  const { season, throughWeek, minDropbacks, dropbacksPerTeamGame, qbs } = nflQbSnapshot
+  const { season, lastGameDate, dropbacksPerTeamGame, minListedDropbacks, qbs } = nflQbSnapshot
+  const title = `${season} NFL Quarterbacks`
+  const dataThrough = new Date(`${lastGameDate}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
   return <div className="nfl-page">
-    <header className="nfl-hero"><h1>{season} NFL Quarterbacks</h1>
-      <p>Regular season through week {throughWeek}. Minimum {minDropbacks} dropbacks ({dropbacksPerTeamGame} per team game).</p>
-    </header>
-    {qbs.length ? <NflQbTable qbs={qbs} /> : <div className="nfl-notice" role="status"><h2>No qualified quarterbacks yet</h2><p>No quarterback has {minDropbacks} dropbacks in completed games.</p></div>}
+    {qbs.length ? <NflQbTable qbs={qbs} title={title} shortTitle={`${season} QBs`} dataThrough={dataThrough} /> : <><header className="nfl-hero"><h1>{title}</h1></header><div className="nfl-notice" role="status"><h2>No quarterbacks yet</h2><p>No quarterback has {minListedDropbacks} dropbacks in completed games.</p></div></>}
     <section className="nfl-method"><h2>Reading the numbers</h2>
-      <p><strong>Dropbacks</strong> are passes, sacks, and scrambles in completed regular-season games, without kneels, spikes, conversions, or deleted plays. <strong>EPA/DB</strong> is nflverse QB EPA per dropback. <strong>SR</strong> is the share of dropbacks with QB EPA above zero. <strong>CPOE</strong> is completion percentage over expected, averaged over the attempts where nflverse defines it; missing values appear as —.</p>
-      <p>The minimum is {dropbacksPerTeamGame} dropbacks for each game played by the team with the most games. A quarterback who changed teams is listed with his latest team; his stats include every team.</p>
-      <p>Data: <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp">nflverse / nflfastR</a>.</p>
+      <p><strong>EPA/DB</strong> is nflverse QB EPA per dropback (passes, sacks, and scrambles) and sets the rank. <strong>Adj EPA</strong> adjusts it for the pass defenses faced: a dropback-weighted least-squares fit of each game&apos;s EPA/DB as passer + defense − league average. Raw EPA scale, with no regression toward the mean. <strong>SR</strong> is the share of dropbacks with positive EPA. <strong>L3</strong> is EPA/DB over the last three games played, shown from a fourth game on.</p>
+      <p><strong>CPOE</strong> is completion percentage over expected. <strong>aDOT</strong> is air yards per attempt. <strong>ANY/A</strong> = (yards + 20 × TD − 45 × INT − sack yards) / (attempts + sacks). <strong>Sack%</strong> is per dropback; <strong>INT%</strong> is per attempt. <strong>Rush EPA</strong> is total EPA on scrambles and designed runs. <strong>Tot EPA</strong> is total EPA on dropbacks and designed runs.</p>
+      <p>Qualified: {dropbacksPerTeamGame} dropbacks for each game the listed team has played. <strong>All passers</strong> adds everyone with {minListedDropbacks} or more dropbacks, unranked. A quarterback who changed teams is listed with his latest team; his stats include every team.</p>
+      <p>Regular season, completed games only, without kneels, spikes, conversions, or deleted plays; missing values appear as —. Data: <a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp">nflverse / nflfastR</a>.</p>
     </section>
   </div>
 }
