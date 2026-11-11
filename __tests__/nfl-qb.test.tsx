@@ -31,6 +31,21 @@ it('ranks qualified passers by EPA per dropback and links the ESPN team page', (
   expect(within(screen.getAllByRole('row')[3]).getByText('+12.3')).toBeInTheDocument()
 })
 
+it('shows league ranks beside each stat, lower-is-better and qualified-only', () => {
+  table()
+  const [alpha, gamma, beta] = screen.getAllByRole('row').slice(1)
+  const ranks = (row: HTMLElement) => within(row).getAllByLabelText(/^Rank \d+$/).map(el => el.textContent)
+  expect(within(alpha).getByText('+0.200').querySelector('.metric-rank')).toHaveTextContent('1')
+  expect(within(beta).getByText('+12.3').querySelector('.metric-rank')).toHaveTextContent('1')
+  expect(within(beta).getByText('3.0%').querySelector('.metric-rank')).toHaveTextContent('1') // lowest sack rate
+  expect(within(alpha).getByText('9.0%').querySelector('.metric-rank')).toHaveTextContent('3')
+  expect(within(alpha).getByText('9-4').querySelector('.metric-rank')).toHaveTextContent('1')
+  expect(ranks(alpha).length).toBeGreaterThan(8)
+  expect(ranks(gamma).length).toBeGreaterThan(8)
+  fireEvent.click(screen.getByRole('button', { name: 'All passers' }))
+  expect(within(screen.getAllByRole('row')[1]).queryAllByLabelText(/^Rank \d+$/)).toHaveLength(0) // unqualified: no ranks
+})
+
 it('adds unqualified passers, unranked, with the All toggle', () => {
   table()
   const toggle = screen.getByRole('button', { name: 'All passers' })

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { espnAbbreviation, type NflQb } from '../lib/nfl-qb'
 import { nflTeamHref } from '../lib/nfl-api'
 import colors from '../data/nfl-colors.json'
+import { getNflRanks } from '../lib/nfl-rankings'
 
 type Sort = 'epa' | 'adjEpa' | 'success' | 'cpoe' | 'recentEpa' | 'adot' | 'anya' | 'sackRate' | 'intRate' | 'tds' | 'games' | 'dropbacks' | 'rushEpa' | 'totalEpa'
 /** Phones show one column set at a time so nothing scrolls sideways. */
@@ -50,7 +51,10 @@ export default function NflQbTable({ qbs, title, shortTitle, dataThrough }: { qb
   const [sort, setSort] = useState<Sort>('epa')
   const [ascending, setAscending] = useState(false)
   const [set, setSet] = useState<ColumnSet>('eff')
-  const rank = new Map(qbs.filter(qb => qb.qualified).sort((a, b) => b.epa - a.epa).map((qb, i) => [qb.id, i + 1]))
+  // League ranks among qualified passers only; equal values share a rank.
+  const qualified = qbs.filter(qb => qb.qualified)
+  const ranks = new Map<Sort, Map<string, number | null>>(columns.map(([key]) => [key, getNflRanks(qualified, key, lowerIsBetter.includes(key))]))
+  const rank = ranks.get('epa')!
   const rows = qbs.filter(qb => all || qb.qualified).sort((a, b) => {
     const av = a[sort], bv = b[sort]
     if (av === null) return bv === null ? a.name.localeCompare(b.name) : 1
@@ -91,7 +95,7 @@ export default function NflQbTable({ qbs, title, shortTitle, dataThrough }: { qb
           <td aria-label={qb.qualified ? undefined : 'Unranked: below the qualifying minimum'}>{rank.get(qb.id) ?? '—'}</td>
           <th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span className="nfl-team-name">{qb.name}</span></th>
           <td className="td-left nfl-qb-team">{palette ? <Link href={nflTeamHref(team)} prefetch={false}>{team}</Link> : team}</td>
-          {columns.map(([key], c) => <td key={key} className={`${group(key, c)}${tone(qb, key)}`}>{format(qb, key)}</td>)}
+          {columns.map(([key], c) => <td key={key} className={`${group(key, c)}${tone(qb, key)}`}>{format(qb, key)}{key !== 'games' && ranks.get(key)?.get(qb.id) ? <span className="metric-rank" aria-label={`Rank ${ranks.get(key)?.get(qb.id)}`}>{ranks.get(key)?.get(qb.id)}</span> : null}</td>)}
         </tr>
       })}</tbody>
     </table>
