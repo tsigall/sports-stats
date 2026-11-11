@@ -36,6 +36,11 @@ describe('NFL data boundary', () => {
     expect(parseNflStandings(null)).toEqual([])
     expect(parseNflScoreboard({ events: [{ id: '1' }] })).toEqual([])
   })
+  it('reads the neutral-site flag only when the feed sets it', () => {
+    const event = game('pre')
+    expect(parseNflScoreboard({ events: [event] })[0].neutralSite).toBeUndefined()
+    expect(parseNflScoreboard({ events: [{ ...event, competitions: [{ ...event.competitions[0], neutralSite: true }] }] })[0].neutralSite).toBe(true)
+  })
   it('preserves provider seeds and rejects missing or invalid seeds without losing records', () => {
     const record = { wins: 1, losses: 0, ties: 0 }
     expect(parseNflStandings(standings({ ...record, playoffSeed: 4 }))[0].playoffSeed).toBe(4)

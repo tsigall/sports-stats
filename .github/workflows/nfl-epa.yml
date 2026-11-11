@@ -25,11 +25,16 @@ jobs:
         run: python -m unittest discover -s scripts -p 'test_*.py'
       - name: Refresh snapshot
         run: python scripts/update_nfl_epa.py
+      - name: Refresh team ratings
+        # Separate source (nflverse schedule, scores and point spreads); a failure here must not block the EPA commit.
+        if: ${{ !cancelled() }}
+        run: python scripts/update_nfl_ratings.py
       - name: Save changed data
+        if: ${{ !cancelled() }}
         run: |
-          if git diff --quiet -- data/nfl-epa.json data/nfl-qb.json; then exit 0; fi
+          if git diff --quiet -- data/nfl-epa.json data/nfl-qb.json data/nfl-ratings.json; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/nfl-epa.json data/nfl-qb.json
-          git commit -m 'Refresh NFL EPA rankings and QB stats'
+          git add data/nfl-epa.json data/nfl-qb.json data/nfl-ratings.json
+          git commit -m 'Refresh NFL EPA rankings, QB stats and team ratings'
           git push

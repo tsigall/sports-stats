@@ -1,6 +1,6 @@
 import { fetchNflStandings, fetchNflWeek, nflSeason } from '@/lib/nfl-api'
-import { mergeNflEpa, nflEpaSnapshot } from '@/lib/nfl-epa'
-import { NFL_PREDICTION_MODEL_VERSION, baselineHomeWinProbability, predictionInput, type NflGamePrediction } from '@/lib/nfl-predictions'
+import { nflRatings, nflRatingsSnapshot } from '@/lib/nfl-ratings'
+import { NFL_PREDICTION_MODEL_VERSION, homeWinProbability, predictionInput, type NflGamePrediction } from '@/lib/nfl-predictions'
 import { predictionStoreConfigured, readNflPredictions, saveNflPrediction } from '@/lib/nfl-prediction-store'
 
 export const dynamic = 'force-dynamic'
@@ -16,19 +16,20 @@ export async function GET(request: Request) {
   try {
     const season = nflSeason()
     const [slate, standings] = await Promise.all([fetchNflWeek(season), fetchNflStandings(season)])
-    if (slate.season !== season || slate.seasonType !== 2 || nflEpaSnapshot.season !== season) {
+    const ratings = nflRatings(season)
+    if (slate.season !== season || slate.seasonType !== 2 || nflRatingsSnapshot.modelVersion !== NFL_PREDICTION_MODEL_VERSION || ratings.size !== 32) {
       return Response.json({ season, generated: 0, skipped: slate.games.length, reason: 'Regular-season data unavailable' })
     }
-    const teams = new Map(mergeNflEpa(standings, season).map(team => [team.id, team]))
+    const teams = new Map(standings.map(team => [team.id, team]))
     const existing = await readNflPredictions(slate.games.map(game => game.id))
     const inputs = slate.games.flatMap(game => {
       if (existing.has(game.id)) return []
-      const input = predictionInput(game, season, teams, nflEpaSnapshot)
+      const input = predictionInput(game, season, teams, ratings, nflRatingsSnapshot)
       return input ? [input] : []
     })
     let generated = 0, skipped = slate.games.length - inputs.length
     for (const input of inputs) {
-      const probability = baselineHomeWinProbability(input)
+      const probability = homeWinProbability(input)
       if (probability === null) { skipped++; continue }
       const prediction: NflGamePrediction = {
         gameId: input.gameId, homeTeamId: input.home.id, awayTeamId: input.away.id,

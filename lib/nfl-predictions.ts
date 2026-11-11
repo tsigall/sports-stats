@@ -1,8 +1,8 @@
-import type { NflGame } from './nfl-api'
-import type { NflEpaTeam } from './nfl-epa'
+import type { NflGame, NflTeam } from './nfl-api'
+import { normalCdf, type NflRating, type NflRatingsSnapshot } from './nfl-ratings'
 
 /** Stored predictions and playoff snapshots from any other model version are ignored. */
-export const NFL_PREDICTION_MODEL_VERSION = 'epa-baseline-v1'
+export const NFL_PREDICTION_MODEL_VERSION = 'ratings-v1'
 
 export interface PredictionTeamInput {
   id: string
@@ -10,30 +10,24 @@ export interface PredictionTeamInput {
   wins: number
   losses: number
   ties: number
-  games: number
-  offensiveEpaPerPlay: number | null
-  defensiveEpaPerPlay: number | null
-  netEpaPerPlay: number | null
-  offensiveSuccessRate: number | null
-  defensiveSuccessRate: number | null
-  pointsPerGame: number | null
-  pointsAllowedPerGame: number | null
-  pointDifferentialPerGame: number | null
-  epaGames: number
-  offensivePlays: number
-  defensivePlays: number
+  /** Power rating in points of scoring margin, and its standard deviation. */
+  rating: number
+  ratingSd: number
 }
 
 export interface PredictionInput {
-  version: 1
+  version: 2
   season: number
   gameId: string
   kickoff: string
   home: PredictionTeamInput
   away: PredictionTeamInput
-  homeField: true
-  epaSnapshotVersion: number
-  epaThroughWeek: number
+  /** No home-field points at a neutral site. */
+  neutralSite: boolean
+  homeFieldPoints: number
+  marginSd: number
+  ratingsGeneratedAt: string
+  ratingsWeek: number
 }
 
 export interface NflGamePrediction {
@@ -50,40 +44,41 @@ export function validProbability(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
 }
 
-function teamInput(team: NflEpaTeam): PredictionTeamInput {
-  return {
-    id: team.id, abbreviation: team.abbreviation, wins: team.wins, losses: team.losses,
-    ties: team.ties, games: team.games, offensiveEpaPerPlay: team.offense,
-    defensiveEpaPerPlay: team.defense, netEpaPerPlay: team.net,
-    offensiveSuccessRate: team.offSuccess, defensiveSuccessRate: team.defSuccess,
-    pointsPerGame: team.scored, pointsAllowedPerGame: team.allowed,
-    pointDifferentialPerGame: team.margin, epaGames: team.epaGames,
-    offensivePlays: team.offPlays, defensivePlays: team.defPlays,
-  }
-}
-
 export function predictionInput(
-  game: NflGame, season: number, teams: ReadonlyMap<string, NflEpaTeam>,
-  epaSnapshot: { version: number; throughWeek: number }, now = new Date(), allowTbdKickoff = false,
+  game: NflGame, season: number, teams: ReadonlyMap<string, Pick<NflTeam, 'id' | 'abbreviation' | 'wins' | 'losses' | 'ties'>>,
+  ratings: ReadonlyMap<string, NflRating>, snapshot: Pick<NflRatingsSnapshot, 'homeFieldPoints' | 'marginSd' | 'generatedAt' | 'week'>,
+  now = new Date(), allowTbdKickoff = false,
 ): PredictionInput | null {
   const home = teams.get(game.homeId), away = teams.get(game.awayId)
+  const homeRating = home && ratings.get(home.abbreviation), awayRating = away && ratings.get(away.abbreviation)
   if (game.state !== 'pre' || game.completed || /postpon|cancel|delay|suspend/i.test(game.status)
     || (!allowTbdKickoff && /tbd/i.test(game.status))
     || Date.parse(game.date) <= now.getTime()
-    || !home || !away || home.games === 0 || away.games === 0
-    || home.epaGames === 0 || away.epaGames === 0) return null
+    || !home || !away || !homeRating || !awayRating
+    || !Number.isFinite(snapshot.homeFieldPoints) || !(snapshot.marginSd > 0)) return null
+  const side = (team: NonNullable<typeof home>, rating: NflRating): PredictionTeamInput => ({
+    id: team.id, abbreviation: team.abbreviation, wins: team.wins, losses: team.losses, ties: team.ties,
+    rating: rating.rating, ratingSd: rating.sd,
+  })
   return {
-    version: 1, season, gameId: game.id, kickoff: game.date,
-    home: teamInput(home), away: teamInput(away), homeField: true,
-    epaSnapshotVersion: epaSnapshot.version, epaThroughWeek: epaSnapshot.throughWeek,
+    version: 2, season, gameId: game.id, kickoff: game.date,
+    home: side(home, homeRating), away: side(away, awayRating), neutralSite: game.neutralSite === true,
+    homeFieldPoints: snapshot.homeFieldPoints, marginSd: snapshot.marginSd,
+    ratingsGeneratedAt: snapshot.generatedAt, ratingsWeek: snapshot.week,
   }
 }
 
-/** Transparent, deliberately uncalibrated model: +0.17 home log odds and 4 log odds per net EPA/play difference. */
-export function baselineHomeWinProbability(input: PredictionInput): number | null {
-  const home = input.home.netEpaPerPlay, away = input.away.netEpaPerPlay
-  if (home === null || away === null || !Number.isFinite(home) || !Number.isFinite(away)) return null
-  return 1 / (1 + Math.exp(-(0.17 + 4 * (home - away))))
+/** Expected home scoring margin: rating difference plus home field (none at a neutral site). */
+export function expectedHomeMargin(input: PredictionInput): number {
+  return input.home.rating - input.away.rating + (input.neutralSite ? 0 : input.homeFieldPoints)
+}
+
+/** Chance the home team wins. The spread of the margin is game noise plus the uncertainty of both ratings. */
+export function homeWinProbability(input: PredictionInput): number | null {
+  const margin = expectedHomeMargin(input)
+  const sd = Math.sqrt(input.marginSd ** 2 + input.home.ratingSd ** 2 + input.away.ratingSd ** 2)
+  if (!Number.isFinite(margin) || !Number.isFinite(sd) || sd <= 0) return null
+  return normalCdf(margin / sd)
 }
 
 export function parseStoredPrediction(value: unknown): NflGamePrediction | null {

@@ -1,8 +1,14 @@
 import type { NflGame, NflTeam } from './nfl-api'
-import { NFL_PREDICTION_MODEL_VERSION, validProbability, type PredictionInput } from './nfl-predictions'
+import { NFL_PREDICTION_MODEL_VERSION, expectedHomeMargin, validProbability, type PredictionInput } from './nfl-predictions'
+import { computeNflPlayoffStandings, type TiebreakResult, type TiebreakTeam } from './nfl-tiebreakers'
 
-export const PLAYOFF_ODDS_VERSION = 1
+/** Version 2: ratings model, simulated scores, sampled team strength, full tiebreak procedure. */
+export const PLAYOFF_ODDS_VERSION = 2
 export const PLAYOFF_SIMULATIONS = 25_000
+/** Game-to-game noise of the final margin, in points. Matches scripts/update_nfl_ratings.py. */
+export const PLAYOFF_MARGIN_SD = 13.5
+const PLAYOFF_TEAMS_PER_CONFERENCE = 7
+const OVERTIME_TIE_RATE = 0.1
 
 export interface PlayoffGame {
   id: string
@@ -13,6 +19,8 @@ export interface PlayoffGame {
   homeScore: number | null
   awayScore: number | null
   homeWinProbability: number | null
+  /** Expected home scoring margin in points; null for a completed game. */
+  expectedHomeMargin: number | null
   input: PredictionInput | null
 }
 
@@ -31,8 +39,8 @@ export interface PlayoffOddsSnapshot {
   generatedAt: string
   inputHash: string
   modelVersion: string
-  epaSnapshotVersion: number
-  epaThroughWeek: number
+  ratingsGeneratedAt: string
+  ratingsWeek: number
   simulations: number
   seed: number
   teams: Pick<NflTeam, 'id' | 'abbreviation' | 'conference' | 'division' | 'wins' | 'losses' | 'ties'>[]
@@ -47,6 +55,7 @@ export function playoffGame(game: NflGame, probability: number | null, input: Pr
     homeScore: game.completed && game.homeScore !== null ? Number(game.homeScore) : null,
     awayScore: game.completed && game.awayScore !== null ? Number(game.awayScore) : null,
     homeWinProbability: game.completed ? null : probability,
+    expectedHomeMargin: game.completed || !input ? null : expectedHomeMargin(input),
     input: game.completed ? null : input,
   }
 }
@@ -78,6 +87,7 @@ export function validatePlayoffSlate(
       else if (game.homeScore! < game.awayScore!) { away.wins++; home.losses++ }
       else { home.ties++; away.ties++ }
     } else if (Date.parse(game.date) <= now.getTime() || !validProbability(game.homeWinProbability)
+      || typeof game.expectedHomeMargin !== 'number' || !Number.isFinite(game.expectedHomeMargin)
       || (requireInputs && (!game.input || game.input.gameId !== game.id || game.input.home.id !== game.homeId || game.input.away.id !== game.awayId))) {
       throw new Error(`Pregame probability or input unavailable for ${game.id}`)
     }
@@ -100,134 +110,69 @@ function seededRandom(seed: number): () => number {
   }
 }
 
-type SimTeam = Pick<NflTeam, 'id' | 'conference' | 'division'> & { net?: number | null }
+/** `ratingSd` is the uncertainty of the team's power rating in points; absent means its strength is taken as known. */
+export type SimTeam = TiebreakTeam & { ratingSd?: number | null }
 
+/**
+ * Plays the rest of the season many times.
+ *
+ * Each run first draws every team's true strength around its rating (one draw per
+ * team per run, so a team that is better than rated is better in all its remaining
+ * games). Each unplayed game then gets a home margin drawn around its expected
+ * margin, and a final score. Seeds come from the full NFL tiebreak procedure in
+ * lib/nfl-tiebreakers.ts, the same code that seeds the standings page.
+ */
 export function simulatePlayoffOdds(
   teams: readonly SimTeam[], games: readonly PlayoffGame[], iterations = PLAYOFF_SIMULATIONS, seed = 1,
+  marginSd = PLAYOFF_MARGIN_SD,
+): NflPlayoffOdds[] {
+  if (teams.length !== 32 || games.length !== 272) throw new Error('Incomplete simulation input')
+  return simulateSeason(teams, games, iterations, seed, marginSd)
+}
+
+/** The simulation itself, without the current-format checks, so past seasons can be backtested. */
+export function simulateSeason(
+  teams: readonly SimTeam[], games: readonly Pick<PlayoffGame, 'homeId' | 'awayId' | 'completed' | 'homeScore' | 'awayScore' | 'expectedHomeMargin'>[],
+  iterations: number, seed: number, marginSd = PLAYOFF_MARGIN_SD, playoffTeams = PLAYOFF_TEAMS_PER_CONFERENCE,
 ): NflPlayoffOdds[] {
   if (!Number.isInteger(iterations) || iterations < 1 || iterations > 100_000) throw new Error('Invalid simulation count')
   const index = new Map(teams.map((team, i) => [team.id, i]))
-  if (teams.length !== 32 || index.size !== 32 || games.length !== 272) throw new Error('Incomplete simulation input')
-  const home = games.map(game => index.get(game.homeId) ?? -1)
-  const away = games.map(game => index.get(game.awayId) ?? -1)
-  if (home.includes(-1) || away.includes(-1) || games.some(game => !game.completed && !validProbability(game.homeWinProbability))) throw new Error('Invalid simulation game')
-  const teamGames = teams.map(() => [] as number[])
-  games.forEach((_, i) => { teamGames[home[i]].push(i); teamGames[away[i]].push(i) })
+  if (index.size !== teams.length || !(marginSd > 0)) throw new Error('Incomplete simulation input')
+  const completed: TiebreakResult[] = [], open: { homeId: string; awayId: string; home: number; away: number; margin: number }[] = []
+  for (const game of games) {
+    const home = index.get(game.homeId), away = index.get(game.awayId)
+    if (home === undefined || away === undefined) throw new Error('Invalid simulation game')
+    if (game.completed) completed.push({ homeId: game.homeId, awayId: game.awayId, homeScore: game.homeScore!, awayScore: game.awayScore! })
+    else if (typeof game.expectedHomeMargin !== 'number' || !Number.isFinite(game.expectedHomeMargin)) throw new Error('Invalid simulation game')
+    else open.push({ homeId: game.homeId, awayId: game.awayId, home, away, margin: game.expectedHomeMargin })
+  }
   const random = seededRandom(seed)
-  const outcomes = new Int8Array(games.length)
-  const wins = new Int16Array(teams.length), losses = new Int16Array(teams.length), ties = new Int16Array(teams.length)
+  // Box-Muller: one standard normal from two uniform draws of the seeded stream.
+  const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+  const sd = teams.map(team => Number.isFinite(team.ratingSd) && team.ratingSd! > 0 ? team.ratingSd! : 0)
+  const strength = new Float64Array(teams.length)
   const totals = teams.map(team => ({ teamId: team.id, wins: 0, losses: 0, playoff: 0, division: 0, oneSeed: 0 }))
 
-  const opponent = (team: number, game: number) => home[game] === team ? away[game] : home[game]
-  const result = (team: number, game: number) => home[game] === team ? outcomes[game] : -outcomes[game]
-  const pct = (w: number, t: number, played: number) => played ? (w + t / 2) / played : null
-  const record = (team: number, include: (opponent: number) => boolean): number | null => {
-    let w = 0, t = 0, played = 0
-    for (const game of teamGames[team]) {
-      if (!include(opponent(team, game))) continue
-      played++
-      if (result(team, game) > 0) w++
-      else if (result(team, game) === 0) t++
-    }
-    return pct(w, t, played)
-  }
-  const commonOpponents = (group: number[]): Set<number> => {
-    const sets = group.map(team => new Set(teamGames[team].map(game => opponent(team, game))))
-    return new Set([...sets[0]].filter(other => sets.every(set => set.has(other))))
-  }
-  const strength = (team: number, victoriesOnly: boolean): number => {
-    let w = 0, t = 0, played = 0
-    for (const game of teamGames[team]) {
-      if (victoriesOnly && result(team, game) !== 1) continue
-      const other = opponent(team, game)
-      w += wins[other]; t += ties[other]; played += 17
-    }
-    return pct(w, t, played) ?? 0
-  }
-  const bestBy = (group: number[], score: (team: number) => number | null): number[] => {
-    const values = group.map(score)
-    if (values.some(value => value === null)) return group
-    const best = Math.max(...values as number[])
-    return group.filter((_, i) => values[i] === best)
-  }
-  const common = (group: number[], minGames: number): number[] => {
-    const opponents = commonOpponents(group)
-    if (group.some(team => teamGames[team].filter(game => opponents.has(opponent(team, game))).length < minGames)) return group
-    return bestBy(group, team => record(team, other => opponents.has(other)))
-  }
-  const headToHeadSweep = (group: number[]): number[] => {
-    if (group.length === 2) return bestBy(group, team => record(team, other => group.includes(other)))
-    const swept = group.filter(team => group.every(other => {
-      if (other === team) return true
-      const meetings = teamGames[team].filter(game => opponent(team, game) === other)
-      return meetings.length > 0 && meetings.every(game => result(team, game) === 1)
-    }))
-    if (swept.length === 1) return swept
-    const sweptAgainst = group.filter(team => group.every(other => {
-      if (other === team) return true
-      const meetings = teamGames[team].filter(game => opponent(team, game) === other)
-      return meetings.length > 0 && meetings.every(game => result(team, game) === -1)
-    }))
-    return sweptAgainst.length === 1 ? group.filter(team => team !== sweptAgainst[0]) : group
-  }
-  const pick = (candidates: number[], mode: 'division' | 'wild'): number => {
-    let group = bestBy(candidates, team => pct(wins[team], ties[team], 17))
-    for (let pass = 0; pass < 32 && group.length > 1; pass++) {
-      if (mode === 'wild') {
-        const reduced = [...new Set(group.map(team => teams[team].division))].map(division => {
-          const members = group.filter(team => teams[team].division === division)
-          return members.length === 1 ? members[0] : pick(members, 'division')
-        })
-        if (reduced.length < group.length) { group = reduced; if (group.length === 1) break }
-      }
-      const criteria: ((members: number[]) => number[])[] = mode === 'division' ? [
-        members => bestBy(members, team => record(team, other => members.includes(other))),
-        members => bestBy(members, team => record(team, other => teams[other].division === teams[team].division)),
-        members => common(members, 1),
-        members => bestBy(members, team => record(team, other => teams[other].conference === teams[team].conference)),
-      ] : [
-        headToHeadSweep,
-        members => bestBy(members, team => record(team, other => teams[other].conference === teams[team].conference)),
-        members => common(members, 4),
-      ]
-      criteria.push(
-        members => bestBy(members, team => strength(team, true)),
-        members => bestBy(members, team => strength(team, false)),
-      )
-      let narrowed = false
-      for (const criterion of criteria) {
-        const next = criterion(group)
-        if (next.length < group.length) { group = next; narrowed = true; break }
-      }
-      if (!narrowed) break
-    }
-    // Simulated games have no points, touchdowns or coin toss. EPA is the named fallback, then stable team ID.
-    return group.sort((a, b) => (teams[b].net ?? -Infinity) - (teams[a].net ?? -Infinity) || teams[a].id.localeCompare(teams[b].id))[0]
-  }
-
   for (let run = 0; run < iterations; run++) {
-    wins.fill(0); losses.fill(0); ties.fill(0)
-    for (let game = 0; game < games.length; game++) {
-      const row = games[game]
-      const outcome = row.completed ? Math.sign(row.homeScore! - row.awayScore!) : (random() < row.homeWinProbability! ? 1 : -1)
-      outcomes[game] = outcome
-      if (outcome > 0) { wins[home[game]]++; losses[away[game]]++ }
-      else if (outcome < 0) { wins[away[game]]++; losses[home[game]]++ }
-      else { ties[home[game]]++; ties[away[game]]++ }
+    for (let i = 0; i < teams.length; i++) strength[i] = sd[i] ? sd[i] * normal() : 0
+    const results = completed.slice()
+    for (const game of open) {
+      const exact = game.margin + strength[game.home] - strength[game.away] + marginSd * normal()
+      let margin = Math.round(exact)
+      // A level game goes to overtime: about one in ten stays tied, the rest end by a field goal.
+      if (margin === 0 && random() >= OVERTIME_TIE_RATE) margin = exact >= 0 ? 3 : -3
+      // Total points only feed the points-based tiebreak steps.
+      const total = Math.max(Math.abs(margin), Math.round(45 + 10 * normal()))
+      const homeScore = Math.round((total + margin) / 2)
+      results.push({ homeId: game.homeId, awayId: game.awayId, homeScore, awayScore: homeScore - margin })
     }
-    teams.forEach((_, i) => { totals[i].wins += wins[i]; totals[i].losses += losses[i] })
-    for (const conference of ['AFC', 'NFC']) {
-      const members = teams.map((team, i) => team.conference === conference ? i : -1).filter(i => i >= 0)
-      const divisions = [...new Set(members.map(i => teams[i].division))]
-      const leaders = divisions.map(division => pick(members.filter(i => teams[i].division === division), 'division'))
-      leaders.forEach(i => { totals[i].division++; totals[i].playoff++ })
-      totals[pick(leaders, 'wild')].oneSeed++
-      const remaining = members.filter(i => !leaders.includes(i))
-      for (let slot = 0; slot < 3; slot++) {
-        const selected = pick(remaining, 'wild')
-        totals[selected].playoff++
-        remaining.splice(remaining.indexOf(selected), 1)
-      }
+    const standings = computeNflPlayoffStandings(teams, results)
+    for (const conference of ['AFC', 'NFC'] as const) for (const row of standings[conference]) {
+      const total = totals[index.get(row.teamId)!]
+      total.wins += row.wins; total.losses += row.losses
+      if (row.seed <= playoffTeams) total.playoff++
+      if (row.divisionRank === 1) total.division++
+      if (row.seed === 1) total.oneSeed++
     }
   }
   return totals.map(row => ({
@@ -245,6 +190,7 @@ export function parsePlayoffOddsSnapshot(value: unknown): PlayoffOddsSnapshot | 
     || typeof row.inputHash !== 'string' || !row.inputHash
     || row.modelVersion !== NFL_PREDICTION_MODEL_VERSION
     || !Number.isFinite(Date.parse(row.generatedAt ?? ''))
+    || !Number.isFinite(Date.parse(row.ratingsGeneratedAt ?? '')) || !Number.isInteger(row.ratingsWeek)
     || !Number.isInteger(row.simulations) || !Number.isInteger(row.seed)
     || !Array.isArray(row.teams) || row.teams.length !== 32
     || !Array.isArray(row.games) || row.games.length !== 272

@@ -16,7 +16,7 @@ function groupByDay(games: readonly NflGame[]) {
 
 export default function NflSchedule({ games, ranks, predictions }: { games: readonly NflGame[]; ranks?: ReadonlyMap<string, number | null>; predictions?: ReadonlyMap<string, NflGamePrediction> }) {
   return <div className={`nfl-schedule${predictions ? ' nfl-schedule-has-predictions' : ''}`}>
-    <div className="nfl-schedule-heading"><span>Matchups</span>{ranks && <span>Current EPA rank</span>}{predictions && <span title="Pregame win probability from a simple, uncalibrated net EPA model">Win %</span>}</div>
+    <div className="nfl-schedule-heading"><span>Matchups</span>{ranks && <span>Current EPA rank</span>}{predictions && <span title="Pregame win probability from team power ratings (scores and point spreads), backtested on 2019–2025">Win %</span>}</div>
     {groupByDay(orderNflGames(games)).map(({ day, games: dayGames }, index) => <section key={`${day}-${index}`}>
       <h3 className="nfl-schedule-day">{day}</h3>
       <ol className="nfl-schedule-list">

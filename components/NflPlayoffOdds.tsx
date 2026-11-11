@@ -16,7 +16,7 @@ export default function NflPlayoffOdds({ teams, snapshot, sort = 'playoffs' }: {
       {snapshot && <span>{snapshot.simulations.toLocaleString('en-US')} simulations · {new Date(snapshot.generatedAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}</span>}
     </div>
     {!snapshot ? <p className="nfl-notice" role="status">Playoff odds are awaiting a complete prediction refresh.</p> : <>
-      <p className="nfl-odds-note">Season projections from a simple net EPA game model, not calibrated against outcomes. Current seeds above; percentages below are simulated outcomes.</p>
+      <p className="nfl-odds-note">Season projections from team power ratings built on scores and betting point spreads, backtested on 2019–2025. Current seeds above; percentages below are simulated outcomes.</p>
       <div className="nfl-odds-conferences">
         {(['AFC', 'NFC'] as const).map(conference => {
           const value = (team: NflEpaTeam) => sort === 'division' ? odds.get(team.id)?.divisionPct ?? -1
@@ -52,7 +52,7 @@ export default function NflPlayoffOdds({ teams, snapshot, sort = 'playoffs' }: {
           </section>
         })}
       </div>
-      <p className="nfl-method nfl-odds-method">Model: {snapshot.modelVersion}. Pregame probabilities are uncalibrated; simulated games are win/loss only. Tiebreaks use available results, then current net EPA when points-based rules cannot be evaluated. <a href="/nfl/playoff-odds/methodology">Methodology</a></p>
+      <p className="nfl-method nfl-odds-method">Model: {snapshot.modelVersion}. Each simulated season draws every team&apos;s strength, a score for every remaining game, and seeds from the full NFL tiebreak procedure. In backtests the percentages were close to what happened, but one season can still miss badly. <a href="/nfl/playoff-odds/methodology">Methodology</a></p>
     </>}
   </section>
 }

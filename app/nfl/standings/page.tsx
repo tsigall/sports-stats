@@ -1,6 +1,6 @@
 import NflStandings from '@/components/NflStandings'
 import { fetchNflStandings, nflSeason } from '@/lib/nfl-api'
-import { mergeNflEpa, nflEpaSnapshot } from '@/lib/nfl-epa'
+import { mergeNflEpa } from '@/lib/nfl-epa'
 import { readCachedNflResults, readCachedPlayoffOdds } from '@/lib/nfl-page-cache'
 import { seedNflPlayoffs } from '@/lib/nfl-tiebreakers'
 import NflPlayoffOdds, { type OddsSort } from '@/components/NflPlayoffOdds'
@@ -20,8 +20,7 @@ export default async function NflStandingsPage({ searchParams }: { searchParams:
   // Seeds come from game results and the NFL tiebreakers. ESPN's seeds are the fallback.
   const seeding = teams && results ? seedNflPlayoffs(teams, results) : null
   const merged = teams ? mergeNflEpa(teams, season) : null
-  const currentOdds = teams && storedOdds?.epaSnapshotVersion === nflEpaSnapshot.version
-    && storedOdds.epaThroughWeek === nflEpaSnapshot.throughWeek
+  const currentOdds = teams && storedOdds
     && teams.every(team => storedOdds.teams.some(saved => saved.id === team.id
       && saved.wins === team.wins && saved.losses === team.losses && saved.ties === team.ties)) ? storedOdds : null
   return <div className="nfl-page">

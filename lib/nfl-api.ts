@@ -31,6 +31,8 @@ export interface NflGame {
   state: string
   status: string
   broadcast: string
+  /** ESPN's neutral-site flag (international games). Absent means a normal home game. */
+  neutralSite?: boolean
 }
 
 type Json = Record<string, unknown>
@@ -97,6 +99,7 @@ export function parseNflScoreboard(input: unknown): NflGame[] {
       awayScore: state === 'pre' ? null : score(away.score),
       state, status: string(status.detail) || string(status.description) || 'Status unavailable',
       broadcast: array(competition.broadcasts).flatMap(b => array(object(b).names)).filter(n => typeof n === 'string').join(' / '),
+      ...(competition.neutralSite === true ? { neutralSite: true } : {}),
     }]
   }).sort((a, b) => a.date.localeCompare(b.date))
 }

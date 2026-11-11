@@ -136,7 +136,7 @@ export default async function NflTeamPage({ params }: Props) {
               <th scope="col" className="th-left">Date</th>
               <th scope="col" className="th-left">Opponent</th>
               <th scope="col" className="th-left">Result</th>
-              {predictions.size > 0 && <th scope="col" title="Pregame win probability from a simple, uncalibrated net EPA model">Win %</th>}
+              {predictions.size > 0 && <th scope="col" title="Pregame win probability from team power ratings (scores and point spreads), backtested on 2019–2025">Win %</th>}
             </tr></thead>
             <tbody>{schedule.map(({ week, game }, index) => {
               const rowClass = index % 2 ? 'row-odd' : ''
