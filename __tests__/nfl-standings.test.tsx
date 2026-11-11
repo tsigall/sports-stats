@@ -1,9 +1,10 @@
 import React from 'react'
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import NflStandings from '../components/NflStandings'
 import type { NflEpaTeam } from '../lib/nfl-epa'
 import { conferencePlayoffOrder, formatNflRecord } from '../lib/nfl-api'
+import type { PlayoffStandings } from '../lib/nfl-tiebreakers'
 
 afterEach(cleanup)
 
@@ -69,4 +70,38 @@ it('includes ties only when present', () => {
   expect(within(rows[0]).getByLabelText('EPA rank 17')).toHaveTextContent('17')
   expect(within(rows[15]).getByLabelText('EPA rank 32')).toHaveTextContent('32')
   expect(within(rows[0]).getAllByRole('cell')[0]).toHaveTextContent('1')
+})
+
+describe('computed seeding', () => {
+  // Reverse the provider order: club 16 becomes seed 1.
+  const seeding = (tiebreak = false): PlayoffStandings => Object.fromEntries((['AFC', 'NFC'] as const).map(conference => [conference,
+    Array.from({ length: 16 }, (_, i) => ({
+      teamId: `${conference}-${16 - i}`, seed: i + 1, divisionRank: 1, wins: 1, losses: 0, ties: 0, divisionTiebreak: null,
+      seedTiebreak: tiebreak && i === 0 ? {
+        procedure: 'wildcard' as const, winner: `${conference}-16`, clubs: [`${conference}-16`, `${conference}-15`], settled: true,
+        steps: [{ rule: 'conference-record' as const, label: 'conference record', clubs: [`${conference}-16`, `${conference}-15`], kept: [`${conference}-16`], values: { [`${conference}-16`]: '6–2', [`${conference}-15`]: '5–3' } }],
+      } : null,
+    }))])) as PlayoffStandings
+
+  it('orders by computed seeds ahead of provider seeds', () => {
+    render(<NflStandings teams={[...conferenceTeams('AFC'), ...conferenceTeams('NFC')]} seeding={seeding()} />)
+    const rows = within(screen.getByRole('table', { name: /AFC playoff standings in seed order from game results/ })).getAllByRole('row').slice(1)
+    expect(rows[0]).toHaveTextContent('AFC Team 16')
+    expect(within(rows[0]).getAllByRole('cell')[0]).toHaveTextContent('1')
+    expect(rows[6]).toHaveClass('cutline-row')
+    expect(screen.queryByText(/tiebreakers \(/)).toBeNull()
+  })
+
+  it('lists the decisive tiebreaker in a closed disclosure', () => {
+    render(<NflStandings teams={[...conferenceTeams('AFC'), ...conferenceTeams('NFC')]} seeding={seeding(true)} />)
+    const summary = screen.getByText('AFC tiebreakers (1)')
+    expect(summary.closest('details')).not.toHaveAttribute('open')
+    expect(summary.closest('details')).toHaveTextContent('T16 wins tiebreaker over T15 — conference record (6–2 vs 5–3)')
+  })
+
+  it('falls back to provider seeds when no computed seeding is given', () => {
+    render(<NflStandings teams={[...conferenceTeams('AFC'), ...conferenceTeams('NFC')]} seeding={null} />)
+    const rows = within(screen.getByRole('table', { name: /AFC playoff standings in ESPN seed order/ })).getAllByRole('row').slice(1)
+    expect(rows[0]).toHaveTextContent('AFC Team 1')
+  })
 })

@@ -1,6 +1,8 @@
 import { unstable_cache } from 'next/cache'
 import { readNflPredictions } from './nfl-prediction-store'
 import { readPlayoffOdds } from './nfl-playoff-odds-store'
+import { fetchNflRegularSeason } from './nfl-api'
+import type { TiebreakResult } from './nfl-tiebreakers'
 
 /**
  * Cross-request caches for page renders only. The Redis reader uses `cache: 'no-store'`,
@@ -26,4 +28,16 @@ export const readCachedPlayoffOdds = unstable_cache(
   readPlayoffOdds,
   ['nfl-page-playoff-odds-v1'],
   { revalidate: PAGE_CACHE_SECONDS },
+)
+
+/**
+ * Completed regular-season results for the tiebreaker engine. The season is 18 weekly
+ * feeds, so the compact result list is cached for one minute, the same as the standings feed.
+ */
+export const readCachedNflResults = unstable_cache(
+  async (season: number): Promise<TiebreakResult[]> => (await fetchNflRegularSeason(season))
+    .filter(game => game.completed && game.homeScore !== null && game.awayScore !== null)
+    .map(game => ({ homeId: game.homeId, awayId: game.awayId, homeScore: Number(game.homeScore), awayScore: Number(game.awayScore) })),
+  ['nfl-page-results-v1'],
+  { revalidate: 60 },
 )
