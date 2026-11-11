@@ -1578,12 +1578,12 @@ a.nfl-team-name:hover { text-decoration: underline; text-underline-offset: 3px; 
 a.nfl-team-name::after { content: ''; position: absolute; inset: 0; }
 .nfl-qb-table td a { color: inherit; }
 /* A faint wash of the team color behind the name; the mark carries the exact colors. */
-.nfl-qb-table .nfl-team-cell { background-image: linear-gradient(90deg, color-mix(in srgb, var(--team-primary, transparent) 16%, transparent), transparent 85%); }
+.nfl-qb-table .nfl-team-cell, .nfl-rank-table .nfl-team-cell { background-image: linear-gradient(90deg, color-mix(in srgb, var(--team-primary, transparent) 16%, transparent), transparent 85%); }
 .nfl-qb-table .nfl-qb-team { color: var(--color-text-secondary); }
-.nfl-qb-table .nfl-team-name { font-size: inherit; }
+.nfl-qb-table .nfl-team-name, .nfl-rank-table .nfl-team-name { font-size: inherit; }
 .nfl-qb-table .col-group { border-left: 1px solid var(--color-border); padding-left: 6px; }
 /* Rank suffix: fixed width so values stay aligned, and no added row height. */
-.nfl-qb-table .metric-rank { display: inline-block; width: 2ch; margin-left: 2px; line-height: 1; text-align: left; }
+.nfl-qb-table .metric-rank, .nfl-rank-table .metric-rank { display: inline-block; width: 2ch; margin-left: 2px; line-height: 1; text-align: left; }
 .nfl-qb-unqualified td, .nfl-table .nfl-qb-unqualified .nfl-team-cell { color: var(--color-text-muted); }
 .nfl-qb-sets { display: none; }
 .nfl-team-short { display: inline; text-decoration: none; }
@@ -1605,8 +1605,11 @@ a.nfl-team-name::after { content: ''; position: absolute; inset: 0; }
   .nfl-qb-table .col-eff, .nfl-qb-table .col-pass, .nfl-qb-table .col-vol { display: none; }
   .nfl-qb-table.set-eff .col-eff, .nfl-qb-table.set-pass .col-pass, .nfl-qb-table.set-vol .col-vol { display: table-cell; }
   .nfl-qb-table .col-group { border-left: 0; padding-left: 3px; }
-  .nfl-qb-table .metric-rank { width: 1.7ch; margin-left: 1px; font-size: 8px; }
-  .nfl-qb-table td, .nfl-qb-table th { padding-left: 2px; padding-right: 2px; }
+  .nfl-qb-table .metric-rank, .nfl-rank-table .metric-rank { width: 1.7ch; margin-left: 1px; font-size: 8px; }
+  .nfl-table.nfl-qb-table tbody td, .nfl-table.nfl-qb-table tbody th, .nfl-table.nfl-qb-table thead th,
+  .nfl-table.nfl-rank-table tbody td, .nfl-table.nfl-rank-table tbody th, .nfl-table.nfl-rank-table thead th { padding-left: 2px; padding-right: 2px; }
+  .nfl-table.nfl-qb-table .col-all { padding-left: 5px; }
+  .nfl-rank-table .col-diff .metric-rank, .nfl-rank-table .col-record .metric-rank { display: none; }
 }
 @media (max-width: 380px) {
   .nfl-table tbody td, .nfl-table tbody th { font-size: 11px; }
@@ -1614,6 +1617,7 @@ a.nfl-team-name::after { content: ''; position: absolute; inset: 0; }
 }
 @media (max-width: 340px) {
   .nfl-qb-table .metric-rank { display: none; }
+  .nfl-table.nfl-qb-table .col-all { padding-left: 2px; }
   .nfl-rank-table .col-diff, .nfl-rank-table.show-more .col-plays { display: none; }
 }
 

@@ -88,7 +88,7 @@ export default function NflRankings({ teams, title, dataThrough }: { teams: NflE
         const style = palette ? { '--team-primary': `#${palette.primary}`, '--team-secondary': `#${palette.secondary}` } as CSSProperties : undefined
         return <tr key={team.id} className={i % 2 ? 'row-odd' : ''}>
           <td>{ranks.get('net')?.get(team.id) ?? '—'}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><Link href={nflTeamHref(team.abbreviation)} prefetch={false} className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation || team.name}</abbr></Link></th>
-          <td aria-label={`Record: ${formatNflRecord(team)}; league wins rank ${ranks.get('wins')?.get(team.id) ?? 'unranked'}`}>{formatNflRecord(team)}{rankSuffix(team, 'wins')}</td>
+          <td className="col-record" aria-label={`Record: ${formatNflRecord(team)}; league wins rank ${ranks.get('wins')?.get(team.id) ?? 'unranked'}`}>{formatNflRecord(team)}{rankSuffix(team, 'wins')}</td>
           {columns.map(([key]) => <td key={key} className={`${phoneSet(key)} ${tone(team, key)}`.trim()}>{metricWithRank(team, key)}</td>)}
           <td className="col-more col-plays">{team.offense === null ? '—' : team.offPlays} / {team.defense === null ? '—' : team.defPlays}</td>
         </tr>

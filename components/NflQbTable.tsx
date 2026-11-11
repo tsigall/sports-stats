@@ -9,10 +9,11 @@ import { getNflRanks } from '../lib/nfl-rankings'
 
 type Sort = 'epa' | 'adjEpa' | 'success' | 'cpoe' | 'recentEpa' | 'adot' | 'anya' | 'sackRate' | 'intRate' | 'tds' | 'games' | 'dropbacks' | 'rushEpa' | 'totalEpa'
 /** Phones show one column set at a time so nothing scrolls sideways. */
-type ColumnSet = 'eff' | 'pass' | 'vol'
+type ColumnSet = 'all' | 'eff' | 'pass' | 'vol'
 const sets: [ColumnSet, string, string][] = [['eff', 'EPA', 'Efficiency columns'], ['pass', 'Pass', 'Passing columns'], ['vol', 'Vol', 'Volume columns']]
 const lowerIsBetter: Sort[] = ['sackRate', 'intRate']
 const columns: [Sort, string, string, string, ColumnSet][] = [
+  ['dropbacks', 'DB', 'DB', 'Dropbacks: passes, sacks, and scrambles', 'all'],
   ['epa', 'EPA/DB', 'EPA', 'QB EPA per dropback; higher is better', 'eff'],
   ['adjEpa', 'Adj EPA', 'Adj', 'EPA per dropback adjusted for the pass defenses faced', 'eff'],
   ['success', 'SR', 'SR', 'Dropbacks with positive QB EPA', 'eff'],
@@ -23,7 +24,6 @@ const columns: [Sort, string, string, string, ColumnSet][] = [
   ['sackRate', 'Sack%', 'Sk%', 'Sacks per dropback; lower is better', 'pass'],
   ['intRate', 'INT%', 'INT%', 'Interceptions per attempt; lower is better', 'pass'],
   ['games', 'G', 'G', 'Games with a dropback', 'vol'],
-  ['dropbacks', 'DB', 'DB', 'Dropbacks: passes, sacks, and scrambles', 'vol'],
   ['tds', 'TD-INT', 'TD-INT', 'Passing touchdowns and interceptions; sorts by touchdowns', 'vol'],
   ['rushEpa', 'Rush EPA', 'Rush', 'Total EPA on scrambles and designed runs', 'vol'],
   ['totalEpa', 'Tot EPA', 'Total', 'Total EPA on dropbacks and designed runs', 'vol'],
@@ -84,7 +84,7 @@ export default function NflQbTable({ qbs, title, shortTitle, dataThrough }: { qb
     </div>
     <table className={`data-table nfl-table nfl-epa-table nfl-qb-table table-sticky set-${set}`}>
       <caption className="sr-only">Regular-season NFL quarterbacks ranked by EPA per dropback</caption>
-      <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col" className="th-left">Quarterback</th><th scope="col" className="th-left">Tm</th>
+      <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col" className="th-left"><span className="label-full">Quarterback</span><span className="label-short" aria-hidden="true">QB</span></th><th scope="col" className="th-left">Tm</th>
         {columns.map(([key, label, short, description], i) => <th key={key} scope="col" className={group(key, i)} aria-sort={sort === key ? ascending ? 'ascending' : 'descending' : 'none'}><button title={description} onClick={() => changeSort(key)}><span className="label-full">{label}</span><span className="label-short" aria-hidden="true">{short}</span>{sort === key ? ascending ? ' ↑' : ' ↓' : ''}</button></th>)}
       </tr></thead>
       <tbody>{rows.map((qb, i) => {
@@ -95,7 +95,7 @@ export default function NflQbTable({ qbs, title, shortTitle, dataThrough }: { qb
           <td aria-label={qb.qualified ? undefined : 'Unranked: below the qualifying minimum'}>{rank.get(qb.id) ?? '—'}</td>
           <th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span className="nfl-team-name">{qb.name}</span></th>
           <td className="td-left nfl-qb-team">{palette ? <Link href={nflTeamHref(team)} prefetch={false}>{team}</Link> : team}</td>
-          {columns.map(([key], c) => <td key={key} className={`${group(key, c)}${tone(qb, key)}`}>{format(qb, key)}{key !== 'games' && ranks.get(key)?.get(qb.id) ? <span className="metric-rank" aria-label={`Rank ${ranks.get(key)?.get(qb.id)}`}>{ranks.get(key)?.get(qb.id)}</span> : null}</td>)}
+          {columns.map(([key], c) => <td key={key} className={`${group(key, c)}${tone(qb, key)}`}>{format(qb, key)}{key !== 'games' && key !== 'dropbacks' && ranks.get(key)?.get(qb.id) ? <span className="metric-rank" aria-label={`Rank ${ranks.get(key)?.get(qb.id)}`}>{ranks.get(key)?.get(qb.id)}</span> : null}</td>)}
         </tr>
       })}</tbody>
     </table>

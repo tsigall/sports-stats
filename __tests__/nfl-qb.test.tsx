@@ -87,6 +87,9 @@ it('sorts sack rate low first and marks the sorted column', () => {
 it('switches the phone column set', () => {
   table()
   const grid = screen.getByRole('table')
+  // Dropbacks show in every set, unranked.
+  expect(screen.getByRole('button', { name: 'DB' }).closest('th')).toHaveClass('col-all')
+  expect(within(screen.getAllByRole('row')[1]).getByText('120').querySelector('.metric-rank')).toBeNull()
   expect(grid).toHaveClass('set-eff')
   fireEvent.click(screen.getByRole('button', { name: 'Passing columns' }))
   expect(grid).toHaveClass('set-pass')
