@@ -6,44 +6,90 @@ import NflQbTable from '../components/NflQbTable'
 import { espnAbbreviation, nflQbSnapshot, type NflQb } from '../lib/nfl-qb'
 
 afterEach(cleanup)
+const base = { qualified: true, adjEpa: null, recentEpa: null, adot: 8, anya: 6, sackRate: 0.05, intRate: 0.02, tds: 5, ints: 2, rushEpa: 0, totalEpa: 0 }
 const qbs: NflQb[] = [
-  { id: '1', name: 'A.Alpha', team: 'LA', epa: 0.2, success: 0.5, cpoe: null, dropbacks: 120, games: 4 },
-  { id: '2', name: 'B.Beta', team: 'WAS', epa: -0.1, success: 0.4, cpoe: 3.25, dropbacks: 150, games: 4 },
-  { id: '3', name: 'C.Gamma', team: 'KC', epa: 0.1, success: 0.45, cpoe: -1, dropbacks: 90, games: 3 },
+  { ...base, id: '1', name: 'A.Alpha', team: 'LA', epa: 0.2, adjEpa: -0.05, success: 0.5, cpoe: null, dropbacks: 120, games: 4, sackRate: 0.09, tds: 9, ints: 4 },
+  { ...base, id: '2', name: 'B.Beta', team: 'WAS', epa: -0.1, success: 0.4, cpoe: 3.25, dropbacks: 150, games: 4, sackRate: 0.03, rushEpa: 12.34 },
+  { ...base, id: '3', name: 'C.Gamma', team: 'KC', epa: 0.1, success: 0.45, cpoe: -1, dropbacks: 90, games: 3 },
+  { ...base, id: '4', name: 'D.Delta', team: 'KC', qualified: false, epa: 0.5, success: 0.6, cpoe: 2, dropbacks: 25, games: 1 },
 ]
+const table = () => render(<NflQbTable qbs={qbs} title="2026 NFL Quarterbacks" shortTitle="2026 QBs" dataThrough="Nov 9" />)
+const names = () => screen.getAllByRole('row').slice(1).map(row => within(row).getByRole('rowheader').textContent)
 
-it('ranks by EPA per dropback and links the ESPN team page', () => {
-  render(<NflQbTable qbs={qbs} />)
+it('ranks qualified passers by EPA per dropback and links the ESPN team page', () => {
+  table()
+  expect(screen.getByRole('heading', { name: '2026 NFL Quarterbacks' })).toBeInTheDocument()
+  expect(screen.getByText('Thru Nov 9')).toBeInTheDocument()
+  expect(names()).toEqual(['A.Alpha', 'C.Gamma', 'B.Beta'])
+  const first = screen.getAllByRole('row')[1]
+  expect(within(first).getByRole('link', { name: 'LAR' })).toHaveAttribute('href', '/nfl/teams/lar')
+  expect(within(first).getByText('+0.200')).toHaveClass('td-metric-pos')
+  expect(within(first).getByText('-0.050')).toHaveClass('td-metric-neg')
+  expect(within(first).getByText('9-4')).toBeInTheDocument()
+  expect(within(first).getAllByText('—')).toHaveLength(2) // CPOE and L3
+  expect(screen.getAllByRole('row')[3]).toHaveTextContent('WSH')
+  expect(within(screen.getAllByRole('row')[3]).getByText('+12.3')).toBeInTheDocument()
+})
+
+it('adds unqualified passers, unranked, with the All toggle', () => {
+  table()
+  const toggle = screen.getByRole('button', { name: 'All passers' })
+  expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  fireEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  expect(names()).toEqual(['D.Delta', 'A.Alpha', 'C.Gamma', 'B.Beta'])
   const rows = screen.getAllByRole('row')
-  expect(rows[1]).toHaveTextContent('A.Alpha')
-  expect(within(rows[1]).getByRole('link', { name: 'LAR' })).toHaveAttribute('href', '/nfl/teams/lar')
-  expect(within(rows[1]).getByText('+0.200')).toHaveClass('td-metric-pos')
-  expect(within(rows[1]).getByText('—')).toBeInTheDocument()
-  expect(rows[3]).toHaveTextContent('WSH')
+  expect(rows[1]).toHaveClass('nfl-qb-unqualified')
+  expect(within(rows[1]).getAllByRole('cell')[0]).toHaveTextContent('—')
+  expect(within(rows[2]).getAllByRole('cell')[0]).toHaveTextContent('1')
+})
+
+it('starts on the full list when nobody qualifies yet', () => {
+  render(<NflQbTable qbs={[qbs[3]]} title="2026 NFL Quarterbacks" shortTitle="2026 QBs" />)
+  expect(screen.getByRole('button', { name: 'All passers' })).toHaveAttribute('aria-pressed', 'true')
+  expect(names()).toEqual(['D.Delta'])
 })
 
 it('sorts CPOE high first with missing values last, then reverses', () => {
-  render(<NflQbTable qbs={qbs} />)
+  table()
   const button = screen.getByRole('button', { name: /CPOE/ })
   fireEvent.click(button)
-  expect(screen.getAllByRole('row').slice(1).map(row => row.textContent)).toEqual([
-    expect.stringContaining('B.Beta'), expect.stringContaining('C.Gamma'), expect.stringContaining('A.Alpha'),
-  ])
+  expect(names()).toEqual(['B.Beta', 'C.Gamma', 'A.Alpha'])
   expect(within(screen.getAllByRole('row')[1]).getByText('+3.3')).toBeInTheDocument()
-  expect(within(screen.getAllByRole('row')[1]).getByText('3')).toBeInTheDocument()
+  expect(within(screen.getAllByRole('row')[1]).getAllByRole('cell')[0]).toHaveTextContent('3')
   fireEvent.click(button)
-  expect(screen.getAllByRole('row')[1]).toHaveTextContent('C.Gamma')
-  expect(screen.getAllByRole('row')[3]).toHaveTextContent('A.Alpha')
+  expect(names()).toEqual(['C.Gamma', 'B.Beta', 'A.Alpha'])
 })
 
-it('bundled QB snapshot only lists qualified passers with valid rates', () => {
+it('sorts sack rate low first and marks the sorted column', () => {
+  table()
+  const button = screen.getByRole('button', { name: /Sack%/ })
+  fireEvent.click(button)
+  expect(names()).toEqual(['B.Beta', 'C.Gamma', 'A.Alpha'])
+  expect(button.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+})
+
+it('switches the phone column set', () => {
+  table()
+  const grid = screen.getByRole('table')
+  expect(grid).toHaveClass('set-eff')
+  fireEvent.click(screen.getByRole('button', { name: 'Passing columns' }))
+  expect(grid).toHaveClass('set-pass')
+  expect(screen.getByRole('button', { name: 'Passing columns' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+it('bundled QB snapshot has valid rates and qualifying flags', () => {
   expect(espnAbbreviation('LA')).toBe('LAR')
   expect(espnAbbreviation('SF')).toBe('SF')
-  expect(nflQbSnapshot.minDropbacks).toBeGreaterThan(0)
+  expect(nflQbSnapshot.minListedDropbacks).toBeGreaterThan(0)
   for (const qb of nflQbSnapshot.qbs) {
-    expect(qb.dropbacks).toBeGreaterThanOrEqual(nflQbSnapshot.minDropbacks)
-    expect(qb.success).toBeGreaterThanOrEqual(0)
-    expect(qb.success).toBeLessThanOrEqual(1)
+    expect(qb.dropbacks).toBeGreaterThanOrEqual(nflQbSnapshot.minListedDropbacks)
+    expect(typeof qb.qualified).toBe('boolean')
+    for (const rate of [qb.success, qb.sackRate]) {
+      expect(rate).toBeGreaterThanOrEqual(0)
+      expect(rate).toBeLessThanOrEqual(1)
+    }
     expect(Number.isFinite(qb.epa)).toBe(true)
+    expect(Number.isFinite(qb.totalEpa)).toBe(true)
   }
 })

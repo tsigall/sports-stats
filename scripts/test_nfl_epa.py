@@ -10,7 +10,9 @@ def play(**overrides):
                      game_date='2026-09-13', week='1', posteam='BUF', defteam='MIA',
                      epa='1', **{'pass': '1', 'rush': '0'}, qb_kneel='0', qb_spike='0',
                      two_point_attempt='0', play_deleted='0', desc='Pass', qb_dropback='1',
-                     qb_epa='1', cpoe='', passer_id='00-1', passer='J.Allen'), **overrides)
+                     qb_epa='1', cpoe='', passer_id='00-1', passer='J.Allen', rusher_id='', air_yards='',
+                     yards_gained='0', passing_yards='', pass_attempt='1', sack='0', interception='0',
+                     pass_touchdown='0'), **overrides)
 
 
 def end(game_id='g1', week='1'):
@@ -96,16 +98,62 @@ class EpaTests(unittest.TestCase):
                  play(play_id='spike', qb_spike='1', qb_epa='-9'),
                  end(), end('g2', '2')]
         data = aggregate_qbs(rows, aggregate(rows, 2026))
-        self.assertEqual(data['minDropbacks'], 30)  # MIA played two games
-        self.assertEqual(len(data['qbs']), 1)
+        self.assertEqual(len(data['qbs']), 1)  # the one-dropback backup is not listed
         qb = data['qbs'][0]
+        self.assertTrue(qb['qualified'])  # 30 dropbacks; listed team KC played one game
         self.assertEqual((qb['id'], qb['name'], qb['team'], qb['dropbacks'], qb['games']), ('00-1', 'J.Allen', 'KC', 30, 2))
         self.assertAlmostEqual(qb['epa'], (9 * 0.5 - 5 * 0.4 + 16 * 0.2) / 30)
         self.assertAlmostEqual(qb['success'], 25 / 30)
         self.assertEqual(qb['cpoe'], 10)
 
+    def test_qb_listed_below_the_qualifying_minimum(self):
+        rows = [play(play_id=f'a{i}') for i in range(20)]
+        rows += [play(game_id='g2', week='2', play_id='other', passer_id='00-2', passer='M.Backup'), end(), end('g2', '2')]
+        qb, = aggregate_qbs(rows, aggregate(rows, 2026))['qbs']
+        self.assertEqual((qb['id'], qb['dropbacks'], qb['qualified']), ('00-1', 20, False))  # BUF played two games
+        self.assertIsNone(qb['recentEpa'])
+
+    def test_qb_passing_rushing_and_form(self):
+        rows = []
+        for week in range(1, 5):
+            game = f'g{week}'
+            rows += [play(game_id=game, week=str(week), play_id=f'p{i}', qb_epa='0.1' if week == 1 else '0.4',
+                          passing_yards='10', yards_gained='10', air_yards='8') for i in range(6)]
+            rows.append(end(game, str(week)))
+        rows += [play(play_id='td', passing_yards='30', air_yards='20', pass_touchdown='1'),
+                 play(play_id='int', interception='1', air_yards='NA', qb_epa='-3'),
+                 play(play_id='sack', sack='1', yards_gained='-7', qb_epa='-1'),
+                 play(play_id='scramble', pass_attempt='0', yards_gained='9', qb_epa='0.8', **{'pass': '0', 'rush': '1'}),
+                 play(play_id='keeper', qb_dropback='0', rusher_id='00-1', qb_epa='0.5', **{'pass': '0', 'rush': '1'}),
+                 play(play_id='rb', qb_dropback='0', rusher_id='00-9', qb_epa='5', **{'pass': '0', 'rush': '1'}),
+                 play(play_id='kneel', qb_dropback='0', rusher_id='00-1', qb_kneel='1', qb_epa='-1', **{'pass': '0', 'rush': '1'})]
+        qb, = aggregate_qbs(rows, aggregate(rows, 2026))['qbs']
+        self.assertEqual((qb['dropbacks'], qb['tds'], qb['ints'], qb['games']), (28, 1, 1, 4))
+        self.assertAlmostEqual(qb['adot'], (24 * 8 + 20) / 25)
+        self.assertAlmostEqual(qb['anya'], (270 + 20 - 45 - 7) / 27)  # 26 attempts + 1 sack
+        self.assertAlmostEqual(qb['sackRate'], 1 / 28)
+        self.assertAlmostEqual(qb['intRate'], 1 / 26)
+        self.assertAlmostEqual(qb['rushEpa'], 1.3)  # scramble + keeper; no kneel, no running back
+        dropback_epa = 6 * 0.1 + 18 * 0.4 + 1 - 3 - 1 + 0.8
+        self.assertAlmostEqual(qb['totalEpa'], dropback_epa + 0.5)
+        self.assertAlmostEqual(qb['recentEpa'], 0.4)  # weeks 2-4 only
+        self.assertAlmostEqual(qb['adjEpa'], qb['epa'])  # one passer, one defense: nothing to adjust
+
+    def test_qb_adjusted_epa_credits_a_tough_defense(self):
+        rows = []
+        for week, (qb_id, defense, epa) in enumerate([('00-1', 'MIA', '0.1'), ('00-2', 'MIA', '0.1'), ('00-2', 'NYJ', '0.5'), ('00-3', 'NYJ', '0.5')], 1):
+            game = f'g{week}'
+            rows += [play(game_id=game, week=str(week), play_id=f'p{i}', passer_id=qb_id, passer=qb_id,
+                          posteam={'00-1': 'BUF', '00-2': 'KC', '00-3': 'DEN'}[qb_id], defteam=defense, qb_epa=epa) for i in range(20)]
+            rows.append(end(game, str(week)))
+        qbs = {q['id']: q for q in aggregate_qbs(rows, aggregate(rows, 2026))['qbs']}
+        self.assertAlmostEqual(qbs['00-1']['epa'], 0.1)
+        # All three passers were equally good; only the defenses differed.
+        self.assertAlmostEqual(qbs['00-1']['adjEpa'], qbs['00-3']['adjEpa'], places=6)
+        self.assertGreater(qbs['00-1']['adjEpa'], qbs['00-1']['epa'])
+
     def test_qb_missing_cpoe_is_none_and_bad_epa_fails(self):
-        rows = [play(play_id=str(i)) for i in range(15)] + [end()]
+        rows = [play(play_id=str(i)) for i in range(20)] + [end()]
         self.assertIsNone(aggregate_qbs(rows, aggregate(rows, 2026))['qbs'][0]['cpoe'])
         bad = rows + [play(play_id='bad', qb_epa='NA')]
         with self.assertRaises(ValueError):

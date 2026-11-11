@@ -1,14 +1,31 @@
 import snapshot from '../data/nfl-qb.json'
 
-/** Per-quarterback dropback stats from scripts/update_nfl_epa.py. */
+/** Per-quarterback stats from scripts/update_nfl_epa.py. Rates are null when undefined. */
 export interface NflQb {
   id: string
   name: string
   /** nflverse abbreviation of the latest team the QB dropped back for. */
   team: string
+  /** Has dropbacksPerTeamGame dropbacks for each game his listed team has played. */
+  qualified: boolean
+  /** QB EPA per dropback. */
   epa: number
+  /** EPA per dropback adjusted for the pass defenses faced. */
+  adjEpa: number | null
   success: number
   cpoe: number | null
+  /** EPA per dropback over the latest three games; null until a fourth game. */
+  recentEpa: number | null
+  adot: number | null
+  anya: number | null
+  sackRate: number
+  intRate: number | null
+  tds: number
+  ints: number
+  /** Total EPA on scrambles and designed runs. */
+  rushEpa: number
+  /** Total EPA on dropbacks and designed runs. */
+  totalEpa: number
   dropbacks: number
   games: number
 }
@@ -16,8 +33,9 @@ export interface NflQb {
 export interface NflQbSnapshot {
   season: number
   throughWeek: number
-  minDropbacks: number
+  lastGameDate: string
   dropbacksPerTeamGame: number
+  minListedDropbacks: number
   qbs: NflQb[]
 }
 

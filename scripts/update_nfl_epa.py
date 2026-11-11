@@ -13,9 +13,14 @@ from zoneinfo import ZoneInfo
 
 TEAMS = set('ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS'.split())
 REQUIRED = set('season season_type game_id play_id game_date week posteam defteam epa pass rush qb_kneel qb_spike two_point_attempt play_deleted desc'.split())
-QB_REQUIRED = set('qb_dropback qb_epa cpoe passer_id passer'.split())
-# A QB qualifies with this many dropbacks per game played by the busiest team.
+QB_REQUIRED = set('qb_dropback qb_epa cpoe passer_id passer rusher_id air_yards yards_gained passing_yards '
+                  'pass_attempt sack interception pass_touchdown'.split())
+# A QB qualifies with this many dropbacks per game played by his listed team.
 QB_DROPBACKS_PER_TEAM_GAME = 15
+# Passers below this many dropbacks are left out entirely (trick plays, mop-up snaps).
+QB_MIN_LISTED_DROPBACKS = 20
+# Recent form: EPA per dropback over a QB's latest games; needs more games than this.
+QB_FORM_GAMES = 3
 ADJUST_TOLERANCE = 1e-12
 ADJUST_MAX_ITERATIONS = 10000
 
@@ -128,20 +133,42 @@ def aggregate(rows, season):
             'gameIds': sorted(completed), 'teams': result}
 
 
+def number(value):
+    """A finite float from an nflverse CSV cell, or None when it is blank or NA."""
+    if value in ('', 'NA'):
+        return None
+    result = float(value)
+    return result if math.isfinite(result) else None
+
+
 def aggregate_qbs(rows, team_snapshot):
-    """Per-passer dropback stats for the completed games in team_snapshot.
+    """Per-passer stats for the completed games in team_snapshot.
 
     Dropbacks are nflverse qb_dropback plays (passes, sacks, scrambles) with the
     same kneel/spike/conversion/deleted-play exclusions as team EPA. EPA uses
     qb_epa; success is the share of dropbacks with qb_epa above zero; CPOE is
     the mean of nflverse cpoe over the attempts where it is defined.
+
+    adjEpa is EPA/dropback adjusted for the pass defenses faced: the same
+    play-weighted fit as team EPA, with each passer as an offense and each
+    defense rated on every dropback it faced. Attempts exclude sacks and
+    scrambles. Rushing covers scrambles and designed runs (rusher_id plays);
+    totalEpa is dropback EPA plus designed-run EPA.
     """
     completed = set(team_snapshot['gameIds'])
-    passers = {}
+    passers, runs, matchups = {}, {}, {}
     for row in rows:
         if row['season_type'] != 'REG' or int(row['season']) != team_snapshot['season'] or row['game_id'] not in completed:
             continue
-        if row['qb_dropback'] != '1' or skipped(row):
+        if skipped(row):
+            continue
+        if row['qb_dropback'] != '1':
+            # Designed runs; matched to passers after the loop.
+            rusher_id = row['rusher_id'].strip()
+            if row['rush'] == '1' and rusher_id not in ('', 'NA'):
+                epa = number(row['qb_epa'])
+                if epa is not None:
+                    runs.setdefault(rusher_id, []).append(epa)
             continue
         passer_id = row['passer_id'].strip()
         if passer_id in ('', 'NA'):
@@ -152,33 +179,67 @@ def aggregate_qbs(rows, team_snapshot):
             raise ValueError(f'Missing QB EPA on dropback {row["game_id"]}/{row["play_id"]}')
         if not math.isfinite(epa):
             raise ValueError('Nonfinite QB EPA on dropback')
-        if row['posteam'] not in TEAMS:
-            raise ValueError(f'Unrecognized team: {row["posteam"]}')
-        qb = passers.setdefault(passer_id, {'name': row['passer'], 'epa': [], 'cpoe': [], 'games': {}})
+        if row['posteam'] not in TEAMS or row['defteam'] not in TEAMS:
+            raise ValueError(f'Unrecognized teams: {row["posteam"]}/{row["defteam"]}')
+        qb = passers.setdefault(passer_id, {'name': row['passer'], 'epa': [], 'cpoe': [], 'air': [], 'games': {},
+                                            'byGame': {}, 'scrambleEpa': [], 'attempts': 0, 'sacks': 0, 'sackYards': 0.0,
+                                            'yards': 0.0, 'tds': 0, 'ints': 0})
         qb['epa'].append(epa)
+        qb['byGame'].setdefault(row['game_id'], []).append(epa)
+        matchups.setdefault((row['game_id'], passer_id, row['defteam']), []).append(epa)
         # Latest game decides the listed team (game ids sort by season and week).
         qb['games'][row['game_id']] = row['posteam']
-        if row['cpoe'] not in ('', 'NA'):
-            cpoe = float(row['cpoe'])
-            if math.isfinite(cpoe):
-                qb['cpoe'].append(cpoe)
-    max_team_games = max((t['games'] for t in team_snapshot['teams']), default=0)
-    minimum = QB_DROPBACKS_PER_TEAM_GAME * max_team_games
+        cpoe = number(row['cpoe'])
+        if cpoe is not None:
+            qb['cpoe'].append(cpoe)
+        if row['sack'] == '1':
+            qb['sacks'] += 1
+            qb['sackYards'] -= number(row['yards_gained']) or 0.0
+        elif row['pass_attempt'] == '1':
+            qb['attempts'] += 1
+            qb['yards'] += number(row['passing_yards']) or 0.0
+            qb['tds'] += row['pass_touchdown'] == '1'
+            qb['ints'] += row['interception'] == '1'
+            air = number(row['air_yards'])
+            if air is not None:
+                qb['air'].append(air)
+        else:
+            qb['scrambleEpa'].append(epa)
+    adjusted = {}
+    if matchups:
+        league_mean = math.fsum(e for values in matchups.values() for e in values) / sum(len(v) for v in matchups.values())
+        adjusted, _ = opponent_adjust(
+            [(passer, defense, len(values), math.fsum(values) / len(values)) for (_, passer, defense), values in sorted(matchups.items())],
+            league_mean)
+    team_games = {t['team']: t['games'] for t in team_snapshot['teams']}
     qbs = []
     for passer_id, qb in passers.items():
         dropbacks = len(qb['epa'])
-        if dropbacks < minimum:
+        if dropbacks < QB_MIN_LISTED_DROPBACKS:
             continue
-        latest = max(qb['games'])
-        qbs.append({'id': passer_id, 'name': qb['name'], 'team': qb['games'][latest],
+        team = qb['games'][max(qb['games'])]
+        recent = [e for game in sorted(qb['byGame'])[-QB_FORM_GAMES:] for e in qb['byGame'][game]]
+        pass_plays = qb['attempts'] + qb['sacks']
+        rush_epa = qb['scrambleEpa'] + runs.get(passer_id, [])
+        qbs.append({'id': passer_id, 'name': qb['name'], 'team': team,
+                    'qualified': dropbacks >= QB_DROPBACKS_PER_TEAM_GAME * team_games.get(team, 0),
                     'epa': math.fsum(qb['epa']) / dropbacks,
+                    'adjEpa': adjusted.get(passer_id),
                     'success': sum(1 for e in qb['epa'] if e > 0) / dropbacks,
                     'cpoe': math.fsum(qb['cpoe']) / len(qb['cpoe']) if qb['cpoe'] else None,
+                    'recentEpa': math.fsum(recent) / len(recent) if len(qb['byGame']) > QB_FORM_GAMES else None,
+                    'adot': math.fsum(qb['air']) / len(qb['air']) if qb['air'] else None,
+                    'anya': (qb['yards'] + 20 * qb['tds'] - 45 * qb['ints'] - qb['sackYards']) / pass_plays if pass_plays else None,
+                    'sackRate': qb['sacks'] / dropbacks,
+                    'intRate': qb['ints'] / qb['attempts'] if qb['attempts'] else None,
+                    'tds': qb['tds'], 'ints': qb['ints'],
+                    'rushEpa': math.fsum(rush_epa),
+                    'totalEpa': math.fsum(qb['epa']) + math.fsum(runs.get(passer_id, [])),
                     'dropbacks': dropbacks, 'games': len(qb['games'])})
     qbs.sort(key=lambda q: (-q['epa'], q['name'], q['id']))
-    return {'version': 1, 'season': team_snapshot['season'], 'throughWeek': team_snapshot['throughWeek'],
+    return {'version': 2, 'season': team_snapshot['season'], 'throughWeek': team_snapshot['throughWeek'],
             'lastGameDate': team_snapshot['lastGameDate'], 'gameIds': team_snapshot['gameIds'],
-            'minDropbacks': minimum, 'dropbacksPerTeamGame': QB_DROPBACKS_PER_TEAM_GAME, 'qbs': qbs}
+            'dropbacksPerTeamGame': QB_DROPBACKS_PER_TEAM_GAME, 'minListedDropbacks': QB_MIN_LISTED_DROPBACKS, 'qbs': qbs}
 
 
 def save_snapshot(snapshot, output):
@@ -224,7 +285,7 @@ def main():
     changed = save_snapshot(snapshot, args.output)
     print(f'{"Updated" if changed else "Unchanged"}: {len(snapshot["gameIds"])} completed games, latest week {snapshot["throughWeek"]}')
     changed = save_snapshot(qb_snapshot, args.qb_output)
-    print(f'{"Updated" if changed else "Unchanged"} QBs: {len(qb_snapshot["qbs"])} with {qb_snapshot["minDropbacks"]}+ dropbacks')
+    print(f'{"Updated" if changed else "Unchanged"} QBs: {sum(q["qualified"] for q in qb_snapshot["qbs"])} qualified of {len(qb_snapshot["qbs"])} listed')
 
 
 if __name__ == '__main__':
