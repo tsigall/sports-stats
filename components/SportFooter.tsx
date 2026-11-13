@@ -8,7 +8,9 @@ export default function SportFooter({ updatedAt }: { updatedAt: string }) {
   if (pathname === '/nfl' || pathname.startsWith('/nfl/')) {
     return <footer className="site-footer nfl-footer">NFL EPA: nflverse / nflfastR. Records and scoreboard: ESPN. EPA and scoreboard coverage can differ.</footer>
   }
-  if (pathname === '/nba' || pathname.startsWith('/nba/')) return null
+  if (pathname === '/nba' || pathname.startsWith('/nba/')) {
+    return <footer className="site-footer nfl-footer">NBA ratings are computed from ESPN box scores. Standings and scores: ESPN.</footer>
+  }
   return (
         <footer className="site-footer">
           <div>

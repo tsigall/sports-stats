@@ -1,0 +1,16 @@
+/* Phones: timing | matchup | projection. Note and broadcast stay hidden. */
+.nba-schedule .nfl-schedule-row { grid-template-columns: 64px minmax(0, 1fr) 62px; }
+.nba-schedule .nfl-schedule-timing { grid-column: 1; grid-row: 1; }
+.nba-schedule .nfl-schedule-matchup { grid-column: 2; grid-row: 1; }
+.nba-schedule .nba-schedule-projection { grid-column: 3; grid-row: 1; }
+.nba-schedule .nba-schedule-note { display: none; grid-column: 3; grid-row: 1; color: var(--color-text-muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nba-schedule .nba-projection-full { display: none; }
+@media (min-width: 768px) {
+  .nba-schedule .nfl-schedule-row { grid-template-columns: 90px minmax(0, 1fr) 120px 70px 140px; }
+  .nba-schedule .nfl-identity-name, .nba-schedule .nfl-schedule-broadcast { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nba-schedule .nba-schedule-note { display: block; grid-column: 3; }
+  .nba-schedule .nfl-schedule-broadcast { grid-column: 4; grid-row: 1; }
+  .nba-schedule .nba-schedule-projection { grid-column: 5; }
+  .nba-schedule .nba-projection-full { display: inline; }
+  .nba-schedule .nba-projection-compact { display: none; }
+}

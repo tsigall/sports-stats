@@ -1,0 +1,21 @@
+.nba-team-ranks { width: auto; max-width: 320px; margin-bottom: 12px; }
+.nba-team-ranks thead th { text-align: right; }
+.nba-team-ranks thead th.th-left, .nba-team-ranks tbody th { text-align: left; }
+.nba-team-ranks tbody th { text-transform: none; letter-spacing: 0; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.nba-team-ranks tbody td { text-align: right; white-space: nowrap; }
+.nba-team-ranks .metric-rank { display: inline-block; min-width: 2ch; text-align: right; }
+
+.nba-team-schedule thead th { text-align: right; white-space: nowrap; }
+.nba-team-schedule thead th.th-left, .nba-team-schedule td.td-left { text-align: left; }
+.nba-team-schedule tbody td { text-align: right; white-space: nowrap; }
+.nba-team-schedule tbody td.td-left { text-align: left; }
+.nba-team-schedule tbody th { text-align: left; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.nba-team-venue { display: inline-block; width: 2.5ch; color: var(--color-text-secondary); font-size: 11px; font-family: var(--font-mono); }
+.nba-team-projected { color: var(--color-text-muted); font-style: italic; }
+.nba-team-summary-line { margin: 4px 0 6px; font-size: 12px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 767px) {
+  .nba-adv { display: none; }
+  .nba-team-schedule thead th, .nba-team-schedule tbody td, .nba-team-schedule tbody th { padding: 0 2px; }
+  .nba-team-schedule tbody td, .nba-team-schedule tbody th { font-size: 11px; }
+}

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     template: '%s · Sports Stats',
     default: 'Sports Stats',
   },
-  description: 'MLB and NFL team analytics — rankings, matchups, and weekly scores.',
+  description: 'NFL, NBA and MLB team analytics — rankings, matchups, and weekly scores.',
 }
 
 // Font files live in app/fonts, so builds need no network request to Google.

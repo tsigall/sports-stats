@@ -15,6 +15,9 @@ export default function NavBar() {
     if (href === '/nfl') active = pathname === '/nfl'
     else if (href === '/nfl/games') active = pathname.startsWith('/nfl/games')
     else if (href === '/nfl/standings') active = pathname.startsWith('/nfl/standings')
+    else if (href === '/nba') active = pathname === '/nba'
+    else if (href === '/nba/standings') active = pathname.startsWith('/nba/standings')
+    else if (href === '/nba/games') active = pathname.startsWith('/nba/games')
     else if (href === '/mlb') active = pathname === '/mlb'
     else if (href === '/games') active = pathname.startsWith('/games')
     else if (href === '/divisions') active = pathname === '/divisions' || pathname.startsWith('/divisions/')
@@ -59,7 +62,11 @@ export default function NavBar() {
         <Link href="/nfl/standings" className={navClass('/nfl/standings')} aria-current={pathname === '/nfl/standings' ? 'page' : undefined}>Standings</Link>
         <Link href="/nfl/games" className={navClass('/nfl/games')} aria-current={pathname === '/nfl/games' ? 'page' : undefined}>Schedule</Link>
         <Link href="/nfl/qbs" className={pathname === '/nfl/qbs' ? 'nav-link nav-link-active' : 'nav-link'} aria-current={pathname === '/nfl/qbs' ? 'page' : undefined}>QBs</Link>
-      </> : isNba ? null : <>
+      </> : isNba ? <>
+        <Link href="/nba" className={navClass('/nba')} aria-current={pathname === '/nba' ? 'page' : undefined}>Rankings</Link>
+        <Link href="/nba/standings" className={navClass('/nba/standings')} aria-current={pathname === '/nba/standings' ? 'page' : undefined}>Standings</Link>
+        <Link href="/nba/games" className={navClass('/nba/games')} aria-current={pathname === '/nba/games' ? 'page' : undefined}>Games</Link>
+      </> : <>
       <Link href="/mlb" className={navClass('/mlb')}>
         Rankings
       </Link>

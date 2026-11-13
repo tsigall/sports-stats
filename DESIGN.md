@@ -85,6 +85,7 @@ Three fonts, each with a strict role:
 - **Horizontal padding**: 12px on `.site-main`
 - **Nav height**: 40px on desktop (sticky, z-index 100); 60px on two rows at 768px and below, where it scrolls away with the page
 - **Page header**: one compact 30px bar (`.nfl-bar` / `.nfl-hero`): title, data-through tag, filters. MLB `.hero-strip` uses 6px 12px padding
+- **Shared table classes**: the `.nfl-*` table classes are the site's shared sport-table styles; the NBA section reuses them.
 - **Density target**: every team fits on one 400x800 screen, as on KenPom. NFL rows are 32 × 20px; do not add height above the table without removing it elsewhere
 
 ---

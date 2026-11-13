@@ -1,0 +1,13 @@
+.nba-standings .page-heading { margin: 0; font-size: 14px; line-height: 20px; }
+.nba-standings-table { table-layout: auto; }
+.nba-standings-table thead th { padding: 0 3px; line-height: 21px; font-size: 10px; letter-spacing: .3px; }
+.nba-standings-table th:first-child,
+.nba-standings-table td:first-child { width: 30px; text-align: left; }
+.nba-standings-table td { text-align: right; }
+.nba-standings-table td:first-child { text-align: left; }
+.nba-standings-table thead th:last-child,
+.nba-standings-table td:last-child { text-align: right; white-space: nowrap; }
+/* Phones keep Seed, Team, W-L, Pct, GB, Strk and AdjEM. */
+@media (max-width: 767px) {
+  .nba-standings-table .nba-col-extra { display: none; }
+}

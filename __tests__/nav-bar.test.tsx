@@ -28,3 +28,20 @@ it('shows NFL navigation as active on NFL pages', () => {
   expect(screen.getByRole('link', { name: 'Rankings' })).toHaveAttribute('href', '/nfl')
   expect(screen.getByRole('link', { name: 'Rankings' })).toHaveClass('nav-link-active')
 })
+
+it('shows NBA sub-navigation with the active page marked', () => {
+  pathname = '/nba'
+  const { unmount } = render(<NavBar />)
+  expect(screen.getByRole('link', { name: 'NBA' })).toHaveAttribute('aria-current', 'true')
+  expect(screen.getByRole('link', { name: 'Rankings' })).toHaveAttribute('href', '/nba')
+  expect(screen.getByRole('link', { name: 'Rankings' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', '/nba/standings')
+  expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/nba/games')
+  expect(screen.getByRole('link', { name: 'Games' })).not.toHaveClass('nav-link-active')
+  unmount()
+  pathname = '/nba/games'
+  render(<NavBar />)
+  expect(screen.getByRole('link', { name: 'Games' })).toHaveClass('nav-link-active')
+  expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('link', { name: 'Rankings' })).not.toHaveClass('nav-link-active')
+})

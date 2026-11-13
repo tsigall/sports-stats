@@ -1620,6 +1620,8 @@ a.nfl-team-name::after { content: ''; position: absolute; inset: 0; }
   .nfl-table.nfl-qb-table .col-all { padding-left: 2px; }
   .nfl-rank-table .col-diff, .nfl-rank-table.show-more .col-plays { display: none; }
 }
+/* NBA: the "more" set has five columns; OppO/OppD drop out on narrow phones to keep the font size. */
+@media (max-width: 420px) { .nfl-rank-table .nba-opp { display: none !important; } }
 
 /* Conference tables fit the viewport without a horizontal scroller. */
 .nfl-conferences { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; }
