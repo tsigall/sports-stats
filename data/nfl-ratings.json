@@ -3,10 +3,10 @@
   "modelVersion": "ratings-v1",
   "season": 2026,
   "week": 10,
-  "completedGames": 136,
+  "completedGames": 137,
   "results": 991,
-  "lines": 150,
-  "homeFieldPoints": 1.2167,
+  "lines": 149,
+  "homeFieldPoints": 1.2144,
   "marginSd": 13.5,
   "teams": [
     {
@@ -16,8 +16,8 @@
     },
     {
       "team": "ATL",
-      "rating": -1.2734,
-      "sd": 2.5254
+      "rating": -1.2726,
+      "sd": 2.5256
     },
     {
       "team": "BAL",
@@ -26,37 +26,37 @@
     },
     {
       "team": "BUF",
-      "rating": 5.0951,
-      "sd": 2.5991
+      "rating": 5.0945,
+      "sd": 2.5993
     },
     {
       "team": "CAR",
-      "rating": -1.8254,
-      "sd": 2.5769
+      "rating": -1.826,
+      "sd": 2.577
     },
     {
       "team": "CHI",
-      "rating": 3.0889,
-      "sd": 2.7028
+      "rating": 3.0896,
+      "sd": 2.7029
     },
     {
       "team": "CIN",
-      "rating": 3.382,
+      "rating": 3.3821,
       "sd": 2.6367
     },
     {
       "team": "CLE",
-      "rating": -3.7233,
-      "sd": 2.5555
+      "rating": -3.7248,
+      "sd": 2.5564
     },
     {
       "team": "DAL",
-      "rating": 0.6289,
-      "sd": 2.5169
+      "rating": 0.6296,
+      "sd": 2.5171
     },
     {
       "team": "DEN",
-      "rating": 2.6346,
+      "rating": 2.6345,
       "sd": 2.7076
     },
     {
@@ -66,93 +66,93 @@
     },
     {
       "team": "GB",
-      "rating": 1.7269,
+      "rating": 1.7271,
       "sd": 2.5491
     },
     {
       "team": "HOU",
-      "rating": 3.0735,
-      "sd": 2.6381
+      "rating": 3.0697,
+      "sd": 2.6432
     },
     {
       "team": "IND",
-      "rating": -3.0263,
-      "sd": 2.5196
+      "rating": -3.0251,
+      "sd": 2.5201
     },
     {
       "team": "JAX",
-      "rating": 6.6994,
-      "sd": 2.6354
+      "rating": 6.6983,
+      "sd": 2.6358
     },
     {
       "team": "KC",
-      "rating": 3.0137,
+      "rating": 3.0136,
       "sd": 2.5764
     },
     {
       "team": "LA",
-      "rating": 4.0695,
-      "sd": 2.5562
+      "rating": 4.0721,
+      "sd": 2.5588
     },
     {
       "team": "LAC",
-      "rating": -3.4769,
-      "sd": 2.6109
+      "rating": -3.4776,
+      "sd": 2.6111
     },
     {
       "team": "LV",
-      "rating": -3.5469,
-      "sd": 2.5224
+      "rating": -3.546,
+      "sd": 2.5227
     },
     {
       "team": "MIA",
-      "rating": -5.4008,
-      "sd": 2.5995
+      "rating": -5.4004,
+      "sd": 2.5996
     },
     {
       "team": "MIN",
-      "rating": 1.3946,
-      "sd": 2.6151
+      "rating": 1.3944,
+      "sd": 2.6152
     },
     {
       "team": "NE",
-      "rating": 2.0196,
+      "rating": 2.0197,
       "sd": 2.5183
     },
     {
       "team": "NO",
-      "rating": -1.8321,
-      "sd": 2.6535
+      "rating": -1.8336,
+      "sd": 2.6543
     },
     {
       "team": "NYG",
-      "rating": -2.1096,
-      "sd": 2.7229
+      "rating": -2.1335,
+      "sd": 2.914
     },
     {
       "team": "NYJ",
-      "rating": -4.6725,
-      "sd": 2.5285
+      "rating": -4.6723,
+      "sd": 2.5286
     },
     {
       "team": "PHI",
-      "rating": -3.9795,
+      "rating": -3.9792,
       "sd": 2.7566
     },
     {
       "team": "PIT",
-      "rating": 0.8428,
-      "sd": 2.7259
+      "rating": 0.8422,
+      "sd": 2.7261
     },
     {
       "team": "SEA",
-      "rating": 4.678,
-      "sd": 2.5237
+      "rating": 4.6797,
+      "sd": 2.5248
     },
     {
       "team": "SF",
-      "rating": 4.1387,
-      "sd": 2.6262
+      "rating": 4.1411,
+      "sd": 2.6282
     },
     {
       "team": "TB",
@@ -161,15 +161,15 @@
     },
     {
       "team": "TEN",
-      "rating": -6.6386,
-      "sd": 2.7136
+      "rating": -6.6398,
+      "sd": 2.7141
     },
     {
       "team": "WAS",
-      "rating": -2.311,
-      "sd": 2.703
+      "rating": -2.2873,
+      "sd": 2.8908
     }
   ],
   "source": "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv",
-  "generatedAt": "2026-11-12T18:27:44.010151+00:00"
+  "generatedAt": "2026-11-13T06:33:56.846762+00:00"
 }
