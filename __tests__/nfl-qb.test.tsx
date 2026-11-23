@@ -8,15 +8,15 @@ import { espnAbbreviation, nflQbSnapshot, type NflQb } from '../lib/nfl-qb'
 afterEach(cleanup)
 const base = { qualified: true, adjEpa: null, recentEpa: null, adot: 8, anya: 6, sackRate: 0.05, intRate: 0.02, tds: 5, ints: 2, rushEpa: 0, totalEpa: 0 }
 const qbs: NflQb[] = [
-  { ...base, id: '1', name: 'A.Alpha', team: 'LA', epa: 0.2, adjEpa: -0.05, success: 0.5, cpoe: null, dropbacks: 120, games: 4, sackRate: 0.09, tds: 9, ints: 4 },
-  { ...base, id: '2', name: 'B.Beta', team: 'WAS', epa: -0.1, success: 0.4, cpoe: 3.25, dropbacks: 150, games: 4, sackRate: 0.03, rushEpa: 12.34 },
-  { ...base, id: '3', name: 'C.Gamma', team: 'KC', epa: 0.1, success: 0.45, cpoe: -1, dropbacks: 90, games: 3 },
-  { ...base, id: '4', name: 'D.Delta', team: 'KC', qualified: false, epa: 0.5, success: 0.6, cpoe: 2, dropbacks: 25, games: 1 },
+  { ...base, id: '1', name: 'A.Alpha', team: 'LA', epa: -0.05, adjEpa: 0.2, success: 0.5, cpoe: null, dropbacks: 120, games: 4, sackRate: 0.09, tds: 9, ints: 4 },
+  { ...base, id: '2', name: 'B.Beta', team: 'WAS', epa: 0.3, adjEpa: -0.1, success: 0.4, cpoe: 3.25, dropbacks: 150, games: 4, sackRate: 0.03, rushEpa: 12.34 },
+  { ...base, id: '3', name: 'C.Gamma', team: 'KC', epa: 0.1, adjEpa: 0.1, success: 0.45, cpoe: -1, dropbacks: 90, games: 3 },
+  { ...base, id: '4', name: 'D.Delta', team: 'KC', qualified: false, epa: 0.5, adjEpa: 0.5, success: 0.6, cpoe: 2, dropbacks: 25, games: 1 },
 ]
 const table = () => render(<NflQbTable qbs={qbs} title="2026 NFL Quarterbacks" shortTitle="2026 QBs" dataThrough="Nov 9" />)
 const names = () => screen.getAllByRole('row').slice(1).map(row => within(row).getByRole('rowheader').textContent)
 
-it('ranks qualified passers by EPA per dropback and links the ESPN team page', () => {
+it('ranks qualified passers by adjusted EPA only and links the ESPN team page', () => {
   table()
   expect(screen.getByRole('heading', { name: '2026 NFL Quarterbacks' })).toBeInTheDocument()
   expect(screen.getByText('Thru Nov 9')).toBeInTheDocument()
@@ -24,7 +24,9 @@ it('ranks qualified passers by EPA per dropback and links the ESPN team page', (
   const first = screen.getAllByRole('row')[1]
   expect(within(first).getByRole('link', { name: 'LAR' })).toHaveAttribute('href', '/nfl/teams/lar')
   expect(within(first).getByText('+0.200')).toHaveClass('td-metric-pos')
-  expect(within(first).getByText('-0.050')).toHaveClass('td-metric-neg')
+  expect(within(screen.getAllByRole('row')[3]).getByText('-0.100')).toHaveClass('td-metric-neg')
+  expect(screen.queryByText('EPA/DB')).not.toBeInTheDocument()
+  expect(within(first).queryByText('-0.050')).not.toBeInTheDocument() // raw EPA
   expect(within(first).getByText('9-4')).toBeInTheDocument()
   expect(within(first).getAllByText('—')).toHaveLength(2) // CPOE and L3
   expect(screen.getAllByRole('row')[3]).toHaveTextContent('WSH')
@@ -108,6 +110,7 @@ it('bundled QB snapshot has valid rates and qualifying flags', () => {
       expect(rate).toBeLessThanOrEqual(1)
     }
     expect(Number.isFinite(qb.epa)).toBe(true)
+    expect(Number.isFinite(qb.adjEpa)).toBe(true)
     expect(Number.isFinite(qb.totalEpa)).toBe(true)
   }
 })

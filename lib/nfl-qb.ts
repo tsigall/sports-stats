@@ -8,13 +8,13 @@ export interface NflQb {
   team: string
   /** Has dropbacksPerTeamGame dropbacks for each game his listed team has played. */
   qualified: boolean
-  /** QB EPA per dropback. */
+  /** Raw QB EPA per dropback; not displayed. */
   epa: number
   /** EPA per dropback adjusted for the pass defenses faced. */
   adjEpa: number | null
   success: number
   cpoe: number | null
-  /** EPA per dropback over the latest three games; null until a fourth game. */
+  /** Adjusted EPA per dropback over the latest three games; null until a fourth game. */
   recentEpa: number | null
   adot: number | null
   anya: number | null

@@ -152,6 +152,20 @@ class EpaTests(unittest.TestCase):
         self.assertAlmostEqual(qbs['00-1']['adjEpa'], qbs['00-3']['adjEpa'], places=6)
         self.assertGreater(qbs['00-1']['adjEpa'], qbs['00-1']['epa'])
 
+    def test_qb_recent_epa_is_adjusted_for_the_defenses_faced(self):
+        # MIA allows 0.4 less per dropback than NYJ; 00-1 is equally good all season but faced MIA lately.
+        rows = []
+        games = [('00-1', 'NYJ', '0.5'), ('00-1', 'MIA', '0.1'), ('00-1', 'MIA', '0.1'), ('00-1', 'MIA', '0.1'), ('00-2', 'NYJ', '0.5'), ('00-2', 'MIA', '0.1')]
+        for week, (qb_id, defense, epa) in enumerate(games, 1):
+            game = f'g{week}'
+            rows += [play(game_id=game, week=str(week), play_id=f'p{i}', passer_id=qb_id, passer=qb_id,
+                          posteam='BUF' if qb_id == '00-1' else 'KC', defteam=defense, qb_epa=epa) for i in range(20)]
+            rows.append(end(game, str(week)))
+        qbs = {q['id']: q for q in aggregate_qbs(rows, aggregate(rows, 2026))['qbs']}
+        self.assertAlmostEqual(qbs['00-1']['recentEpa'], qbs['00-1']['adjEpa'], places=6)
+        self.assertGreater(qbs['00-1']['recentEpa'], 0.1)
+        self.assertIsNone(qbs['00-2']['recentEpa'])
+
     def test_qb_missing_cpoe_is_none_and_bad_epa_fails(self):
         rows = [play(play_id=str(i)) for i in range(20)] + [end()]
         self.assertIsNone(aggregate_qbs(rows, aggregate(rows, 2026))['qbs'][0]['cpoe'])

@@ -152,7 +152,8 @@ def aggregate_qbs(rows, team_snapshot):
     adjEpa is EPA/dropback adjusted for the pass defenses faced: the same
     play-weighted fit as team EPA, with each passer as an offense and each
     defense rated on every dropback it faced. Attempts exclude sacks and
-    scrambles. Rushing covers scrambles and designed runs (rusher_id plays);
+    scrambles. recentEpa is the latest three games with each game's dropbacks
+    adjusted by the same fit's rating of that defense. Rushing covers scrambles and designed runs (rusher_id plays);
     totalEpa is dropback EPA plus designed-run EPA.
     """
     completed = set(team_snapshot['gameIds'])
@@ -182,13 +183,14 @@ def aggregate_qbs(rows, team_snapshot):
         if row['posteam'] not in TEAMS or row['defteam'] not in TEAMS:
             raise ValueError(f'Unrecognized teams: {row["posteam"]}/{row["defteam"]}')
         qb = passers.setdefault(passer_id, {'name': row['passer'], 'epa': [], 'cpoe': [], 'air': [], 'games': {},
-                                            'byGame': {}, 'scrambleEpa': [], 'attempts': 0, 'sacks': 0, 'sackYards': 0.0,
+                                            'byGame': {}, 'opponents': {}, 'scrambleEpa': [], 'attempts': 0, 'sacks': 0, 'sackYards': 0.0,
                                             'yards': 0.0, 'tds': 0, 'ints': 0})
         qb['epa'].append(epa)
         qb['byGame'].setdefault(row['game_id'], []).append(epa)
         matchups.setdefault((row['game_id'], passer_id, row['defteam']), []).append(epa)
         # Latest game decides the listed team (game ids sort by season and week).
         qb['games'][row['game_id']] = row['posteam']
+        qb['opponents'][row['game_id']] = row['defteam']
         cpoe = number(row['cpoe'])
         if cpoe is not None:
             qb['cpoe'].append(cpoe)
@@ -205,10 +207,10 @@ def aggregate_qbs(rows, team_snapshot):
                 qb['air'].append(air)
         else:
             qb['scrambleEpa'].append(epa)
-    adjusted = {}
+    adjusted, defenses, league_mean = {}, {}, 0.0
     if matchups:
         league_mean = math.fsum(e for values in matchups.values() for e in values) / sum(len(v) for v in matchups.values())
-        adjusted, _ = opponent_adjust(
+        adjusted, defenses = opponent_adjust(
             [(passer, defense, len(values), math.fsum(values) / len(values)) for (_, passer, defense), values in sorted(matchups.items())],
             league_mean)
     team_games = {t['team']: t['games'] for t in team_snapshot['teams']}
@@ -218,7 +220,8 @@ def aggregate_qbs(rows, team_snapshot):
         if dropbacks < QB_MIN_LISTED_DROPBACKS:
             continue
         team = qb['games'][max(qb['games'])]
-        recent = [e for game in sorted(qb['byGame'])[-QB_FORM_GAMES:] for e in qb['byGame'][game]]
+        recent = [e - (defenses[qb['opponents'][game]] - league_mean)
+                  for game in sorted(qb['byGame'])[-QB_FORM_GAMES:] for e in qb['byGame'][game]]
         pass_plays = qb['attempts'] + qb['sacks']
         rush_epa = qb['scrambleEpa'] + runs.get(passer_id, [])
         qbs.append({'id': passer_id, 'name': qb['name'], 'team': team,
