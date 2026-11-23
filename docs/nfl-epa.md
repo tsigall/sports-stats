@@ -22,9 +22,12 @@ The application imports `data/nfl-epa.json`; rebuild/redeploy after updating it.
   penalties with a pass/run classification. Exclude unclassified dead-ball penalties.
 - Exclude kneels, spikes, two-point attempts, and deleted plays. Special teams
   have neither pass nor rush classification and are excluded.
-- No win-probability/garbage-time filter or schedule-strength adjustment.
+- No win-probability/garbage-time filter.
 - Offensive EPA/play = sum EPA / eligible offensive plays. Defensive EPA/play
   is the opponent's EPA, so lower is better. Net = offense minus defense.
+- The site shows and ranks on opponent-adjusted EPA only (`adjOffense`, `adjDefense`,
+  `adjNet`; see `opponent_adjust` in `scripts/update_nfl_epa.py`). The raw `offense`,
+  `defense`, and `net` values stay in the snapshot but are not displayed.
 - Success rate = share of eligible plays with EPA > 0; zero is unsuccessful.
 - Aggregate over plays, not an unweighted average of game averages.
 - ESPN aliases LAR/WSH map to nflverse LA/WAS. Other current codes match.

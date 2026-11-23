@@ -11,7 +11,7 @@ afterEach(cleanup)
 function conferenceTeams(conference: 'AFC' | 'NFC'): NflEpaTeam[] {
   return Array.from({ length: 16 }, (_, i) => ({
     id: `${conference}-${i + 1}`, name: `${conference} Team ${i + 1}`, abbreviation: `T${i + 1}`, conference, division: `${conference} ${['East', 'North', 'South', 'West'][i % 4]}`,
-    net: (conference === 'AFC' ? 32 : 16) - i, offense: null, defense: null, offSuccess: null, defSuccess: null, offPlays: 0, defPlays: 0, epaGames: 1,
+    net: null, adjNet: (conference === 'AFC' ? 32 : 16) - i, offense: null, defense: null, offSuccess: null, defSuccess: null, offPlays: 0, defPlays: 0, epaGames: 1,
     playoffSeed: i + 1, wins: i === 3 ? 0 : 1, losses: i === 3 ? 1 : 0, ties: 0, games: 1,
     pointsFor: null, pointsAgainst: null, margin: null, scored: null, allowed: null,
   })).reverse()

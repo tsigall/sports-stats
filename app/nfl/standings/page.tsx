@@ -35,6 +35,6 @@ export default async function NflStandingsPage({ searchParams }: { searchParams:
       <p>We couldn&apos;t retrieve complete NFL standings. Please try again shortly.</p>
       <a href="/nfl/standings">Retry standings</a>
     </div>}
-    <p className="nfl-method nfl-standings-source">Seeds: {seeding ? 'game results and NFL tiebreakers' : <a href="https://www.espn.com/nfl/standings/_/view/playoff">ESPN</a>} · Ranks: <a href="/nfl">Net EPA</a></p>
+    <p className="nfl-method nfl-standings-source">Seeds: {seeding ? 'game results and NFL tiebreakers' : <a href="https://www.espn.com/nfl/standings/_/view/playoff">ESPN</a>} · Ranks: <a href="/nfl">Adj Net EPA</a></p>
   </div>
 }

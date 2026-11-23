@@ -17,7 +17,7 @@ export default function NflTeamIdentity({ name, abbreviation, rank, href }: {
   </span>
   return <span className="nfl-identity" style={style}>
     <span className="nfl-identity-mark" aria-hidden="true" />
-    {rank !== undefined && <span className="nfl-identity-rank" title="Current league rank by net EPA" aria-label={rank === null ? 'EPA rank unavailable' : `EPA rank ${rank}`}>{rank ?? '—'}</span>}
+    {rank !== undefined && <span className="nfl-identity-rank" title="Current league rank by opponent-adjusted net EPA" aria-label={rank === null ? 'EPA rank unavailable' : `EPA rank ${rank}`}>{rank ?? '—'}</span>}
     {href ? <Link href={href} prefetch={false} className="nfl-identity-link">{label}</Link> : label}
   </span>
 }

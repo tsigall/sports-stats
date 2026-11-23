@@ -14,7 +14,7 @@ const teams: NflEpaTeam[] = Array.from({ length: 32 }, (_, i) => {
     division: `${conference} ${['East', 'North', 'South', 'West'][Math.floor((i % 16) / 4)]}`,
     playoffSeed: i % 16 + 1, wins: 2, losses: 0, ties: 0, games: 2,
     pointsFor: null, pointsAgainst: null, margin: null, scored: null, allowed: null,
-    offense: null, defense: null, net: 32 - i, offSuccess: null, defSuccess: null,
+    offense: null, defense: null, net: null, adjNet: 32 - i, offSuccess: null, defSuccess: null,
     offPlays: 0, defPlays: 0, epaGames: 2,
   }
 })

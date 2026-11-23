@@ -3,7 +3,7 @@ type RankedTeam = { id: string; name: string }
 /** League-wide competition ranks: equal values share a rank; missing values are unranked. */
 export function getNflRanks<T extends RankedTeam>(
   teams: readonly T[],
-  metric: keyof T = 'net' as keyof T,
+  metric: keyof T = 'adjNet' as keyof T,
   lowerIsBetter = false,
 ): Map<string, number | null> {
   const ranked = [...teams]

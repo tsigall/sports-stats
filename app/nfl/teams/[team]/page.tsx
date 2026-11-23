@@ -28,29 +28,25 @@ export async function generateMetadata({ params }: Props) {
   return { title: teams?.find(team => team.abbreviation === abbreviation)?.name ?? `${abbreviation} NFL Team` }
 }
 
-type Metric = 'net' | 'offense' | 'defense' | 'offSuccess' | 'defSuccess' | 'margin'
+type Metric = 'adjNet' | 'adjOffense' | 'adjDefense' | 'offSuccess' | 'defSuccess' | 'margin'
 const metrics: { key: Metric; label: string; lowerIsBetter?: boolean }[] = [
-  { key: 'net', label: 'Net EPA' },
-  { key: 'offense', label: 'Off EPA' },
-  { key: 'defense', label: 'Def EPA', lowerIsBetter: true },
+  { key: 'adjNet', label: 'Adj Net' },
+  { key: 'adjOffense', label: 'Adj Off' },
+  { key: 'adjDefense', label: 'Adj Def', lowerIsBetter: true },
   { key: 'offSuccess', label: 'Off SR' },
   { key: 'defSuccess', label: 'Def SR', lowerIsBetter: true },
   { key: 'margin', label: 'Diff/G' },
 ]
 
-function formatMetric(key: Metric, value: number | null): string {
-  if (value === null) return '—'
+function formatMetric(key: Metric, value: number | null | undefined): string {
+  if (value == null) return '—'
   if (key === 'offSuccess' || key === 'defSuccess') return `${(value * 100).toFixed(1)}%`
   return `${value > 0 ? '+' : ''}${value.toFixed(key === 'margin' ? 1 : 3)}`
 }
 
-/** League rank for one metric; lower-is-better metrics are negated so rank 1 is always best. */
+/** League rank for one metric; rank 1 is always best. */
 function metricRank(teams: NflEpaTeam[], teamId: string, key: Metric, lowerIsBetter = false): number | null {
-  const ranks = getNflRanks(teams.map(team => {
-    const value = team[key]
-    return { id: team.id, name: team.name, net: value === null ? null : lowerIsBetter ? -value : value }
-  }))
-  return ranks.get(teamId) ?? null
+  return getNflRanks(teams, key, lowerIsBetter).get(teamId) ?? null
 }
 
 const kickoff = (date: string, options: Intl.DateTimeFormatOptions) =>
@@ -107,7 +103,7 @@ export default async function NflTeamPage({ params }: Props) {
   return <div className="nfl-page">
     <header className="nfl-hero nfl-team-hero" style={style}>
       <p className="nfl-eyebrow">{season} / {team.division ?? team.conference}</p>
-      <h1><span className="nfl-team-hero-mark" aria-hidden="true" /><span className="nfl-team-hero-rank" title="Current league rank by net EPA" aria-label={ranks.get(team.id) ? `EPA rank ${ranks.get(team.id)}` : 'EPA rank unavailable'}>{ranks.get(team.id) ?? '—'}</span>{team.name}</h1>
+      <h1><span className="nfl-team-hero-mark" aria-hidden="true" /><span className="nfl-team-hero-rank" title="Current league rank by opponent-adjusted net EPA" aria-label={ranks.get(team.id) ? `EPA rank ${ranks.get(team.id)}` : 'EPA rank unavailable'}>{ranks.get(team.id) ?? '—'}</span>{team.name}</h1>
       <p className="nfl-team-summary">{summary}</p>
     </header>
 

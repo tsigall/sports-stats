@@ -8,9 +8,9 @@ import type { NflEpaTeam } from '../lib/nfl-epa'
 afterEach(cleanup)
 const base = { offense: 0.1, defense: -0.1, offSuccess: 0.5, defSuccess: 0.4, offPlays: 60, defPlays: 60, abbreviation: 'TST', wins: 1, losses: 0, ties: 0, games: 1, epaGames: 1, division: null, playoffSeed: null, pointsFor: 20, pointsAgainst: 10, scored: 20, allowed: 10 }
 const teams: NflEpaTeam[] = [
-  { ...base, id: '1', name: 'Alpha', conference: 'AFC', margin: 10, net: 0.2 },
-  { ...base, id: '2', name: 'Beta', conference: 'NFC', margin: -5, net: -0.1, defense: 0.2, allowed: 25 },
-  { ...base, id: '3', name: 'Gamma', conference: 'AFC', margin: null, net: null, defense: null, allowed: null },
+  { ...base, id: '1', name: 'Alpha', conference: 'AFC', margin: 10, net: -0.1, adjOffense: 0.1, adjDefense: -0.1, adjNet: 0.2 },
+  { ...base, id: '2', name: 'Beta', conference: 'NFC', margin: -5, net: 0.2, defense: 0.2, allowed: 25, adjOffense: 0.1, adjDefense: 0.2, adjNet: -0.1 },
+  { ...base, id: '3', name: 'Gamma', conference: 'AFC', margin: null, net: null, defense: null, allowed: null, adjOffense: 0.1, adjDefense: null, adjNet: null },
 ]
 it('filters conferences while preserving league rank and missing metrics', () => {
   render(<NflRankings title="NFL" teams={teams} />)
@@ -22,7 +22,7 @@ it('filters conferences while preserving league rank and missing metrics', () =>
 })
 it('sorts lower defensive EPA first then reverses, keeping missing values last', () => {
   render(<NflRankings title="NFL" teams={teams} />)
-  const button = screen.getByRole('button', { name: /Def EPA/ })
+  const button = screen.getByRole('button', { name: /Adj Def/ })
   fireEvent.click(button)
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('Alpha')
   fireEvent.click(button)
@@ -46,18 +46,20 @@ it('does not present unavailable EPA play counts as zero', () => {
   expect(within(row).getByText('— / —')).toBeInTheDocument()
   expect(row).toHaveTextContent('1–0')
 })
-it('shows opponent-adjusted columns, sorts adjusted defense low first, and keeps missing values as —', () => {
+it('shows only opponent-adjusted EPA columns, ranks by Adj Net instead of raw net, sorts adjusted defense low first, and keeps missing values as —', () => {
   render(<NflRankings title="NFL" teams={[
     { ...teams[0], adjOffense: 0.16, adjDefense: -0.05, adjNet: 0.21 },
     { ...teams[1], adjOffense: 0.05, adjDefense: -0.12, adjNet: 0.17 },
     teams[2],
   ]} />)
   expect(screen.getByRole('columnheader', { name: /Adj Net/ })).toBeInTheDocument()
+  expect(screen.queryByRole('columnheader', { name: /(Net|Off|Def) EPA/ })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent(/^1Alpha/)
   expect(within(screen.getAllByRole('row')[1]).getByText('+0.210')).toHaveClass('td-metric-pos')
   fireEvent.click(screen.getByRole('button', { name: /Adj Def/ }))
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('Beta')
   expect(screen.getAllByRole('row')[3]).toHaveTextContent('Gamma')
-  expect(within(screen.getAllByRole('row')[3]).getAllByText('—')).toHaveLength(7)
+  expect(within(screen.getAllByRole('row')[3]).getAllByText('—')).toHaveLength(4)
 })
 
 it('shows league ranks beside available stats', () => {

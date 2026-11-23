@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { getNflRanks } from '../lib/nfl-rankings'
 
 it('ranks all 32 teams across conferences without a top-25 cutoff', () => {
-  const teams = Array.from({ length: 32 }, (_, index) => ({ id: String(index), name: `Team ${index}`, net: (32 - index) / 100 }))
+  const teams = Array.from({ length: 32 }, (_, index) => ({ id: String(index), name: `Team ${index}`, adjNet: (32 - index) / 100 }))
   const original = [...teams]
   const ranks = getNflRanks(teams)
   expect([...ranks.values()]).toEqual(Array.from({ length: 32 }, (_, i) => i + 1))
@@ -11,11 +11,11 @@ it('ranks all 32 teams across conferences without a top-25 cutoff', () => {
 
 it('preserves home-page tie ranks and excludes unavailable EPA', () => {
   const ranks = getNflRanks([
-    { id: 'missing', name: 'A', net: null },
-    { id: 'low', name: 'B', net: -0.1 },
-    { id: 'tie2', name: 'D', net: 0.3 },
-    { id: 'tie1', name: 'C', net: 0.3 },
-    { id: 'zero', name: 'E', net: 0 },
+    { id: 'missing', name: 'A', adjNet: null },
+    { id: 'low', name: 'B', adjNet: -0.1 },
+    { id: 'tie2', name: 'D', adjNet: 0.3 },
+    { id: 'tie1', name: 'C', adjNet: 0.3 },
+    { id: 'zero', name: 'E', adjNet: 0 },
   ])
   expect(Object.fromEntries(ranks)).toEqual({ missing: null, low: 4, tie1: 1, tie2: 1, zero: 3 })
 })
