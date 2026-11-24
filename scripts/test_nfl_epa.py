@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from update_nfl_epa import TEAMS, aggregate, aggregate_qbs, save_snapshot
+from update_nfl_epa import TEAMS, aggregate, aggregate_qbs, aggregate_scouting, save_snapshot
 
 
 def play(**overrides):
@@ -109,6 +109,44 @@ class EpaTests(unittest.TestCase):
         self.assertAlmostEqual(adjusted, raw, places=9)
         self.assertAlmostEqual(allowed, raw, places=9)
         self.assertEqual(aggregate(rows, 2026), aggregate(list(reversed(rows)), 2026))
+
+    def test_scouting_rates_drives_and_sides(self):
+        def snap(play_id, drive, result, **overrides):
+            return play(**dict(dict(play_id=play_id, fixed_drive=drive, fixed_drive_result=result, yardline_100='50',
+                                    third_down_converted='0', third_down_failed='0', no_huddle='0', rush_attempt='0',
+                                    extra_point_result='', two_point_conv_result=''), **overrides))
+        run = {'pass': '0', 'rush': '1', 'qb_dropback': '0', 'rush_attempt': '1'}
+        rows = [
+            # BUF: 25-yard completion, red-zone TD run, extra point: 7 points.
+            snap('1', '1', 'Touchdown', pass_attempt='1', yards_gained='25', passing_yards='25', air_yards='12', epa='2'),
+            snap('2', '1', 'Touchdown', yards_gained='5', yardline_100='5', epa='1', third_down_converted='1', **run),
+            snap('3', '1', 'Touchdown', extra_point_result='good', **{'pass': '0'}),
+            # BUF: sack, then an interception returned for a touchdown; the return team's extra point is not BUF's.
+            snap('4', '2', 'Opp touchdown', sack='1', pass_attempt='1', yards_gained='-7', epa='-1', no_huddle='1'),
+            snap('5', '2', 'Opp touchdown', pass_attempt='1', interception='1', air_yards='8', epa='-4', third_down_failed='1'),
+            snap('6', '2', 'Opp touchdown', extra_point_result='good', **{'pass': '0'}),
+            # MIA: field goal drive; a kneel-only drive does not count.
+            snap('7', '3', 'Field goal', posteam='MIA', defteam='BUF', yards_gained='12', epa='0.5', yardline_100='15', **run),
+            snap('8', '4', 'End of half', posteam='MIA', defteam='BUF', qb_kneel='1', **run),
+            snap('end', '4', '', desc='END GAME', **{'pass': '0', 'qb_dropback': '0'}),
+        ]
+        data = aggregate_scouting(rows, aggregate(rows, 2026))
+        teams = {t['team']: t for t in data['teams']}
+        buf, mia = teams['BUF'], teams['MIA']
+        self.assertEqual((buf['offense']['pointsPerDrive'], buf['offense']['turnoverRate'], buf['offense']['redZoneTd']), (3.5, 0.5, 1))
+        self.assertEqual((mia['offense']['pointsPerDrive'], mia['offense']['redZoneTd']), (3, 0))
+        self.assertEqual((buf['offense']['playsPerGame'], buf['offense']['dropbackRate'], buf['offense']['noHuddle']), (4, 0.75, 0.25))
+        self.assertEqual((buf['offense']['explosive'], mia['offense']['explosive']), (0.25, 1))
+        self.assertAlmostEqual(buf['offense']['anya'], (25 - 45 - 7) / 3)
+        self.assertAlmostEqual(buf['offense']['sackRate'], 1 / 3)
+        self.assertEqual((buf['offense']['intRate'], buf['offense']['adot'], buf['offense']['rushYards']), (0.5, 10, 5))
+        self.assertEqual((buf['offense']['thirdDown'], buf['offense']['passSuccess'], buf['offense']['rushSuccess']), (0.5, 1 / 3, 1))
+        # One team's offense is the other's defense.
+        rates = [key for key in buf['offense'] if key not in ('epa', 'passEpa', 'rushEpa', 'opponents')]
+        self.assertEqual({k: mia['defense'][k] for k in rates}, {k: buf['offense'][k] for k in rates})
+        self.assertIsNone(buf['offense']['passEpa'])  # two teams are not enough to adjust
+        self.assertIsNone(teams['KC']['offense']['success'])
+        self.assertAlmostEqual(data['average']['pointsPerDrive'], 10 / 3)
 
     def test_qb_dropbacks_threshold_and_team(self):
         rows = [play(play_id=f'a{i}', qb_epa='0.5' if i % 3 else '-0.4', cpoe='10' if i % 2 else 'NA') for i in range(14)]

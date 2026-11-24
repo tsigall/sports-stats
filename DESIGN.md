@@ -124,6 +124,10 @@ Page header section with title, subtitle, and optional callout stats. Full-bleed
 
 Quick-stat summary tiles. `1px solid --color-border`, `6px 10px` padding, flex equal-width. Value at 26px/800 weight; label at 10px uppercase muted.
 
+### NFL team page
+
+KenPom structure: `.nfl-team-columns` puts the scouting report (292px) beside the schedule at 900px and up, and stacks them below. Won and lost rows use a 16% tint of the metric colors. `.nfl-scouting-value` cells tint by league rank, up to 38%; style stats and schedule strength get no tint. On phones `.nfl-wide` columns drop out.
+
 ### `section-label`
 
 Category separator above table sections (e.g., "Regulars", "Bullpen"). 11px, uppercase, 0.8px letter-spacing, `--color-text-muted`. `12px 0 4px` margin; first child drops top margin.

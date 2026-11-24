@@ -15,6 +15,8 @@ TEAMS = set('ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LA
 REQUIRED = set('season season_type game_id play_id game_date week posteam defteam epa pass rush qb_kneel qb_spike two_point_attempt play_deleted desc'.split())
 QB_REQUIRED = set('qb_dropback qb_epa cpoe passer_id passer rusher_id air_yards yards_gained passing_yards '
                   'pass_attempt sack interception pass_touchdown'.split())
+SCOUTING_REQUIRED = set('yardline_100 fixed_drive fixed_drive_result third_down_converted third_down_failed no_huddle '
+                        'extra_point_result two_point_conv_result rush_attempt'.split())
 # A QB qualifies with this many dropbacks per game played by his listed team.
 QB_DROPBACKS_PER_TEAM_GAME = 15
 # Passers below this many dropbacks are left out entirely (trick plays, mop-up snaps).
@@ -285,6 +287,128 @@ def aggregate_qbs(rows, team_snapshot):
             'dropbacksPerTeamGame': QB_DROPBACKS_PER_TEAM_GAME, 'minListedDropbacks': QB_MIN_LISTED_DROPBACKS, 'qbs': qbs}
 
 
+# Scouting rates as (numerator, denominator) of the tallies in aggregate_scouting.
+SCOUTING_RATES = {
+    'success': ('success', 'plays'), 'explosive': ('explosive', 'plays'),
+    'passSuccess': ('passSuccess', 'passes'), 'rushSuccess': ('rushSuccess', 'rushes'),
+    'anya': ('anyYards', 'passPlays'), 'sackRate': ('sacks', 'dropbacks'), 'intRate': ('ints', 'attempts'),
+    'rushYards': ('rushYards', 'rushAttempts'), 'thirdDown': ('thirdConverted', 'thirdDowns'),
+    'pointsPerDrive': ('points', 'drives'), 'redZoneTd': ('redZoneTds', 'redZoneDrives'),
+    'turnoverRate': ('turnovers', 'drives'), 'playsPerGame': ('plays', 'games'),
+    'dropbackRate': ('passes', 'plays'), 'adot': ('airYards', 'airAttempts'), 'noHuddle': ('noHuddle', 'plays'),
+}
+
+
+def aggregate_scouting(rows, team_snapshot):
+    """Offense and defense profile per team for the completed games in team_snapshot.
+
+    Plays use the same eligibility as team EPA. passEpa and rushEpa are adjusted
+    for opponents with the same fit (null until it links every team); all other
+    rates are unadjusted. A drive counts when it has an eligible play; its points
+    are the touchdown or field goal plus any conversion. A red-zone drive has an
+    eligible snap at or inside the 20. A turnover drive ends with an interception
+    or lost fumble, including one returned for a touchdown.
+    """
+    completed = set(team_snapshot['gameIds'])
+    keys = {key for pair in SCOUTING_RATES.values() for key in pair}
+    tally = {side: {team: dict.fromkeys(keys, 0.0) for team in TEAMS} for side in ('offense', 'defense')}
+    matchups = {'pass': {}, 'rush': {}}
+    drives, extra, opponents = {}, {}, {team: [] for team in TEAMS}
+
+    def add(off, defense, key, value=1.0):
+        tally['offense'][off][key] += value
+        tally['defense'][defense][key] += value
+
+    for row in rows:
+        if row['season_type'] != 'REG' or int(row['season']) != team_snapshot['season'] or row['game_id'] not in completed:
+            continue
+        drive = (row['game_id'], row['fixed_drive'])
+        if row['play_deleted'] != '1':
+            if row['extra_point_result'] == 'good':
+                extra[drive] = 1
+            elif row['two_point_conv_result'] == 'success':
+                extra[drive] = 2
+        if skipped(row) or (row['pass'] != '1' and row['rush'] != '1'):
+            continue
+        off, defense, epa = row['posteam'], row['defteam'], float(row['epa'])
+        yards = number(row['yards_gained']) or 0.0
+        kind = 'pass' if row['pass'] == '1' else 'rush'
+        matchups[kind].setdefault((row['game_id'], off, defense), []).append(epa)
+        add(off, defense, 'plays')
+        add(off, defense, 'success', epa > 0)
+        add(off, defense, 'explosive', yards >= (20 if kind == 'pass' else 10))
+        add(off, defense, 'noHuddle', row['no_huddle'] == '1')
+        add(off, defense, 'passes' if kind == 'pass' else 'rushes')
+        add(off, defense, 'passSuccess' if kind == 'pass' else 'rushSuccess', epa > 0)
+        if row['third_down_converted'] == '1' or row['third_down_failed'] == '1':
+            add(off, defense, 'thirdDowns')
+            add(off, defense, 'thirdConverted', row['third_down_converted'] == '1')
+        if row['qb_dropback'] == '1':
+            add(off, defense, 'dropbacks')
+            if row['sack'] == '1':
+                add(off, defense, 'sacks')
+                add(off, defense, 'passPlays')
+                add(off, defense, 'anyYards', yards)
+            elif row['pass_attempt'] == '1':
+                interception = row['interception'] == '1'
+                add(off, defense, 'attempts')
+                add(off, defense, 'passPlays')
+                add(off, defense, 'ints', interception)
+                add(off, defense, 'anyYards', (number(row['passing_yards']) or 0.0)
+                    + 20 * (row['pass_touchdown'] == '1') - 45 * interception)
+                air = number(row['air_yards'])
+                if air is not None:
+                    add(off, defense, 'airAttempts')
+                    add(off, defense, 'airYards', air)
+        elif kind == 'rush' and row['rush_attempt'] == '1':
+            add(off, defense, 'rushAttempts')
+            add(off, defense, 'rushYards', yards)
+        spot = number(row['yardline_100'])
+        info = drives.setdefault(drive, {'off': off, 'def': defense, 'result': row['fixed_drive_result'], 'redZone': False})
+        # A drive belongs to the team that started it.
+        if spot is not None and spot <= 20 and off == info['off']:
+            info['redZone'] = True
+    for drive, info in drives.items():
+        off, defense, result = info['off'], info['def'], info['result']
+        touchdown = result == 'Touchdown'
+        add(off, defense, 'drives')
+        add(off, defense, 'points', 6 + extra.get(drive, 0) if touchdown else 3 if result == 'Field goal' else 0)
+        add(off, defense, 'turnovers', result in ('Turnover', 'Opp touchdown'))
+        if info['redZone']:
+            add(off, defense, 'redZoneDrives')
+            add(off, defense, 'redZoneTds', touchdown)
+    for _, off, defense in {key for group in matchups.values() for key in group}:
+        opponents[off].append(defense)
+        add(off, defense, 'games')
+
+    def rates(counts):
+        return {key: counts[top] / counts[bottom] if counts[bottom] else None for key, (top, bottom) in SCOUTING_RATES.items()}
+
+    adjusted = {kind: fit_adjusted(group) if connected(group) else ({}, {}) for kind, group in matchups.items()}
+    team_epa = {team['team']: team for team in team_snapshot['teams']}
+
+    def schedule(team, key):
+        values = [team_epa[other][key] for other in opponents[team] if team_epa[other][key] is not None]
+        return math.fsum(values) / len(values) if values else None
+
+    teams = [{'team': team,
+              'offense': {'epa': team_epa[team]['adjOffense'], 'passEpa': adjusted['pass'][0].get(team),
+                          'rushEpa': adjusted['rush'][0].get(team), **rates(tally['offense'][team]),
+                          'opponents': schedule(team, 'adjOffense')},
+              'defense': {'epa': team_epa[team]['adjDefense'], 'passEpa': adjusted['pass'][1].get(team),
+                          'rushEpa': adjusted['rush'][1].get(team), **rates(tally['defense'][team]),
+                          'opponents': schedule(team, 'adjDefense')},
+              'sos': schedule(team, 'adjNet')} for team in sorted(TEAMS)]
+    league = {key: math.fsum(tally['offense'][team][key] for team in TEAMS) for key in keys}
+    mean = lambda values: math.fsum(values) / len(values) if values else None
+    flat = {kind: [epa for values in group.values() for epa in values] for kind, group in matchups.items()}
+    return {'version': 1, 'season': team_snapshot['season'], 'throughWeek': team_snapshot['throughWeek'],
+            'lastGameDate': team_snapshot['lastGameDate'], 'gameIds': team_snapshot['gameIds'],
+            'average': {'epa': mean(flat['pass'] + flat['rush']), 'passEpa': mean(flat['pass']),
+                        'rushEpa': mean(flat['rush']), **rates(league)},
+            'teams': teams}
+
+
 def save_snapshot(snapshot, output):
     if output.exists():
         previous = json.loads(output.read_text())
@@ -307,6 +431,7 @@ def main():
     parser.add_argument('--input', type=Path, help='Local nflverse CSV.gz for reproducible runs')
     parser.add_argument('--output', type=Path, default=Path('data/nfl-epa.json'))
     parser.add_argument('--qb-output', type=Path, default=Path('data/nfl-qb.json'))
+    parser.add_argument('--scouting-output', type=Path, default=Path('data/nfl-scouting.json'))
     args = parser.parse_args()
     source = f'https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{args.season}.csv.gz'
     if args.input:
@@ -316,7 +441,7 @@ def main():
             payload = response.read()
     with io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(payload)), encoding='utf-8-sig') as stream:
         reader = csv.DictReader(stream)
-        fields = REQUIRED | QB_REQUIRED
+        fields = REQUIRED | QB_REQUIRED | SCOUTING_REQUIRED
         missing = fields - set(reader.fieldnames or [])
         if missing:
             raise ValueError(f'Missing required fields: {sorted(missing)}')
@@ -324,9 +449,12 @@ def main():
         rows = [{key: row[key] for key in fields} for row in reader]
     snapshot = aggregate(rows, args.season)
     qb_snapshot = aggregate_qbs(rows, snapshot)
-    snapshot['source'] = qb_snapshot['source'] = source
+    scouting = aggregate_scouting(rows, snapshot)
+    snapshot['source'] = qb_snapshot['source'] = scouting['source'] = source
     changed = save_snapshot(snapshot, args.output)
     print(f'{"Updated" if changed else "Unchanged"}: {len(snapshot["gameIds"])} completed games, latest week {snapshot["throughWeek"]}')
+    changed = save_snapshot(scouting, args.scouting_output)
+    print(f'{"Updated" if changed else "Unchanged"} scouting report')
     changed = save_snapshot(qb_snapshot, args.qb_output)
     print(f'{"Updated" if changed else "Unchanged"} QBs: {sum(q["qualified"] for q in qb_snapshot["qbs"])} qualified of {len(qb_snapshot["qbs"])} listed')
 

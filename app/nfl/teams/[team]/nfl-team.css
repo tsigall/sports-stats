@@ -9,14 +9,48 @@
   .nfl-team-stats .stat-box { flex-basis: 0; }
 }
 
+.nfl-team-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.nfl-team-heading { margin: 8px 0 2px; text-align: center; }
+.nfl-team-note { margin: 0 0 4px; text-align: center; font-size: 11px; color: var(--color-text-secondary); }
+@media (min-width: 900px) {
+  .nfl-team-columns { grid-template-columns: 292px minmax(0, 1fr); gap: 24px; align-items: start; }
+}
+
+.nfl-scouting { width: 100%; }
+.nfl-scouting thead th { padding: 0 3px; line-height: 21px; }
+.nfl-scouting tbody td, .nfl-scouting tbody th { padding: 0 3px; font-size: 12px; line-height: 19px; white-space: nowrap; }
+.nfl-scouting tbody th { text-align: left; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
+.nfl-scouting tbody td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.nfl-scouting tbody .nfl-scouting-section { text-align: center; font-size: 11px; background: var(--color-row-alt); }
+.nfl-scouting .nfl-scouting-value { text-align: right; background: color-mix(in srgb, var(--heat-color, transparent) var(--heat, 0%), transparent); }
+.nfl-scouting .nfl-scouting-wide { text-align: center; }
+.nfl-scouting .metric-rank { display: inline-block; width: 2ch; margin-left: 3px; line-height: 1; text-align: left; }
+
 .nfl-team-schedule { width: 100%; }
+.nfl-team-schedule thead th { padding: 0 3px; line-height: 21px; }
 .nfl-team-schedule tbody td, .nfl-team-schedule tbody th { padding: 0 3px; font-size: 12px; line-height: 19px; white-space: nowrap; }
 .nfl-team-schedule tbody th { text-align: left; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
 .nfl-team-schedule tbody td:first-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .nfl-team-schedule tbody .nfl-team-entering { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; }
+.nfl-team-schedule .nfl-team-won { background: color-mix(in srgb, var(--color-metric-pos) 16%, transparent); }
+.nfl-team-schedule .nfl-team-lost { background: color-mix(in srgb, var(--color-metric-neg) 16%, transparent); }
+.nfl-team-schedule .nfl-team-tied { background: var(--color-row-alt); }
 .nfl-team-venue { display: inline-block; width: 2.5ch; color: var(--color-text-secondary); font-size: 11px; }
-.nfl-team-result { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.nfl-team-result, .nfl-team-chance, .nfl-team-record { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.nfl-team-schedule .nfl-team-chance { text-align: right; color: var(--color-text-primary); font-weight: 500; }
 .nfl-team-result a { color: inherit; text-decoration: none; }
 .nfl-team-result a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.nfl-team-result strong { font-weight: 600; color: var(--color-text-primary); }
 .nfl-team-bye td { color: var(--color-text-muted); }
+.nfl-tier { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--color-text-primary); border-radius: 50%; line-height: 13px; text-align: center; font-size: 9px; font-weight: 600; color: var(--color-text-primary); }
+.nfl-tier-a { background: var(--color-text-primary); color: var(--color-body-bg); }
+.nfl-team-projected { display: flex; justify-content: flex-end; gap: 20px; margin: 6px 0 0; padding: 0 3px; font-size: 12px; color: var(--color-text-secondary); }
+.nfl-team-projected strong { font-family: var(--font-mono); font-weight: 600; color: var(--color-text-primary); }
+/* Phones: Location and the weekday drop out; the vs/@ mark carries the site. */
+@media (max-width: 767px) {
+  .nfl-team-schedule .nfl-wide, .nfl-team-weekday { display: none; }
+}
+@media (min-width: 768px) {
+  .nfl-team-schedule .nfl-team-venue { display: none; }
+}
 .nfl-team-hero-rank { font-family: var(--font-mono); font-size: 16px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }

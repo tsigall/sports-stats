@@ -39,6 +39,20 @@ The application imports `data/nfl-epa.json`; rebuild/redeploy after updating it.
   counts. EPA game counts are not repeated beside each team. ESPN records may
   be newer than the EPA snapshot; missing metrics and play counts appear as —.
 
+## Team pages
+
+- `data/nfl-scouting.json` holds the scouting report. Adj EPA/Pass and Adj EPA/Rush use the
+  same opponent fit on pass and run plays (null until it links every team). Other rates are
+  unadjusted. Drive points are touchdowns, conversions and field goals; kneel-only drives
+  do not count. Definitions: `aggregate_scouting` in `scripts/update_nfl_epa.py`.
+- Projected margin and win chance: the saved pregame prediction, else the current power
+  ratings. Projected total: league average plus each team's scoring lean (points for +
+  against, versus average) divided by games + 16. The 16 was chosen on 2011–2018. Mean
+  absolute error on 2019–2025, weeks 2+: 10.80 points, against 10.95 for the league average
+  alone and 10.37 for the closing betting total.
+- A and B games use the opponent's current Adj Net rank and the location
+  (`tierLimits` in `lib/nfl-team-schedule.ts`).
+
 ## Reliability
 
 Missing schema, duplicate plays, invalid EPA, unknown team codes, or no completed
@@ -51,7 +65,7 @@ when game coverage remains intact.
 ## Scheduled refresh
 
 `.github/workflows/nfl-epa.yml` runs every three hours at minute 23 and supports manual runs.
-It tests, downloads, validates, then commits only changed `data/nfl-epa.json` to
+It tests, downloads, validates, then commits only changed NFL data files to
 the default branch. Failed downloads retain the checked-in last good snapshot.
 GitHub Actions failure notifications provide the failure signal.
 
