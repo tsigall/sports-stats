@@ -31,7 +31,7 @@ export function mergeNflEpa(teams: NflTeam[], season: number, data = snapshot): 
   })
 }
 
-/** Adj Net league rank before a week's games; null until every team is linked through common opponents. */
+/** Adj Net league rank before a week's games; null for weeks the snapshot does not cover. */
 export function nflEnteringRank(abbreviation: string, season: number, week: number): number | null {
   if (snapshot.season !== season) return null
   const ranks: Record<string, Record<string, number>> = snapshot.enteringRanks

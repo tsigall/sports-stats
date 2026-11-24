@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from update_nfl_epa import TEAMS, aggregate, aggregate_qbs, aggregate_scouting, save_snapshot
+from update_nfl_epa import TEAMS, aggregate, aggregate_qbs, aggregate_scouting, load_prior, prior_from, save_snapshot
 
 
 def play(**overrides):
@@ -98,6 +98,44 @@ class EpaTests(unittest.TestCase):
         after = aggregate(rows + week_games(2, 1, reverse) + week_games(2, 3, reverse) + week_games(2, 5, reverse), 2026)
         self.assertEqual(after['enteringRanks']['2'], before['2'])  # later results never change an earlier rank
         self.assertNotEqual(after['enteringRanks']['3'], before['2'])
+
+    def test_starting_ratings_rank_every_week_and_fade_out(self):
+        order = sorted(TEAMS)
+        prior = {'season': 2025, 'mean': 0.02, 'teams': {t: {'offense': -order.index(t) / 100, 'defense': order.index(t) / 100} for t in order}}
+        def season(weeks, strength):
+            rows = []
+            for week in range(1, weeks + 1):
+                for i, home in enumerate(order):
+                    away = order[(i + week) % 32]
+                    for off, defense in ((home, away), (away, home)):
+                        rows.append(play(game_id=f'{week}_{home}_{away}', week=str(week), play_id=off, posteam=off, defteam=defense,
+                                         epa=repr(strength(off) - strength(defense))))
+                    rows.append(end(f'{week}_{home}_{away}', str(week)))
+            return rows
+        reverse = lambda t: order.index(t) / 100
+        rows = season(1, reverse)
+        data = aggregate(rows, 2026, prior)
+        # Before any game the ranks are last season's; one opposite result per team does not overturn them.
+        self.assertEqual(data['enteringRanks']['1'], {team: i + 1 for i, team in enumerate(order)})
+        self.assertEqual(set(data['enteringRanks']), {'1', '2'})
+        # A team that has not played is rated from the start alone.
+        opener = [play(), play(play_id='2', posteam='MIA', defteam='BUF', epa='0'), end()]
+        self.assertIsNotNone(next(t for t in aggregate(opener, 2026, prior)['teams'] if t['team'] == 'KC')['adjNet'])
+        # Each team plays two games per week here, so after week 5 the start no longer counts.
+        rows = season(5, reverse)
+        for with_prior, without in zip(aggregate(rows, 2026, prior)['teams'], aggregate(rows, 2026)['teams']):
+            self.assertAlmostEqual(with_prior['adjNet'], without['adjNet'], places=9)
+
+    def test_prior_is_relative_to_its_league_mean_and_reused(self):
+        offense = {team: i / 100 for i, team in enumerate(sorted(TEAMS))}
+        last = aggregate(round_robin(offense, dict.fromkeys(TEAMS, 0.0)), 2026)
+        prior = prior_from(last)
+        self.assertAlmostEqual(sum(t['offense'] for t in prior['teams'].values()), 0, places=9)
+        self.assertAlmostEqual(prior['teams']['WAS']['offense'] - prior['teams']['ARI']['offense'], 0.31, places=9)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'prior.json'
+            path.write_text(json.dumps(prior))
+            self.assertEqual(load_prior(2027, path), prior)  # same season: no download
 
     def test_adjustment_is_play_weighted_and_league_centered(self):
         rows = round_robin({'BUF': 0.1, 'MIA': 0.0, 'NYJ': -0.1}, {'BUF': 0.0, 'MIA': 0.1, 'NYJ': -0.1})

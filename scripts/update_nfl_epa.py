@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
+SOURCE = 'https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{}.csv.gz'
 TEAMS = set('ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS'.split())
 REQUIRED = set('season season_type game_id play_id game_date week posteam defteam epa pass rush qb_kneel qb_spike two_point_attempt play_deleted desc'.split())
 QB_REQUIRED = set('qb_dropback qb_epa cpoe passer_id passer rusher_id air_yards yards_gained passing_yards '
@@ -23,6 +24,11 @@ QB_DROPBACKS_PER_TEAM_GAME = 15
 QB_MIN_LISTED_DROPBACKS = 20
 # Recent form: EPA per dropback over a QB's latest games; needs more games than this.
 QB_FORM_GAMES = 3
+# Team ratings start from this share of last season's, weighted like this many plays and
+# fading to zero over this many games. Chosen on 2011-2018, tested on 2019-2025 (docs/nfl-epa.md).
+PRIOR_OFFENSE_SHARE, PRIOR_DEFENSE_SHARE = 0.45, 0.30
+PRIOR_PLAYS = 1000
+PRIOR_GAMES = 10
 ADJUST_TOLERANCE = 1e-12
 ADJUST_MAX_ITERATIONS = 10000
 
@@ -32,7 +38,7 @@ def skipped(row):
     return row['play_deleted'] == '1' or row['qb_kneel'] == '1' or row['qb_spike'] == '1' or row['two_point_attempt'] == '1'
 
 
-def opponent_adjust(matchups, league_mean):
+def opponent_adjust(matchups, league_mean, prior=None):
     """Opponent-adjusted offensive and defensive EPA/play.
 
     matchups: list of (offense, defense, plays, mean EPA/play) for one offense
@@ -42,25 +48,35 @@ def opponent_adjust(matchups, league_mean):
     re-estimated from its games after removing each opponent defense's
     above/below-average effect, then each defense from its games after removing
     each opponent offense's effect. The loop starts from raw values and stops
-    when no value moves more than ADJUST_TOLERANCE. Finally both sides are
-    shifted (equal and opposite, so every game's fit is unchanged) so the
-    play-weighted average adjusted offense equals the league mean.
+    when no value moves more than ADJUST_TOLERANCE. Finally each side is shifted
+    so its play-weighted average equals the league mean.
+
+    prior: optional {team: (offense, defense, plays)}, starting ratings that
+    count as that many plays. Teams with a prior are rated before they play.
     """
     offense_games, defense_games = {}, {}
     for off, defense, plays, mean in matchups:
         offense_games.setdefault(off, []).append((defense, plays, mean))
         defense_games.setdefault(defense, []).append((off, plays, mean))
 
-    def weighted(games, opponent):
-        total = math.fsum(plays for _, plays, _ in games)
-        return math.fsum(plays * (mean - (opponent[other] - league_mean)) for other, plays, mean in games) / total
+    prior = {team: start for team, start in (prior or {}).items() if start[2] > 0}
+    for team in prior:
+        offense_games.setdefault(team, [])
+        defense_games.setdefault(team, [])
+
+    def weighted(team, side, games, opponent):
+        start = prior.get(team)
+        weight = start[2] if start else 0
+        total = math.fsum(plays for _, plays, _ in games) + weight
+        return math.fsum([plays * (mean - (opponent[other] - league_mean)) for other, plays, mean in games]
+                         + ([weight * start[side]] if start else [])) / total
 
     zero = {team: league_mean for team in set(offense_games) | set(defense_games)}
-    adj_off = {team: weighted(games, zero) for team, games in offense_games.items()}
-    adj_def = {team: weighted(games, zero) for team, games in defense_games.items()}
+    adj_off = {team: weighted(team, 0, games, zero) for team, games in offense_games.items()}
+    adj_def = {team: weighted(team, 1, games, zero) for team, games in defense_games.items()}
     for _ in range(ADJUST_MAX_ITERATIONS):
-        new_off = {team: weighted(games, adj_def) for team, games in offense_games.items()}
-        new_def = {team: weighted(games, new_off) for team, games in defense_games.items()}
+        new_off = {team: weighted(team, 0, games, adj_def) for team, games in offense_games.items()}
+        new_def = {team: weighted(team, 1, games, new_off) for team, games in defense_games.items()}
         change = max(abs(new_off[t] - adj_off[t]) for t in adj_off)
         change = max(change, max(abs(new_def[t] - adj_def[t]) for t in adj_def))
         adj_off, adj_def = new_off, new_def
@@ -68,17 +84,30 @@ def opponent_adjust(matchups, league_mean):
             break
     else:
         raise ValueError('Opponent adjustment did not converge')
-    plays_off = {team: math.fsum(p for _, p, _ in games) for team, games in offense_games.items()}
-    shift = league_mean - math.fsum(adj_off[t] * plays_off[t] for t in adj_off) / math.fsum(plays_off.values())
-    return ({t: v + shift for t, v in adj_off.items()}, {t: v - shift for t, v in adj_def.items()})
+
+    def centered(values, games):
+        plays = {team: math.fsum(p for _, p, _ in rows) for team, rows in games.items()}
+        total = math.fsum(plays.values())
+        shift = league_mean - math.fsum(values[t] * plays[t] for t in values) / total if total else 0.0
+        return {t: v + shift for t, v in values.items()}
+
+    return centered(adj_off, offense_games), centered(adj_def, defense_games)
 
 
-def fit_adjusted(matchups):
-    """opponent_adjust for {(game, offense, defense): [EPA, ...]}."""
-    league_mean = math.fsum(e for values in matchups.values() for e in values) / sum(len(v) for v in matchups.values())
+def fit_adjusted(matchups, prior=None):
+    """opponent_adjust for {(game, offense, defense): [EPA, ...]}, with last season's ratings as the start."""
+    plays = sum(len(v) for v in matchups.values())
+    league_mean = math.fsum(e for values in matchups.values() for e in values) / plays if plays else prior['mean']
+    start = None
+    if prior:
+        played = {}
+        for _, off, _ in matchups:
+            played[off] = played.get(off, 0) + 1
+        start = {team: (league_mean + PRIOR_OFFENSE_SHARE * last['offense'], league_mean + PRIOR_DEFENSE_SHARE * last['defense'],
+                        PRIOR_PLAYS * max(0.0, 1 - played.get(team, 0) / PRIOR_GAMES)) for team, last in prior['teams'].items()}
     return opponent_adjust(
         [(off, defense, len(values), math.fsum(values) / len(values)) for (_, off, defense), values in sorted(matchups.items())],
-        league_mean)
+        league_mean, start)
 
 
 def connected(matchups):
@@ -99,23 +128,25 @@ def connected(matchups):
     return len(seen) == 2 * len(TEAMS)
 
 
-def entering_ranks(matchups, game_weeks):
-    """{week: {team: adjNet rank from games in earlier weeks}}, for weeks where the fit links every team.
+def entering_ranks(matchups, game_weeks, prior=None):
+    """{week: {team: adjNet rank from games in earlier weeks}}.
+
+    Without a prior, weeks start once the fit links every team.
 
     Runs through the week after the latest completed game. Equal values share a rank.
     """
     result = {}
-    for week in range(2, max(game_weeks.values()) + 2):
+    for week in range(1, max(game_weeks.values()) + 2):
         earlier = {key: values for key, values in matchups.items() if game_weeks[key[0]] < week}
-        if not connected(earlier):
+        if not prior and not connected(earlier):
             continue
-        adj_off, adj_def = fit_adjusted(earlier)
+        adj_off, adj_def = fit_adjusted(earlier, prior)
         net = {team: adj_off[team] - adj_def[team] for team in TEAMS}
         result[str(week)] = {team: 1 + sum(other > net[team] for other in net.values()) for team in sorted(TEAMS)}
     return result
 
 
-def aggregate(rows, season):
+def aggregate(rows, season, prior=None):
     games, completed, seen = {}, set(), set()
     for row in rows:
         if row['season_type'] != 'REG' or int(row['season']) != season:
@@ -155,7 +186,7 @@ def aggregate(rows, season):
                 buckets[team]['games'].add(game)
     if not matchups:
         raise ValueError('No eligible plays')
-    adj_off, adj_def = fit_adjusted(matchups)
+    adj_off, adj_def = fit_adjusted(matchups, prior)
     result = []
     for team, bucket in sorted(buckets.items()):
         off, defense = bucket['off'], bucket['def']
@@ -172,7 +203,40 @@ def aggregate(rows, season):
     return {'version': 1, 'season': season, 'throughWeek': max(int(games[g][0]['week']) for g in completed),
             'lastGameDate': max(games[g][0]['game_date'] for g in completed),
             'gameIds': sorted(completed), 'teams': result,
-            'enteringRanks': entering_ranks(matchups, {g: int(games[g][0]['week']) for g in completed})}
+            'enteringRanks': entering_ranks(matchups, {g: int(games[g][0]['week']) for g in completed}, prior)}
+
+
+def prior_from(snapshot):
+    """Last season's final adjusted ratings as differences from that season's league mean."""
+    plays = sum(team['offPlays'] for team in snapshot['teams'])
+    mean = math.fsum(team['offense'] * team['offPlays'] for team in snapshot['teams']) / plays
+    return {'version': 1, 'season': snapshot['season'], 'mean': mean,
+            'teams': {team['team']: {'offense': team['adjOffense'] - mean, 'defense': team['adjDefense'] - mean}
+                      for team in snapshot['teams']}}
+
+
+def load_prior(season, path):
+    """The saved starting ratings for this season; rebuilt from last season's play-by-play when a new season starts."""
+    if path.exists():
+        prior = json.loads(path.read_text())
+        if prior['season'] == season - 1:
+            return prior
+    with urlopen(SOURCE.format(season - 1), timeout=120) as response:
+        rows = read_rows(response.read(), REQUIRED)
+    prior = prior_from(aggregate(rows, season - 1))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(prior, indent=2, allow_nan=False) + '\n')
+    return prior
+
+
+def read_rows(payload, fields):
+    with io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(payload)), encoding='utf-8-sig') as stream:
+        reader = csv.DictReader(stream)
+        missing = fields - set(reader.fieldnames or [])
+        if missing:
+            raise ValueError(f'Missing required fields: {sorted(missing)}')
+        # Keep only the columns we use; the full file has hundreds per play.
+        return [{key: row[key] for key in fields} for row in reader]
 
 
 def number(value):
@@ -431,23 +495,17 @@ def main():
     parser.add_argument('--input', type=Path, help='Local nflverse CSV.gz for reproducible runs')
     parser.add_argument('--output', type=Path, default=Path('data/nfl-epa.json'))
     parser.add_argument('--qb-output', type=Path, default=Path('data/nfl-qb.json'))
+    parser.add_argument('--prior', type=Path, default=Path('data/nfl-epa-prior.json'))
     parser.add_argument('--scouting-output', type=Path, default=Path('data/nfl-scouting.json'))
     args = parser.parse_args()
-    source = f'https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{args.season}.csv.gz'
+    source = SOURCE.format(args.season)
     if args.input:
         payload = args.input.read_bytes()
     else:
         with urlopen(source, timeout=120) as response:
             payload = response.read()
-    with io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(payload)), encoding='utf-8-sig') as stream:
-        reader = csv.DictReader(stream)
-        fields = REQUIRED | QB_REQUIRED | SCOUTING_REQUIRED
-        missing = fields - set(reader.fieldnames or [])
-        if missing:
-            raise ValueError(f'Missing required fields: {sorted(missing)}')
-        # Keep only the columns we use; the full file has hundreds per play.
-        rows = [{key: row[key] for key in fields} for row in reader]
-    snapshot = aggregate(rows, args.season)
+    rows = read_rows(payload, REQUIRED | QB_REQUIRED | SCOUTING_REQUIRED)
+    snapshot = aggregate(rows, args.season, load_prior(args.season, args.prior))
     qb_snapshot = aggregate_qbs(rows, snapshot)
     scouting = aggregate_scouting(rows, snapshot)
     snapshot['source'] = qb_snapshot['source'] = scouting['source'] = source

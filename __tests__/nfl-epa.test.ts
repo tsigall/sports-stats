@@ -39,11 +39,9 @@ it('merges adjusted values and leaves them unavailable for another season', () =
 it('gives the rank entering a week, matching the current rank for the next week', () => {
   const { season, throughWeek, teams } = nflEpaSnapshot
   const current = [...teams].sort((a, b) => b.adjNet - a.adjNet).map(t => t.team)
-  // Early-season snapshots have no entering ranks yet.
-  const available = String(throughWeek + 1) in nflEpaSnapshot.enteringRanks
-  expect(nflEnteringRank('LAR', season, throughWeek + 1)).toBe(available ? current.indexOf('LA') + 1 : null)
-  expect(nflEnteringRank('WSH', season, throughWeek + 1)).toBe(available ? current.indexOf('WAS') + 1 : null)
-  expect(nflEnteringRank('BUF', season, 1)).toBeNull()
+  expect(nflEnteringRank('LAR', season, throughWeek + 1)).toBe(current.indexOf('LA') + 1)
+  expect(nflEnteringRank('WSH', season, throughWeek + 1)).toBe(current.indexOf('WAS') + 1)
+  expect(nflEnteringRank('BUF', season, 1)).toBeGreaterThan(0)
   expect(nflEnteringRank('BUF', season, throughWeek + 2)).toBeNull()
   expect(nflEnteringRank('BUF', season + 1, throughWeek + 1)).toBeNull()
 })

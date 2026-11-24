@@ -150,7 +150,7 @@ export default async function NflTeamPage({ params }: Props) {
             <thead><tr>
               <th scope="col" className="nfl-wide">Wk</th>
               <th scope="col" className="th-left">Date</th>
-              <th scope="col" title={`${team.name} league rank by opponent-adjusted net EPA before the game; starts once all teams share common opponents`}>Rk</th>
+              <th scope="col" title={`${team.name} league rank by opponent-adjusted net EPA before the game`}>Rk</th>
               <th scope="col" className="th-left">Opponent</th>
               <th scope="col" colSpan={2} className="th-left" title="Final score, or the projected score and win chance for games not played">Result</th>
               <th scope="col" className="nfl-wide">Location</th>
@@ -204,7 +204,7 @@ export default async function NflTeamPage({ params }: Props) {
     <section className="nfl-method"><h2>Reading the numbers</h2>
       <p>Offense and defense ranks put the best team first; <strong>Plays/Game</strong> and <strong>Style</strong> rank high to low, and schedule ranks put the hardest first. The <strong>Adj EPA</strong> rows are adjusted for opponents; the other rates are not.</p>
       <p>Projected margins and win chances come from the <a href="/nfl/playoff-odds/methodology">power ratings</a>, not from EPA. The projected total adds each team&apos;s scoring lean, regressed toward the league average. <strong>Projected record</strong> is built from win chances and can differ from the sum of the single-game picks.</p>
-      <p><strong>Rk</strong> is this team&apos;s rank before the game; the opponent number is its current rank. An <strong>A</strong> game is a top-{tierLimits.Home.A} opponent at home, top-{tierLimits.Neutral.A} at a neutral site, or top-{tierLimits.Away.A} away; <strong>B</strong> extends to {tierLimits.Home.B}, {tierLimits.Neutral.B}, and {tierLimits.Away.B}.</p>
+      <p><strong>Rk</strong> is this team&apos;s rank before the game, which starts from part of last season&apos;s rating; the opponent number is its current rank. An <strong>A</strong> game is a top-{tierLimits.Home.A} opponent at home, top-{tierLimits.Neutral.A} at a neutral site, or top-{tierLimits.Away.A} away; <strong>B</strong> extends to {tierLimits.Home.B}, {tierLimits.Neutral.B}, and {tierLimits.Away.B}.</p>
     </section>
   </div>
 }

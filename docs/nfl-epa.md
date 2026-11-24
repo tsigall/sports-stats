@@ -29,8 +29,16 @@ The application imports `data/nfl-epa.json`; rebuild/redeploy after updating it.
   `adjNet`; see `opponent_adjust` in `scripts/update_nfl_epa.py`). The raw `offense`,
   `defense`, and `net` values stay in the snapshot but are not displayed.
 - `enteringRanks` holds each team's Adj Net rank before each week, from games in earlier
-  weeks only. It starts once all 32 teams are linked through common opponents (Week 4 in
-  2026). Team schedules show it as Rk for games played.
+  weeks and the starting ratings. Team schedules show it as Rk for games played.
+- Starting ratings: team Adj EPA starts from 45% of last season's offense and 30% of last
+  season's defense (as differences from the league mean). The start counts as 1,000 plays
+  and fades linearly to zero over the team's first ten games. It does not apply to the
+  quarterback, pass or rush fits. `data/nfl-epa-prior.json` holds last season's final
+  ratings; the script rebuilds it when a new season starts.
+  Settings were chosen on 2011-2018 and checked on 2019-2025, predicting each game's net
+  EPA/play from earlier weeks. Winner by EPA: week 1 63% (54% with no start), weeks 2-3
+  67% (58%), weeks 4-8 63% (59%). A fade over all 17 games scored slightly better late in
+  the season but keeps last season in late ranks, so it was not used.
 - Success rate = share of eligible plays with EPA > 0; zero is unsuccessful.
 - Aggregate over plays, not an unweighted average of game averages.
 - ESPN aliases LAR/WSH map to nflverse LA/WAS. Other current codes match.
