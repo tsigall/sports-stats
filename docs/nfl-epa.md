@@ -28,6 +28,9 @@ The application imports `data/nfl-epa.json`; rebuild/redeploy after updating it.
 - The site shows and ranks on opponent-adjusted EPA only (`adjOffense`, `adjDefense`,
   `adjNet`; see `opponent_adjust` in `scripts/update_nfl_epa.py`). The raw `offense`,
   `defense`, and `net` values stay in the snapshot but are not displayed.
+- `enteringRanks` holds each team's Adj Net rank before each week, from games in earlier
+  weeks only. It starts once all 32 teams are linked through common opponents (Week 4 in
+  2026). Team schedules show it as Rk for games played.
 - Success rate = share of eligible plays with EPA > 0; zero is unsuccessful.
 - Aggregate over plays, not an unweighted average of game averages.
 - ESPN aliases LAR/WSH map to nflverse LA/WAS. Other current codes match.

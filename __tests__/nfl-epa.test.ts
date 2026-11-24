@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { mergeNflEpa, nflEpaSnapshot } from '../lib/nfl-epa'
+import { mergeNflEpa, nflEnteringRank, nflEpaSnapshot } from '../lib/nfl-epa'
 import type { NflTeam } from '../lib/nfl-api'
 const team = (abbreviation: string): NflTeam => ({ abbreviation, id: abbreviation, name: abbreviation, wins: 1, losses: 0, ties: 0, games: 1, division: null, playoffSeed: null, margin: 10, scored: 20, allowed: 10, pointsFor: 20, pointsAgainst: 10, conference: 'NFC' })
 it('maps ESPN aliases and does not use last season stats for the current season', () => {
@@ -35,4 +35,15 @@ it('merges adjusted values and leaves them unavailable for another season', () =
   const [current] = mergeNflEpa([team('BUF')], nflEpaSnapshot.season)
   expect(current.adjNet).toBe(nflEpaSnapshot.teams.find(t => t.team === 'BUF')?.adjNet)
   expect(mergeNflEpa([team('BUF')], nflEpaSnapshot.season + 1)[0]).toMatchObject({ adjOffense: null, adjDefense: null, adjNet: null })
+})
+it('gives the rank entering a week, matching the current rank for the next week', () => {
+  const { season, throughWeek, teams } = nflEpaSnapshot
+  const current = [...teams].sort((a, b) => b.adjNet - a.adjNet).map(t => t.team)
+  // Early-season snapshots have no entering ranks yet.
+  const available = String(throughWeek + 1) in nflEpaSnapshot.enteringRanks
+  expect(nflEnteringRank('LAR', season, throughWeek + 1)).toBe(available ? current.indexOf('LA') + 1 : null)
+  expect(nflEnteringRank('WSH', season, throughWeek + 1)).toBe(available ? current.indexOf('WAS') + 1 : null)
+  expect(nflEnteringRank('BUF', season, 1)).toBeNull()
+  expect(nflEnteringRank('BUF', season, throughWeek + 2)).toBeNull()
+  expect(nflEnteringRank('BUF', season + 1, throughWeek + 1)).toBeNull()
 })

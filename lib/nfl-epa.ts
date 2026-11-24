@@ -17,8 +17,10 @@ export interface EpaStats {
 }
 export type NflEpaTeam = NflTeam & EpaStats
 
+/** ESPN abbreviations to nflverse. */
+const aliases: Record<string, string> = { LAR: 'LA', WSH: 'WAS' }
+
 export function mergeNflEpa(teams: NflTeam[], season: number, data = snapshot): NflEpaTeam[] {
-  const aliases: Record<string, string> = { LAR: 'LA', WSH: 'WAS' }
   const stats = new Map(data.season === season ? data.teams.map(t => [t.team, t]) : [])
   return teams.map(team => {
     const { games: epaGames, ...epa } = stats.get(aliases[team.abbreviation] ?? team.abbreviation) ?? {
@@ -27,5 +29,12 @@ export function mergeNflEpa(teams: NflTeam[], season: number, data = snapshot): 
     }
     return { ...team, ...epa, epaGames }
   })
+}
+
+/** Adj Net league rank before a week's games; null until every team is linked through common opponents. */
+export function nflEnteringRank(abbreviation: string, season: number, week: number): number | null {
+  if (snapshot.season !== season) return null
+  const ranks: Record<string, Record<string, number>> = snapshot.enteringRanks
+  return ranks[week]?.[aliases[abbreviation] ?? abbreviation] ?? null
 }
 export const nflEpaSnapshot = snapshot

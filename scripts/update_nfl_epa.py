@@ -71,6 +71,48 @@ def opponent_adjust(matchups, league_mean):
     return ({t: v + shift for t, v in adj_off.items()}, {t: v - shift for t, v in adj_def.items()})
 
 
+def fit_adjusted(matchups):
+    """opponent_adjust for {(game, offense, defense): [EPA, ...]}."""
+    league_mean = math.fsum(e for values in matchups.values() for e in values) / sum(len(v) for v in matchups.values())
+    return opponent_adjust(
+        [(off, defense, len(values), math.fsum(values) / len(values)) for (_, off, defense), values in sorted(matchups.items())],
+        league_mean)
+
+
+def connected(matchups):
+    """True when all 32 teams' offenses and defenses are linked through common opponents.
+
+    Until then (about three weeks) the fit cannot compare teams in separate groups.
+    """
+    links = {}
+    for _, off, defense in matchups:
+        links.setdefault(('off', off), set()).add(('def', defense))
+        links.setdefault(('def', defense), set()).add(('off', off))
+    seen, todo = set(), [next(iter(links))] if links else []
+    while todo:
+        node = todo.pop()
+        if node not in seen:
+            seen.add(node)
+            todo.extend(links[node])
+    return len(seen) == 2 * len(TEAMS)
+
+
+def entering_ranks(matchups, game_weeks):
+    """{week: {team: adjNet rank from games in earlier weeks}}, for weeks where the fit links every team.
+
+    Runs through the week after the latest completed game. Equal values share a rank.
+    """
+    result = {}
+    for week in range(2, max(game_weeks.values()) + 2):
+        earlier = {key: values for key, values in matchups.items() if game_weeks[key[0]] < week}
+        if not connected(earlier):
+            continue
+        adj_off, adj_def = fit_adjusted(earlier)
+        net = {team: adj_off[team] - adj_def[team] for team in TEAMS}
+        result[str(week)] = {team: 1 + sum(other > net[team] for other in net.values()) for team in sorted(TEAMS)}
+    return result
+
+
 def aggregate(rows, season):
     games, completed, seen = {}, set(), set()
     for row in rows:
@@ -111,10 +153,7 @@ def aggregate(rows, season):
                 buckets[team]['games'].add(game)
     if not matchups:
         raise ValueError('No eligible plays')
-    league_mean = math.fsum(e for values in matchups.values() for e in values) / sum(len(v) for v in matchups.values())
-    adj_off, adj_def = opponent_adjust(
-        [(off, defense, len(values), math.fsum(values) / len(values)) for (_, off, defense), values in sorted(matchups.items())],
-        league_mean)
+    adj_off, adj_def = fit_adjusted(matchups)
     result = []
     for team, bucket in sorted(buckets.items()):
         off, defense = bucket['off'], bucket['def']
@@ -130,7 +169,8 @@ def aggregate(rows, season):
                        'adjNet': adj_offense - adj_defense if adj_offense is not None and adj_defense is not None else None})
     return {'version': 1, 'season': season, 'throughWeek': max(int(games[g][0]['week']) for g in completed),
             'lastGameDate': max(games[g][0]['game_date'] for g in completed),
-            'gameIds': sorted(completed), 'teams': result}
+            'gameIds': sorted(completed), 'teams': result,
+            'enteringRanks': entering_ranks(matchups, {g: int(games[g][0]['week']) for g in completed})}
 
 
 def number(value):

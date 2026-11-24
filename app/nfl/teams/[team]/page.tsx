@@ -4,7 +4,7 @@ import TableScroll from '@/components/TableScroll'
 import NflTeamIdentity from '@/components/NflTeamIdentity'
 import colors from '@/data/nfl-colors.json'
 import { fetchNflStandings, fetchNflTeamSchedule, formatNflRecord, nflSeason, nflTeamHref, type NflGame } from '@/lib/nfl-api'
-import { mergeNflEpa, type NflEpaTeam } from '@/lib/nfl-epa'
+import { mergeNflEpa, nflEnteringRank, type NflEpaTeam } from '@/lib/nfl-epa'
 import { getNflRanks } from '@/lib/nfl-rankings'
 import { readCachedNflPredictions } from '@/lib/nfl-page-cache'
 import './nfl-team.css'
@@ -130,6 +130,7 @@ export default async function NflTeamPage({ params }: Props) {
             <thead><tr>
               <th scope="col">Wk</th>
               <th scope="col" className="th-left">Date</th>
+              <th scope="col" title={`${team.name} league rank by opponent-adjusted net EPA before the game; starts once all teams share common opponents`}>Rk</th>
               <th scope="col" className="th-left">Opponent</th>
               <th scope="col" className="th-left">Result</th>
               {predictions.size > 0 && <th scope="col" title="Pregame win probability from team power ratings (scores and point spreads), backtested on 2019–2025">Win %</th>}
@@ -137,16 +138,18 @@ export default async function NflTeamPage({ params }: Props) {
             <tbody>{schedule.map(({ week, game }, index) => {
               const rowClass = index % 2 ? 'row-odd' : ''
               if (!game) return <tr key={week} className={`${rowClass} nfl-team-bye`}>
-                <td>{week}</td><td className="td-left" colSpan={predictions.size > 0 ? 4 : 3}>Bye</td>
+                <td>{week}</td><td className="td-left" colSpan={predictions.size > 0 ? 5 : 4}>Bye</td>
               </tr>
               const home = game.homeId === team.id
               const prediction = predictions.get(game.id)
               const homeProbability = prediction?.homeTeamId === game.homeId && prediction.awayTeamId === game.awayId ? prediction.homeWinProbability : null
               const probability = homeProbability === null ? null : Math.round(100 * (home ? homeProbability : 1 - homeProbability))
               const outcome = result(game, team.id)
+              const played = game.completed || game.state === 'in'
               return <tr key={week} className={rowClass}>
                 <td>{week}</td>
                 <td className="td-left">{kickoff(game.date, { weekday: 'short', month: 'short', day: 'numeric' })}</td>
+                <td className="td-muted nfl-team-entering">{played && (nflEnteringRank(abbreviation, season, week) ?? '—')}</td>
                 <th scope="row" className="td-left">
                   <span className="nfl-team-venue">{home ? 'vs' : '@'}</span>
                   <NflTeamIdentity

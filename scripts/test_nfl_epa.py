@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from update_nfl_epa import aggregate, aggregate_qbs, save_snapshot
+from update_nfl_epa import TEAMS, aggregate, aggregate_qbs, save_snapshot
 
 
 def play(**overrides):
@@ -77,6 +77,27 @@ class EpaTests(unittest.TestCase):
         self.assertGreater(teams['NYJ']['defense'], teams['NYJ']['adjDefense'])
         self.assertIsNone(teams['KC']['adjOffense'])
         self.assertIsNone(teams['KC']['adjNet'])
+
+    def test_entering_ranks_use_earlier_weeks_once_teams_are_linked(self):
+        order = sorted(TEAMS)
+        def week_games(week, shift, strength):
+            rows = []
+            for i, home in enumerate(order):
+                away = order[(i + shift) % 32]
+                game = f'{week}_{home}_{away}'
+                for off, defense in ((home, away), (away, home)):
+                    rows.append(play(game_id=game, week=str(week), play_id=off, posteam=off, defteam=defense,
+                                     epa=repr(strength(off) - strength(defense))))
+                rows.append(end(game, str(week)))
+            return rows
+        alphabetical, reverse = (lambda t: -order.index(t) / 100), (lambda t: order.index(t) / 100)
+        self.assertEqual(aggregate(week_games(1, 16, alphabetical), 2026)['enteringRanks'], {})  # 16 separate pairs
+        rows = week_games(1, 1, alphabetical) + week_games(1, 2, alphabetical)
+        before = aggregate(rows, 2026)['enteringRanks']
+        self.assertEqual(before, {'2': {team: i + 1 for i, team in enumerate(order)}})
+        after = aggregate(rows + week_games(2, 1, reverse) + week_games(2, 3, reverse) + week_games(2, 5, reverse), 2026)
+        self.assertEqual(after['enteringRanks']['2'], before['2'])  # later results never change an earlier rank
+        self.assertNotEqual(after['enteringRanks']['3'], before['2'])
 
     def test_adjustment_is_play_weighted_and_league_centered(self):
         rows = round_robin({'BUF': 0.1, 'MIA': 0.0, 'NYJ': -0.1}, {'BUF': 0.0, 'MIA': 0.1, 'NYJ': -0.1})
