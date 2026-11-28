@@ -14,9 +14,22 @@ function groupByDay(games: readonly NflGame[]) {
   return days
 }
 
-export default function NflSchedule({ games, ranks, predictions }: { games: readonly NflGame[]; ranks?: ReadonlyMap<string, number | null>; predictions?: ReadonlyMap<string, NflGamePrediction> }) {
-  return <div className={`nfl-schedule${predictions ? ' nfl-schedule-has-predictions' : ''}`}>
-    <div className="nfl-schedule-heading"><span>Matchups</span>{ranks && <span>Current EPA rank</span>}{predictions && <span title="Pregame win probability from team power ratings (scores and point spreads), backtested on 2019–2025">Win %</span>}</div>
+const PREGAME_TITLE = 'Pregame win probability from team power ratings (scores and point spreads), backtested on 2019–2025'
+const POSTGAME_TITLE = 'Postgame win expectancy: each team\'s chance of winning given its EPA/play margin, score left out. Highlighted when the stats favored the loser'
+
+/** The favored side of a home win probability, as `ABBR 61%`; whole percents capped at 99. */
+function favored(game: NflGame, homeProbability: number) {
+  const home = homeProbability >= 0.5
+  return { team: home ? game.homeAbbreviation : game.awayAbbreviation, home,
+    percent: Math.min(99, Math.round(100 * (home ? homeProbability : 1 - homeProbability))) }
+}
+
+export default function NflSchedule({ games, ranks, predictions, postgame }: { games: readonly NflGame[]; ranks?: ReadonlyMap<string, number | null>; predictions?: ReadonlyMap<string, NflGamePrediction>; postgame?: ReadonlyMap<string, number> }) {
+  const showPostgame = postgame !== undefined && games.some(game => game.completed)
+  return <div className={`nfl-schedule${predictions ? ' nfl-schedule-has-predictions' : ''}${showPostgame ? ' nfl-schedule-has-postgame' : ''}`}>
+    <div className="nfl-schedule-heading"><span>Matchups</span>{ranks && <span>Current EPA rank</span>}{showPostgame
+      ? <span className="nfl-schedule-heading-win">{predictions && <span title={PREGAME_TITLE}>Pre %</span>}<span title={POSTGAME_TITLE}>Post %</span></span>
+      : predictions && <span title={PREGAME_TITLE}>Win %</span>}</div>
     {groupByDay(orderNflGames(games)).map(({ day, games: dayGames }, index) => <section key={`${day}-${index}`}>
       <h3 className="nfl-schedule-day">{day}</h3>
       <ol className="nfl-schedule-list">
@@ -31,6 +44,11 @@ export default function NflSchedule({ games, ranks, predictions }: { games: read
         const favoredHome = homeProbability !== null && homeProbability >= 0.5
         const favoredTeam = favoredHome ? game.homeAbbreviation : game.awayAbbreviation
         const favoredProbability = homeProbability === null ? null : Math.round(100 * (favoredHome ? homeProbability : 1 - homeProbability))
+        const postProbability = game.completed ? postgame?.get(game.id) : undefined
+        const post = postProbability === undefined ? null : favored(game, postProbability)
+        const homeScore = Number(game.homeScore), awayScore = Number(game.awayScore)
+        const decided = game.homeScore !== null && game.awayScore !== null && homeScore !== awayScore
+        const statsLoser = post !== null && decided && post.home !== homeScore > awayScore
         const gameHref = `https://www.espn.com/nfl/game/_/gameId/${encodeURIComponent(game.id)}`
         const teamLabel = (name: string, id: string, score: string | null) =>
           `${name}${ranks ? `, EPA rank ${ranks.get(id) ?? 'unavailable'}` : ''}${showScore ? `, score ${score ?? 'unavailable'}` : ''}`
@@ -47,6 +65,12 @@ export default function NflSchedule({ games, ranks, predictions }: { games: read
           {game.broadcast && <span className="nfl-schedule-broadcast">{game.broadcast}</span>}
           {predictions && <span className="nfl-schedule-probability" aria-label={favoredProbability === null ? upcoming ? 'Win probability unavailable' : undefined : `${upcoming ? '' : 'Pregame '}${favoredTeam} win probability ${favoredProbability}%`}>
             {favoredProbability === null ? upcoming ? '—' : '' : `${favoredTeam} ${favoredProbability}%`}
+          </span>}
+          {showPostgame && <span className={`nfl-schedule-postgame${statsLoser ? ' nfl-schedule-postgame-upset' : ''}`}
+            title={statsLoser ? `${post.team} lost despite the better stats` : undefined}
+            aria-label={!game.completed ? undefined : post === null ? 'Postgame win expectancy unavailable'
+              : `Postgame ${post.team} win expectancy ${post.percent}%${statsLoser ? `, ${post.team} lost` : ''}`}>
+            {!game.completed ? '' : post === null ? '—' : `${post.team} ${post.percent}%`}
           </span>}
         </li>
       })}

@@ -18,7 +18,7 @@ export interface EpaStats {
 export type NflEpaTeam = NflTeam & EpaStats
 
 /** ESPN abbreviations to nflverse. */
-const aliases: Record<string, string> = { LAR: 'LA', WSH: 'WAS' }
+export const aliases: Record<string, string> = { LAR: 'LA', WSH: 'WAS' }
 
 export function mergeNflEpa(teams: NflTeam[], season: number, data = snapshot): NflEpaTeam[] {
   const stats = new Map(data.season === season ? data.teams.map(t => [t.team, t]) : [])

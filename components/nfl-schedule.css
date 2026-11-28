@@ -16,6 +16,13 @@
 .nfl-schedule-score { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 .nfl-schedule-broadcast { display: none; color: var(--color-text-secondary); font-size: 10px; text-align: right; }
 .nfl-schedule-probability { grid-column: 3; grid-row: 1; color: var(--color-text-secondary); font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+/* Phones: narrower timing and % columns so both team cells keep room for name and score at 360px. */
+.nfl-schedule-has-postgame .nfl-schedule-row { grid-template-columns: 58px minmax(0, 1fr) 44px 44px; column-gap: 5px; }
+.nfl-schedule-has-postgame .nfl-schedule-probability { font-size: 10px; }
+.nfl-schedule-heading-win { display: flex; gap: 5px; }
+.nfl-schedule-heading-win span { width: 44px; text-align: right; }
+.nfl-schedule-postgame { grid-column: 4; grid-row: 1; color: var(--color-text-primary); font-family: var(--font-mono); font-size: 10px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.nfl-schedule-postgame-upset { background: var(--color-hero-border); }
 @media (min-width: 768px) {
   .nfl-schedule-row { grid-template-columns: 90px minmax(0, 1fr) 70px; column-gap: 12px; }
   .nfl-schedule-has-predictions .nfl-schedule-row { grid-template-columns: 90px minmax(0, 1fr) 70px 64px; }
@@ -23,4 +30,9 @@
   .nfl-schedule-matchup { gap: 12px; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); }
   .nfl-schedule-broadcast { display: block; grid-column: 3; grid-row: 1; }
   .nfl-schedule-probability { grid-column: 4; }
+  .nfl-schedule-has-postgame .nfl-schedule-row { grid-template-columns: 90px minmax(0, 1fr) 70px 64px 64px; column-gap: 12px; }
+  .nfl-schedule-has-postgame .nfl-schedule-probability, .nfl-schedule-postgame { font-size: 11px; }
+  .nfl-schedule-heading-win { gap: 12px; }
+  .nfl-schedule-heading-win span { width: 64px; }
+  .nfl-schedule-postgame { grid-column: 5; }
 }

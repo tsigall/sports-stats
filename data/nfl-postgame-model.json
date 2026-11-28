@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "description": "Postgame win expectancy: logistic model of the home win on EPA/play margin and home field (scripts/nfl_postgame.py).",
+  "trainedOn": "2019-2025 regular seasons, 1865 games",
+  "coefficients": {
+    "home": 0.848698,
+    "epaMargin": 25.474103
+  },
+  "check": {
+    "fitOn": "2019-2024",
+    "heldOut": 2025,
+    "coefficients": {
+      "home": 0.912316,
+      "epaMargin": 27.216808
+    },
+    "games": 271,
+    "logLoss": 0.296,
+    "brier": 0.0945,
+    "winnerPicked": 0.882,
+    "calibration": [
+      {
+        "bin": "0.0-0.1",
+        "games": 87,
+        "meanForecast": 0.021,
+        "homeWon": 0.08
+      },
+      {
+        "bin": "0.1-0.2",
+        "games": 9,
+        "meanForecast": 0.149,
+        "homeWon": 0.333
+      },
+      {
+        "bin": "0.2-0.3",
+        "games": 13,
+        "meanForecast": 0.238,
+        "homeWon": 0.231
+      },
+      {
+        "bin": "0.3-0.4",
+        "games": 7,
+        "meanForecast": 0.352,
+        "homeWon": 0.143
+      },
+      {
+        "bin": "0.4-0.5",
+        "games": 11,
+        "meanForecast": 0.457,
+        "homeWon": 0.273
+      },
+      {
+        "bin": "0.5-0.6",
+        "games": 8,
+        "meanForecast": 0.546,
+        "homeWon": 0.625
+      },
+      {
+        "bin": "0.6-0.7",
+        "games": 5,
+        "meanForecast": 0.659,
+        "homeWon": 0.4
+      },
+      {
+        "bin": "0.7-0.8",
+        "games": 9,
+        "meanForecast": 0.761,
+        "homeWon": 0.778
+      },
+      {
+        "bin": "0.8-0.9",
+        "games": 20,
+        "meanForecast": 0.85,
+        "homeWon": 0.8
+      },
+      {
+        "bin": "0.9-1.0",
+        "games": 102,
+        "meanForecast": 0.988,
+        "homeWon": 0.971
+      }
+    ],
+    "homeFieldOnly": {
+      "logLoss": 0.6904,
+      "brier": 0.2486
+    },
+    "addingSuccessRate": {
+      "logLoss": 0.2964,
+      "brier": 0.0947
+    }
+  }
+}

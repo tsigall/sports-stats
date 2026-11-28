@@ -12,7 +12,7 @@ def play(**overrides):
                      two_point_attempt='0', play_deleted='0', desc='Pass', qb_dropback='1',
                      qb_epa='1', cpoe='', passer_id='00-1', passer='J.Allen', rusher_id='', air_yards='',
                      yards_gained='0', passing_yards='', pass_attempt='1', sack='0', interception='0',
-                     pass_touchdown='0'), **overrides)
+                     pass_touchdown='0', home_team='BUF', away_team='MIA', location='Home'), **overrides)
 
 
 def end(game_id='g1', week='1'):
@@ -42,6 +42,21 @@ class EpaTests(unittest.TestCase):
         self.assertEqual(teams['BUF']['net'], 0.5)
         self.assertAlmostEqual(teams['BUF']['offSuccess'], 1 / 3)
         self.assertIsNone(teams['KC']['net'])
+
+    def test_game_summaries_use_eligible_plays_by_side(self):
+        rows = [play(), play(play_id='2', epa='-1'), play(play_id='3', qb_kneel='1', epa='-5'),
+                play(play_id='4', posteam='MIA', defteam='BUF', epa='0.5'), end(),
+                play(game_id='g2', posteam='KC', defteam='BUF', home_team='KC', away_team='BUF', location='Neutral'),
+                play(game_id='g2', play_id='2', posteam='BUF', defteam='KC', home_team='KC', away_team='BUF', location='Neutral'),
+                end('g2'), play(game_id='g3', home_team='NYJ', away_team='NE', posteam='NYJ', defteam='NE'), end('g3'),
+                play(game_id='live')]
+        games = aggregate(rows, 2026)['games']
+        self.assertEqual(sorted(games), ['g1', 'g2'])  # g3: the away team has no eligible play; live: unfinished
+        self.assertEqual(games['g1'], {'week': 1, 'home': 'BUF', 'away': 'MIA', 'neutral': False,
+                                       'homeEpa': 0.0, 'homeSuccess': 0.5, 'homePlays': 2,
+                                       'awayEpa': 0.5, 'awaySuccess': 1.0, 'awayPlays': 1})
+        self.assertTrue(games['g2']['neutral'])
+        self.assertEqual((games['g2']['home'], games['g2']['homePlays']), ('KC', 1))
 
     def test_filters_and_unfinished_games(self):
         rows = [play(), end()]

@@ -13,7 +13,8 @@ from zoneinfo import ZoneInfo
 
 SOURCE = 'https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{}.csv.gz'
 TEAMS = set('ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS'.split())
-REQUIRED = set('season season_type game_id play_id game_date week posteam defteam epa pass rush qb_kneel qb_spike two_point_attempt play_deleted desc'.split())
+REQUIRED = set('season season_type game_id play_id game_date week posteam defteam epa pass rush qb_kneel qb_spike two_point_attempt play_deleted desc '
+               'home_team away_team location'.split())
 QB_REQUIRED = set('qb_dropback qb_epa cpoe passer_id passer rusher_id air_yards yards_gained passing_yards '
                   'pass_attempt sack interception pass_touchdown'.split())
 SCOUTING_REQUIRED = set('yardline_100 fixed_drive fixed_drive_result third_down_converted third_down_failed no_huddle '
@@ -146,6 +147,33 @@ def entering_ranks(matchups, game_weeks, prior=None):
     return result
 
 
+def game_summaries(games, completed, matchups):
+    """{game id: each side's offensive EPA/play, success rate and plays} for completed games.
+
+    Uses the same eligible plays as the team ratings. Postgame win expectancy
+    (scripts/nfl_postgame.py) is computed from these. A game is left out when
+    either team has no eligible offensive play.
+    """
+    sides = {}
+    for (game, off, _), values in matchups.items():
+        sides.setdefault(game, {})[off] = values
+    result = {}
+    for game in sorted(completed):
+        first = games[game][0]
+        home, away = first['home_team'], first['away_team']
+        plays = sides.get(game, {})
+        if home not in plays or away not in plays:
+            continue
+        summary = {'week': int(first['week']), 'home': home, 'away': away, 'neutral': first['location'] == 'Neutral'}
+        for side, team in (('home', home), ('away', away)):
+            values = plays[team]
+            summary[f'{side}Epa'] = math.fsum(values) / len(values)
+            summary[f'{side}Success'] = sum(1 for e in values if e > 0) / len(values)
+            summary[f'{side}Plays'] = len(values)
+        result[game] = summary
+    return result
+
+
 def aggregate(rows, season, prior=None):
     games, completed, seen = {}, set(), set()
     for row in rows:
@@ -202,7 +230,7 @@ def aggregate(rows, season, prior=None):
                        'adjNet': adj_offense - adj_defense if adj_offense is not None and adj_defense is not None else None})
     return {'version': 1, 'season': season, 'throughWeek': max(int(games[g][0]['week']) for g in completed),
             'lastGameDate': max(games[g][0]['game_date'] for g in completed),
-            'gameIds': sorted(completed), 'teams': result,
+            'gameIds': sorted(completed), 'teams': result, 'games': game_summaries(games, completed, matchups),
             'enteringRanks': entering_ranks(matchups, {g: int(games[g][0]['week']) for g in completed}, prior)}
 
 

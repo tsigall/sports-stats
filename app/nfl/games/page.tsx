@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { fetchNflStandings, fetchNflWeek, nflSeason } from '@/lib/nfl-api'
 import { mergeNflEpa } from '@/lib/nfl-epa'
+import { nflPostgameModel, nflPostgameProbabilities } from '@/lib/nfl-postgame'
 import { getNflRanks } from '@/lib/nfl-rankings'
 import { readCachedNflPredictions } from '@/lib/nfl-page-cache'
 import NflSchedule from '@/components/NflSchedule'
@@ -23,6 +24,8 @@ export default async function NflGamesPage({ searchParams }: { searchParams: Pro
   ])
   const ranks = teams && slate?.season === currentSeason ? getNflRanks(mergeNflEpa(teams, currentSeason)) : undefined
   const predictions = slate ? await readCachedNflPredictions(slate.games.map(game => game.id)).catch(() => new Map()) : new Map()
+  const postgame = slate ? nflPostgameProbabilities(slate.games, slate.season, slate.seasonType, slate.week) : new Map<string, number>()
+  const check = nflPostgameModel.check
   const label = slate?.seasonType === 1 ? 'Preseason' : slate?.seasonType === 3 ? 'Postseason' : slate?.seasonType === 4 ? 'Offseason' : 'Regular season'
   const lastWeek = slate?.seasonType === 2 ? 18 : slate?.seasonType === 1 ? 4 : 5
   const href = (week: number) => `/nfl/games?season=${slate?.season}&type=${slate?.seasonType}&week=${week}`
@@ -34,8 +37,9 @@ export default async function NflGamesPage({ searchParams }: { searchParams: Pro
         <Link href="/nfl/games">Current week</Link>
         {slate.week < lastWeek && slate.seasonType !== 4 && <Link href={href(slate.week + 1)}>Next →</Link>}
       </nav>
-      {slate.games.length === 0 ? <p className="nfl-notice">No games are scheduled for this week. Check another week or return when the schedule is available.</p> : <NflSchedule games={slate.games} ranks={ranks} predictions={predictions} />}
+      {slate.games.length === 0 ? <p className="nfl-notice">No games are scheduled for this week. Check another week or return when the schedule is available.</p> : <NflSchedule games={slate.games} ranks={ranks} predictions={predictions} postgame={slate.seasonType === 2 ? postgame : undefined} />}
     </>}
     <p className="nfl-method">Source: <a href="https://www.espn.com/nfl/scoreboard">ESPN scoreboard</a>. Scores refresh on reload; cached up to 60 seconds.</p>
+    {slate?.seasonType === 2 && <p className="nfl-method">Post %: postgame win expectancy from EPA/play margin and home field, score left out. Logistic fit on {check.fitOn}, checked on {check.heldOut} (log loss {check.logLoss}; home field alone {check.homeFieldOnly.logLoss}), then refit on {nflPostgameModel.trainedOn}. Shaded when the stats favored the loser.</p>}
   </div>
 }

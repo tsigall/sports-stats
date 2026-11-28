@@ -61,6 +61,25 @@ The application imports `data/nfl-epa.json`; rebuild/redeploy after updating it.
 - A and B games use the opponent's current Adj Net rank and the location
   (`tierLimits` in `lib/nfl-team-schedule.ts`).
 
+## Postgame win expectancy
+
+- Completed games on `/nfl/games` show Post %: the chance each team had of winning given how
+  the game was played, with the score left out. `games` in `data/nfl-epa.json` holds each
+  completed game's EPA/play, success rate and plays per side (`game_summaries`), on the same
+  eligible plays as the team ratings. The scheduled refresh fills it.
+- Model: P(home win) = logistic(home x not neutral + b x EPA/play margin). No intercept, so the
+  two sides add to one; neutral sites get no home term. Coefficients and the check live in
+  `data/nfl-postgame-model.json`, written by `scripts/nfl_postgame.py` from nflverse 2019-2025.
+- Check: fit on 2019-2024, scored on 2025 (271 games): log loss 0.296, Brier 0.095, winner
+  picked 88%; home field alone 0.690. Leaving out each season in turn, 2019-2025 pooled,
+  forecasts are calibrated within a few points in every bin (log loss 0.228).
+- Success rate margin was tried and left out: it took a small negative weight and did not
+  lower held-out log loss (0.2964 against 0.2960). Turnover and fumble-recovery luck are
+  possible later inputs.
+- Refit (not part of the scheduled refresh): download `play_by_play_2019.csv.gz` to
+  `play_by_play_2025.csv.gz` into a folder, then
+  `python3 scripts/nfl_postgame.py --pbp-dir FOLDER`.
+
 ## Reliability
 
 Missing schema, duplicate plays, invalid EPA, unknown team codes, or no completed

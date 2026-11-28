@@ -83,3 +83,39 @@ it('shows stored pregame probabilities for upcoming and finished games and marks
   expect(screen.getByLabelText('Win probability unavailable')).toHaveTextContent('—')
   expect(screen.getByLabelText('Pregame BUF win probability 63%')).toHaveTextContent('BUF 63%')
 })
+
+it('shows postgame win expectancy beside the pregame number on completed games and marks a favored loser', () => {
+  const final = { ...base, state: 'post', completed: true, status: 'Final' }
+  const prediction = { gameId: 'x', homeTeamId: '2', awayTeamId: '15', homeWinProbability: 0.61 } as NflGamePrediction
+  render(<NflSchedule games={[
+    { ...final, id: 'beatdown', homeScore: '38', awayScore: '3' },
+    { ...final, id: 'unlucky', homeScore: '17', awayScore: '20' },
+    { ...final, id: 'pending', homeScore: '21', awayScore: '20' },
+    { ...base, id: 'upcoming' },
+  ]} predictions={new Map([['beatdown', prediction], ['unlucky', prediction], ['upcoming', prediction]])}
+  postgame={new Map([['beatdown', 0.998], ['unlucky', 0.82]])} />)
+  expect(screen.getByText('Pre %')).toHaveAttribute('title', expect.stringMatching(/Pregame/))
+  expect(screen.getByText('Post %')).toHaveAttribute('title', expect.stringMatching(/score left out/))
+  expect(screen.queryByText('Win %')).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Postgame BUF win expectancy 99%')).toHaveTextContent('BUF 99%')
+  const unlucky = screen.getByLabelText('Postgame BUF win expectancy 82%, BUF lost')
+  expect(unlucky).toHaveClass('nfl-schedule-postgame-upset')
+  expect(screen.getByLabelText('Postgame BUF win expectancy 99%')).not.toHaveClass('nfl-schedule-postgame-upset')
+  expect(screen.getByLabelText('Postgame win expectancy unavailable')).toHaveTextContent('—')
+  expect(screen.getAllByLabelText('Pregame BUF win probability 61%')).toHaveLength(2)
+  const upcomingRow = screen.getAllByRole('listitem').find(row => row.querySelector('a')?.getAttribute('href')?.endsWith('/upcoming'))!
+  expect(upcomingRow.querySelector('.nfl-schedule-postgame')).toHaveTextContent('')
+})
+
+it('shows the team the stats favored even when it lost on the road', () => {
+  render(<NflSchedule games={[{ ...base, id: 'road', state: 'post', completed: true, status: 'Final', homeScore: '24', awayScore: '21' }]}
+    postgame={new Map([['road', 0.3]])} />)
+  expect(screen.getByLabelText('Postgame MIA win expectancy 70%, MIA lost')).toHaveTextContent('MIA 70%')
+})
+
+it('leaves out the postgame column on weeks with no completed games', () => {
+  render(<NflSchedule games={[base]} predictions={new Map()} postgame={new Map()} />)
+  expect(screen.getByText('Win %')).toBeInTheDocument()
+  expect(screen.queryByText('Post %')).not.toBeInTheDocument()
+  expect(document.querySelector('.nfl-schedule-postgame')).toBeNull()
+})
