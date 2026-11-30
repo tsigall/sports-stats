@@ -2,7 +2,7 @@
   "version": 1,
   "season": 2026,
   "throughWeek": 12,
-  "lastGameDate": "2026-11-27",
+  "lastGameDate": "2026-11-29",
   "gameIds": [
     "2026_01_ARI_LAC",
     "2026_01_ATL_PIT",
@@ -167,11 +167,17 @@
     "2026_11_PIT_PHI",
     "2026_11_TB_DET",
     "2026_11_TEN_DAL",
+    "2026_12_ATL_MIN",
+    "2026_12_BAL_HOU",
     "2026_12_CHI_DET",
     "2026_12_DEN_PIT",
     "2026_12_GB_LA",
     "2026_12_KC_BUF",
-    "2026_12_PHI_DAL"
+    "2026_12_NO_CIN",
+    "2026_12_NYG_IND",
+    "2026_12_NYJ_MIA",
+    "2026_12_PHI_DAL",
+    "2026_12_TEN_JAX"
   ],
   "teams": [
     {
@@ -184,37 +190,37 @@
       "offPlays": 720,
       "defPlays": 704,
       "games": 11,
-      "adjOffense": -0.01677678458021221,
-      "adjDefense": 0.08319768970064412,
-      "adjNet": -0.09997447428085633
+      "adjOffense": -0.017679145780715198,
+      "adjDefense": 0.08193134754117426,
+      "adjNet": -0.09961049332188945
     },
     {
       "team": "ATL",
-      "offense": -0.06779141386970214,
-      "defense": 0.03467725057008626,
-      "net": -0.1024686644397884,
-      "offSuccess": 0.4297253634894992,
-      "defSuccess": 0.4539969834087481,
-      "offPlays": 619,
-      "defPlays": 663,
-      "games": 10,
-      "adjOffense": -0.051934449117977996,
-      "adjDefense": 0.008876525248951059,
-      "adjNet": -0.06081097436692905
+      "offense": -0.06720847172788769,
+      "defense": 0.03408277091369767,
+      "net": -0.10129124264158536,
+      "offSuccess": 0.43171806167400884,
+      "defSuccess": 0.4578146611341632,
+      "offPlays": 681,
+      "defPlays": 723,
+      "games": 11,
+      "adjOffense": -0.04017776577427301,
+      "adjDefense": 0.017568878154739242,
+      "adjNet": -0.057746643929012256
     },
     {
       "team": "BAL",
-      "offense": 0.004816595064963392,
-      "defense": 0.030662812757908747,
-      "net": -0.025846217692945355,
-      "offSuccess": 0.45534407027818447,
-      "defSuccess": 0.4553314121037464,
-      "offPlays": 683,
-      "defPlays": 694,
-      "games": 11,
-      "adjOffense": -0.02210836304896716,
-      "adjDefense": 0.031021223054237327,
-      "adjNet": -0.053129586103204486
+      "offense": 0.009588276603494744,
+      "defense": 0.0306450117111716,
+      "net": -0.021056735107676857,
+      "offSuccess": 0.45161290322580644,
+      "defSuccess": 0.45324675324675323,
+      "offPlays": 744,
+      "defPlays": 770,
+      "games": 12,
+      "adjOffense": -0.015563467138140026,
+      "adjDefense": 0.02682213957157823,
+      "adjNet": -0.042385606709718256
     },
     {
       "team": "BUF",
@@ -226,9 +232,9 @@
       "offPlays": 732,
       "defPlays": 710,
       "games": 11,
-      "adjOffense": 0.1125243790234651,
-      "adjDefense": -0.012456775630346254,
-      "adjNet": 0.12498115465381135
+      "adjOffense": 0.11314035044495874,
+      "adjDefense": -0.012596795249770152,
+      "adjNet": 0.12573714569472888
     },
     {
       "team": "CAR",
@@ -240,9 +246,9 @@
       "offPlays": 688,
       "defPlays": 677,
       "games": 10,
-      "adjOffense": 0.03603244856106132,
-      "adjDefense": 0.059187586302818826,
-      "adjNet": -0.02315513774175751
+      "adjOffense": 0.037939350726030094,
+      "adjDefense": 0.057036991240698845,
+      "adjNet": -0.01909764051466875
     },
     {
       "team": "CHI",
@@ -254,23 +260,23 @@
       "offPlays": 782,
       "defPlays": 637,
       "games": 11,
-      "adjOffense": 0.05286495643435045,
-      "adjDefense": 0.0012338378604483298,
-      "adjNet": 0.05163111857390212
+      "adjOffense": 0.05465648325456683,
+      "adjDefense": -0.00077967338621029,
+      "adjNet": 0.05543615664077712
     },
     {
       "team": "CIN",
-      "offense": 0.15619330682668087,
-      "defense": 0.01495491052129127,
-      "net": 0.1412383963053896,
-      "offSuccess": 0.5161290322580645,
-      "defSuccess": 0.4635658914728682,
-      "offPlays": 620,
-      "defPlays": 645,
-      "games": 10,
-      "adjOffense": 0.17247752534330024,
-      "adjDefense": 0.04878062650615539,
-      "adjNet": 0.12369689883714485
+      "offense": 0.1482627287119808,
+      "defense": 0.010308512454653328,
+      "net": 0.13795421625732746,
+      "offSuccess": 0.5051698670605613,
+      "defSuccess": 0.45454545454545453,
+      "offPlays": 677,
+      "defPlays": 715,
+      "games": 11,
+      "adjOffense": 0.159856390298063,
+      "adjDefense": 0.04558072912349827,
+      "adjNet": 0.11427566117456474
     },
     {
       "team": "CLE",
@@ -282,9 +288,9 @@
       "offPlays": 644,
       "defPlays": 650,
       "games": 10,
-      "adjOffense": -0.03931210054108977,
-      "adjDefense": 0.015702105696149847,
-      "adjNet": -0.05501420623723962
+      "adjOffense": -0.03643051867695697,
+      "adjDefense": 0.015050088433310531,
+      "adjNet": -0.0514806071102675
     },
     {
       "team": "DAL",
@@ -296,9 +302,9 @@
       "offPlays": 838,
       "defPlays": 793,
       "games": 12,
-      "adjOffense": 0.1390717857341274,
-      "adjDefense": 0.16205785889519841,
-      "adjNet": -0.022986073161071013
+      "adjOffense": 0.13821947764145817,
+      "adjDefense": 0.15978203356591983,
+      "adjNet": -0.021562555924461657
     },
     {
       "team": "DEN",
@@ -310,9 +316,9 @@
       "offPlays": 695,
       "defPlays": 753,
       "games": 11,
-      "adjOffense": 0.012491478658344466,
-      "adjDefense": -0.03913511272847553,
-      "adjNet": 0.05162659138681999
+      "adjOffense": 0.01187455667605634,
+      "adjDefense": -0.03964711483638894,
+      "adjNet": 0.051521671512445286
     },
     {
       "team": "DET",
@@ -324,9 +330,9 @@
       "offPlays": 731,
       "defPlays": 743,
       "games": 11,
-      "adjOffense": 0.14118015707908657,
-      "adjDefense": 0.09326978692098928,
-      "adjNet": 0.04791037015809729
+      "adjOffense": 0.14452056568707525,
+      "adjDefense": 0.09398444363798757,
+      "adjNet": 0.05053612204908768
     },
     {
       "team": "GB",
@@ -338,51 +344,51 @@
       "offPlays": 684,
       "defPlays": 753,
       "games": 11,
-      "adjOffense": 0.011054725174713325,
-      "adjDefense": -0.017489785411299884,
-      "adjNet": 0.02854451058601321
+      "adjOffense": 0.010445537263720876,
+      "adjDefense": -0.02115365524135436,
+      "adjNet": 0.03159919250507524
     },
     {
       "team": "HOU",
-      "offense": 0.0624395134981297,
-      "defense": 0.0033139571716283003,
-      "net": 0.0591255563265014,
-      "offSuccess": 0.4325153374233129,
-      "defSuccess": 0.4166666666666667,
-      "offPlays": 652,
-      "defPlays": 648,
-      "games": 10,
-      "adjOffense": 0.04512175560318647,
-      "adjDefense": 0.012734218709696692,
-      "adjNet": 0.03238753689348978
+      "offense": 0.059103337588453334,
+      "defense": 0.008450476178907236,
+      "net": 0.0506528614095461,
+      "offSuccess": 0.4326923076923077,
+      "defSuccess": 0.41607898448519043,
+      "offPlays": 728,
+      "defPlays": 709,
+      "games": 11,
+      "adjOffense": 0.0397557404082373,
+      "adjDefense": 0.016957401879955012,
+      "adjNet": 0.02279833852828229
     },
     {
       "team": "IND",
-      "offense": -0.11009053026994303,
-      "defense": 0.04271174104794329,
-      "net": -0.15280227131788632,
-      "offSuccess": 0.41260744985673353,
-      "defSuccess": 0.43085880640465796,
-      "offPlays": 698,
-      "defPlays": 687,
-      "games": 11,
-      "adjOffense": -0.11013720158170268,
-      "adjDefense": 0.036513438677256815,
-      "adjNet": -0.1466506402589595
+      "offense": -0.0989526065952526,
+      "defense": 0.047959030413821206,
+      "net": -0.1469116370090738,
+      "offSuccess": 0.4120734908136483,
+      "defSuccess": 0.43454790823211875,
+      "offPlays": 762,
+      "defPlays": 741,
+      "games": 12,
+      "adjOffense": -0.0995675844228345,
+      "adjDefense": 0.04423817032838036,
+      "adjNet": -0.14380575475121488
     },
     {
       "team": "JAX",
-      "offense": 0.09686526701554994,
-      "defense": -0.08004100892178882,
-      "net": 0.17690627593733876,
-      "offSuccess": 0.4696485623003195,
-      "defSuccess": 0.4110929853181077,
-      "offPlays": 626,
-      "defPlays": 613,
-      "games": 10,
-      "adjOffense": 0.08319834391927866,
-      "adjDefense": -0.061721938536336104,
-      "adjNet": 0.14492028245561478
+      "offense": 0.10315364800160375,
+      "defense": -0.07259255476048977,
+      "net": 0.17574620276209352,
+      "offSuccess": 0.47076023391812866,
+      "defSuccess": 0.41874084919472915,
+      "offPlays": 684,
+      "defPlays": 683,
+      "games": 11,
+      "adjOffense": 0.08024889166692581,
+      "adjDefense": -0.05104184915123457,
+      "adjNet": 0.1312907408181604
     },
     {
       "team": "KC",
@@ -394,9 +400,9 @@
       "offPlays": 688,
       "defPlays": 725,
       "games": 11,
-      "adjOffense": 0.11716563576137405,
-      "adjDefense": -0.046176097965430055,
-      "adjNet": 0.1633417337268041
+      "adjOffense": 0.11725321205003769,
+      "adjDefense": -0.04707385893782089,
+      "adjNet": 0.1643270709878586
     },
     {
       "team": "LA",
@@ -408,9 +414,9 @@
       "offPlays": 769,
       "defPlays": 651,
       "games": 11,
-      "adjOffense": 0.07200502703383642,
-      "adjDefense": -0.07962302864106563,
-      "adjNet": 0.15162805567490206
+      "adjOffense": 0.07159488747438204,
+      "adjDefense": -0.0804575465799722,
+      "adjNet": 0.15205243405435426
     },
     {
       "team": "LAC",
@@ -422,9 +428,9 @@
       "offPlays": 644,
       "defPlays": 626,
       "games": 10,
-      "adjOffense": -0.10115468175672696,
-      "adjDefense": 0.03042516608381679,
-      "adjNet": -0.13157984784054375
+      "adjOffense": -0.09982871740305484,
+      "adjDefense": 0.030029844817227622,
+      "adjNet": -0.12985856222028247
     },
     {
       "team": "LV",
@@ -436,37 +442,37 @@
       "offPlays": 702,
       "defPlays": 720,
       "games": 11,
-      "adjOffense": 0.03355735327676623,
-      "adjDefense": 0.07100084272441932,
-      "adjNet": -0.03744348944765309
+      "adjOffense": 0.036966999539018164,
+      "adjDefense": 0.07261487433206677,
+      "adjNet": -0.03564787479304861
     },
     {
       "team": "MIA",
-      "offense": -0.06328762873675482,
-      "defense": 0.059366889558382416,
-      "net": -0.12265451829513724,
-      "offSuccess": 0.38666666666666666,
-      "defSuccess": 0.4795417348608838,
-      "offPlays": 600,
-      "defPlays": 611,
-      "games": 10,
-      "adjOffense": -0.07008797421605517,
-      "adjDefense": 0.017290533478521115,
-      "adjNet": -0.08737850769457628
+      "offense": -0.07545272187219426,
+      "defense": 0.05094473883559402,
+      "net": -0.1263974607077883,
+      "offSuccess": 0.38244047619047616,
+      "defSuccess": 0.473604826546003,
+      "offPlays": 672,
+      "defPlays": 663,
+      "games": 11,
+      "adjOffense": -0.08702314583503176,
+      "adjDefense": 0.011758165145252275,
+      "adjNet": -0.09878131098028403
     },
     {
       "team": "MIN",
-      "offense": -0.0883567091583708,
-      "defense": -0.08612882718332779,
-      "net": -0.0022278819750430057,
-      "offSuccess": 0.40894039735099336,
-      "defSuccess": 0.38943894389438943,
-      "offPlays": 604,
-      "defPlays": 606,
-      "games": 10,
-      "adjOffense": -0.07674207241590125,
-      "adjDefense": -0.09911567354005255,
-      "adjNet": 0.022373601124151293
+      "offense": -0.07788648507382491,
+      "defense": -0.08383256487191995,
+      "net": 0.005946079798095041,
+      "offSuccess": 0.4171686746987952,
+      "defSuccess": 0.39520958083832336,
+      "offPlays": 664,
+      "defPlays": 668,
+      "games": 11,
+      "adjOffense": -0.0649411816496472,
+      "adjDefense": -0.09055146540866206,
+      "adjNet": 0.025610283759014862
     },
     {
       "team": "NE",
@@ -478,51 +484,51 @@
       "offPlays": 628,
       "defPlays": 624,
       "games": 10,
-      "adjOffense": 0.03692913989264798,
-      "adjDefense": 0.03670276093544224,
-      "adjNet": 0.00022637895720574452
+      "adjOffense": 0.03811826915094818,
+      "adjDefense": 0.037714074764825314,
+      "adjNet": 0.0004041943861228664
     },
     {
       "team": "NO",
-      "offense": -0.028164093132890415,
-      "defense": 0.049010651319140404,
-      "net": -0.07717474445203082,
-      "offSuccess": 0.42752562225475843,
-      "defSuccess": 0.4670750382848392,
-      "offPlays": 683,
-      "defPlays": 653,
-      "games": 10,
-      "adjOffense": -0.03263369103129564,
-      "adjDefense": 0.058693630647675604,
-      "adjNet": -0.09132732167897124
+      "offense": -0.028567604901620042,
+      "defense": 0.050053482277278225,
+      "net": -0.07862108717889826,
+      "offSuccess": 0.42231075697211157,
+      "defSuccess": 0.46056338028169014,
+      "offPlays": 753,
+      "defPlays": 710,
+      "games": 11,
+      "adjOffense": -0.037620525385437836,
+      "adjDefense": 0.04250115410426897,
+      "adjNet": -0.0801216794897068
     },
     {
       "team": "NYG",
-      "offense": 0.011147510672048912,
-      "defense": -0.008262726462944339,
-      "net": 0.01941023713499325,
-      "offSuccess": 0.4270833333333333,
-      "defSuccess": 0.4301412872841444,
-      "offPlays": 672,
-      "defPlays": 637,
-      "games": 10,
-      "adjOffense": -0.013146679377951456,
-      "adjDefense": -0.0034366725459924843,
-      "adjNet": -0.009710006831958972
+      "offense": 0.018850967780056942,
+      "defense": -0.005452286525046769,
+      "net": 0.02430325430510371,
+      "offSuccess": 0.43112947658402206,
+      "defSuccess": 0.42796005706134094,
+      "offPlays": 726,
+      "defPlays": 701,
+      "games": 11,
+      "adjOffense": -0.004711482652600168,
+      "adjDefense": 0.010365821797161709,
+      "adjNet": -0.015077304449761877
     },
     {
       "team": "NYJ",
-      "offense": 0.01262979307451696,
-      "defense": 0.0910250888218502,
-      "net": -0.07839529574733324,
-      "offSuccess": 0.46597633136094674,
-      "defSuccess": 0.49358059914407987,
-      "offPlays": 676,
-      "defPlays": 701,
-      "games": 11,
-      "adjOffense": 0.0012973343232037737,
-      "adjDefense": 0.08509942493314389,
-      "adjNet": -0.08380209060994011
+      "offense": 0.00829798412939649,
+      "defense": 0.06607624244250368,
+      "net": -0.05777825831310719,
+      "offSuccess": 0.46153846153846156,
+      "defSuccess": 0.4799482535575679,
+      "offPlays": 728,
+      "defPlays": 773,
+      "games": 12,
+      "adjOffense": -0.0011862268383213265,
+      "adjDefense": 0.06953861670886456,
+      "adjNet": -0.07072484354718589
     },
     {
       "team": "PHI",
@@ -534,9 +540,9 @@
       "offPlays": 677,
       "defPlays": 763,
       "games": 11,
-      "adjOffense": -0.08929232977032825,
-      "adjDefense": 0.03725633236514089,
-      "adjNet": -0.12654866213546914
+      "adjOffense": -0.09058584546758053,
+      "adjDefense": 0.03595060054457418,
+      "adjNet": -0.1265364460121547
     },
     {
       "team": "PIT",
@@ -548,9 +554,9 @@
       "offPlays": 695,
       "defPlays": 689,
       "games": 11,
-      "adjOffense": -0.014199434581323353,
-      "adjDefense": -0.028631122233430256,
-      "adjNet": 0.014431687652106904
+      "adjOffense": -0.013526396549752306,
+      "adjDefense": -0.028788359271535436,
+      "adjNet": 0.01526196272178313
     },
     {
       "team": "SEA",
@@ -562,9 +568,9 @@
       "offPlays": 637,
       "defPlays": 609,
       "games": 10,
-      "adjOffense": -0.0178789481735369,
-      "adjDefense": -0.08056132483879565,
-      "adjNet": 0.06268237666525875
+      "adjOffense": -0.017439026905945742,
+      "adjDefense": -0.08106642841502902,
+      "adjNet": 0.06362740150908328
     },
     {
       "team": "SF",
@@ -576,9 +582,9 @@
       "offPlays": 600,
       "defPlays": 657,
       "games": 10,
-      "adjOffense": 0.20293423610280972,
-      "adjDefense": -0.0030494450362306058,
-      "adjNet": 0.20598368113904034
+      "adjOffense": 0.20200017260119138,
+      "adjDefense": -0.0038147336179677983,
+      "adjNet": 0.20581490621915918
     },
     {
       "team": "TB",
@@ -590,23 +596,23 @@
       "offPlays": 651,
       "defPlays": 594,
       "games": 10,
-      "adjOffense": -0.06726414233500867,
-      "adjDefense": -0.09669350133030696,
-      "adjNet": 0.02942935899529829
+      "adjOffense": -0.06793947077261593,
+      "adjDefense": -0.09872913620224155,
+      "adjNet": 0.03078966542962562
     },
     {
       "team": "TEN",
-      "offense": -0.04162245257799271,
-      "defense": 0.11679141953708251,
-      "net": -0.1584138721150752,
-      "offSuccess": 0.4504201680672269,
-      "defSuccess": 0.4956521739130435,
-      "offPlays": 595,
-      "defPlays": 690,
-      "games": 10,
-      "adjOffense": -0.06202351911448134,
-      "adjDefense": 0.12004880722651526,
-      "adjNet": -0.1820723263409966
+      "offense": -0.03801644468611072,
+      "defense": 0.12099668123255299,
+      "net": -0.1590131259186637,
+      "offSuccess": 0.45413533834586467,
+      "defSuccess": 0.4946524064171123,
+      "offPlays": 665,
+      "defPlays": 748,
+      "games": 11,
+      "adjOffense": -0.050117344479628664,
+      "adjDefense": 0.11856088914173196,
+      "adjNet": -0.16867823362136064
     },
     {
       "team": "WAS",
@@ -618,9 +624,9 @@
       "offPlays": 646,
       "defPlays": 653,
       "games": 10,
-      "adjOffense": 0.0026468240001836694,
-      "adjDefense": 0.03673328292967808,
-      "adjNet": -0.034086458929494405
+      "adjOffense": -3.490865340681882e-05,
+      "adjDefense": 0.03497326449208635,
+      "adjNet": -0.03500817314549317
     }
   ],
   "games": {
@@ -2580,6 +2586,30 @@
       "awaySuccess": 0.582089552238806,
       "awayPlays": 67
     },
+    "2026_12_ATL_MIN": {
+      "week": 12,
+      "home": "MIN",
+      "away": "ATL",
+      "neutral": false,
+      "homeEpa": 0.027513770710603777,
+      "homeSuccess": 0.5,
+      "homePlays": 60,
+      "awayEpa": -0.061388452602353136,
+      "awaySuccess": 0.45161290322580644,
+      "awayPlays": 62
+    },
+    "2026_12_BAL_HOU": {
+      "week": 12,
+      "home": "HOU",
+      "away": "BAL",
+      "neutral": false,
+      "homeEpa": 0.03048246004754554,
+      "homeSuccess": 0.4342105263157895,
+      "homePlays": 76,
+      "awayEpa": 0.0630154649775425,
+      "awaySuccess": 0.4098360655737705,
+      "awayPlays": 61
+    },
     "2026_12_CHI_DET": {
       "week": 12,
       "home": "DET",
@@ -2628,6 +2658,42 @@
       "awaySuccess": 0.4339622641509434,
       "awayPlays": 53
     },
+    "2026_12_NO_CIN": {
+      "week": 12,
+      "home": "CIN",
+      "away": "NO",
+      "neutral": false,
+      "homeEpa": 0.06200030009594486,
+      "homeSuccess": 0.38596491228070173,
+      "homePlays": 57,
+      "awayEpa": -0.03250472687365343,
+      "awaySuccess": 0.37142857142857144,
+      "awayPlays": 70
+    },
+    "2026_12_NYG_IND": {
+      "week": 12,
+      "home": "IND",
+      "away": "NYG",
+      "neutral": false,
+      "homeEpa": 0.022520373481839988,
+      "homeSuccess": 0.40625,
+      "homePlays": 64,
+      "awayEpa": 0.11471621179082357,
+      "awaySuccess": 0.48148148148148145,
+      "awayPlays": 54
+    },
+    "2026_12_NYJ_MIA": {
+      "week": 12,
+      "home": "MIA",
+      "away": "NYJ",
+      "neutral": false,
+      "homeEpa": -0.1768284980008563,
+      "homeSuccess": 0.3472222222222222,
+      "homePlays": 72,
+      "awayEpa": -0.04801553215716962,
+      "awaySuccess": 0.40384615384615385,
+      "awayPlays": 52
+    },
     "2026_12_PHI_DAL": {
       "week": 12,
       "home": "DAL",
@@ -2639,6 +2705,18 @@
       "awayEpa": 0.1464975179928576,
       "awaySuccess": 0.47368421052631576,
       "awayPlays": 57
+    },
+    "2026_12_TEN_JAX": {
+      "week": 12,
+      "home": "JAX",
+      "away": "TEN",
+      "neutral": false,
+      "homeEpa": 0.17102479450625344,
+      "homeSuccess": 0.4827586206896552,
+      "homePlays": 58,
+      "awayEpa": -0.007365377605113832,
+      "awaySuccess": 0.4857142857142857,
+      "awayPlays": 70
     }
   },
   "enteringRanks": {
@@ -3055,25 +3133,25 @@
       "ATL": 24,
       "BAL": 22,
       "BUF": 5,
-      "CAR": 19,
+      "CAR": 18,
       "CHI": 8,
       "CIN": 6,
       "CLE": 23,
-      "DAL": 18,
+      "DAL": 19,
       "DEN": 9,
       "DET": 10,
-      "GB": 13,
-      "HOU": 11,
+      "GB": 11,
+      "HOU": 14,
       "IND": 31,
       "JAX": 4,
       "KC": 2,
       "LA": 3,
       "LAC": 30,
       "LV": 21,
-      "MIA": 26,
-      "MIN": 14,
+      "MIA": 27,
+      "MIN": 13,
       "NE": 16,
-      "NO": 27,
+      "NO": 26,
       "NYG": 17,
       "NYJ": 25,
       "PHI": 29,
@@ -3086,5 +3164,5 @@
     }
   },
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-11-29T18:28:38.892685+00:00"
+  "generatedAt": "2026-11-30T00:48:13.714030+00:00"
 }
