@@ -5,171 +5,171 @@
   "week": 14,
   "completedGames": 193,
   "results": 1016,
-  "lines": 207,
-  "homeFieldPoints": 1.3087,
+  "lines": 208,
+  "homeFieldPoints": 1.3066,
   "marginSd": 13.5,
   "teams": [
     {
       "team": "ARI",
-      "rating": -6.9614,
-      "sd": 2.6574
+      "rating": -6.9783,
+      "sd": 2.6569
     },
     {
       "team": "ATL",
-      "rating": -3.4077,
+      "rating": -3.4346,
       "sd": 2.5421
     },
     {
       "team": "BAL",
-      "rating": -1.2373,
-      "sd": 2.6043
+      "rating": -1.2354,
+      "sd": 2.6042
     },
     {
       "team": "BUF",
-      "rating": 6.5851,
-      "sd": 2.5055
+      "rating": 6.608,
+      "sd": 2.5053
     },
     {
       "team": "CAR",
-      "rating": -1.2242,
+      "rating": -1.2573,
       "sd": 2.5278
     },
     {
       "team": "CHI",
-      "rating": 5.9853,
-      "sd": 2.5056
+      "rating": 5.9813,
+      "sd": 2.5055
     },
     {
       "team": "CIN",
-      "rating": 3.0681,
+      "rating": 3.0692,
       "sd": 2.4879
     },
     {
       "team": "CLE",
-      "rating": -2.2247,
-      "sd": 2.5606
+      "rating": -2.2279,
+      "sd": 2.5604
     },
     {
       "team": "DAL",
-      "rating": 0.36,
-      "sd": 2.6665
+      "rating": 0.3175,
+      "sd": 2.6631
     },
     {
       "team": "DEN",
-      "rating": 3.5235,
-      "sd": 2.526
+      "rating": 3.519,
+      "sd": 2.5255
     },
     {
       "team": "DET",
-      "rating": 3.1189,
+      "rating": 3.1197,
       "sd": 2.487
     },
     {
       "team": "GB",
-      "rating": 2.2443,
+      "rating": 2.2366,
       "sd": 2.5448
     },
     {
       "team": "HOU",
-      "rating": 3.3211,
-      "sd": 2.4999
+      "rating": 3.3426,
+      "sd": 2.4991
     },
     {
       "team": "IND",
-      "rating": -4.9978,
-      "sd": 2.6252
+      "rating": -4.9618,
+      "sd": 2.6209
     },
     {
       "team": "JAX",
-      "rating": 5.7643,
-      "sd": 2.5034
+      "rating": 5.7978,
+      "sd": 2.5012
     },
     {
       "team": "KC",
-      "rating": 5.0807,
-      "sd": 2.4886
+      "rating": 5.0712,
+      "sd": 2.4876
     },
     {
       "team": "LA",
-      "rating": 4.0021,
-      "sd": 2.5358
+      "rating": 3.9948,
+      "sd": 2.5357
     },
     {
       "team": "LAC",
-      "rating": -4.9131,
-      "sd": 2.5051
+      "rating": -4.8993,
+      "sd": 2.5044
     },
     {
       "team": "LV",
-      "rating": -4.0993,
-      "sd": 2.615
+      "rating": -4.112,
+      "sd": 2.6132
     },
     {
       "team": "MIA",
-      "rating": -9.1443,
+      "rating": -9.1347,
       "sd": 2.5076
     },
     {
       "team": "MIN",
-      "rating": 3.3831,
+      "rating": 3.2095,
       "sd": 2.4951
     },
     {
       "team": "NE",
-      "rating": -0.0536,
+      "rating": 0.1216,
       "sd": 2.5402
     },
     {
       "team": "NO",
-      "rating": -4.1831,
-      "sd": 2.5332
+      "rating": -4.1909,
+      "sd": 2.5331
     },
     {
       "team": "NYG",
-      "rating": -1.229,
-      "sd": 2.7099
+      "rating": -0.9687,
+      "sd": 2.5275
     },
     {
       "team": "NYJ",
-      "rating": -3.6938,
-      "sd": 2.6371
+      "rating": -3.6836,
+      "sd": 2.6369
     },
     {
       "team": "PHI",
-      "rating": -3.2916,
-      "sd": 2.5533
+      "rating": -3.2755,
+      "sd": 2.5521
     },
     {
       "team": "PIT",
-      "rating": 0.4023,
-      "sd": 2.504
+      "rating": 0.4162,
+      "sd": 2.5038
     },
     {
       "team": "SEA",
-      "rating": 5.9895,
-      "sd": 2.7502
+      "rating": 5.7152,
+      "sd": 2.565
     },
     {
       "team": "SF",
-      "rating": 6.1149,
+      "rating": 6.0936,
       "sd": 2.5228
     },
     {
       "team": "TB",
-      "rating": -0.6026,
+      "rating": -0.6112,
       "sd": 2.5402
     },
     {
       "team": "TEN",
-      "rating": -6.1714,
-      "sd": 2.5236
+      "rating": -6.1582,
+      "sd": 2.5233
     },
     {
       "team": "WAS",
-      "rating": -1.5084,
-      "sd": 2.5063
+      "rating": -1.4846,
+      "sd": 2.5045
     }
   ],
   "source": "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv",
-  "generatedAt": "2026-12-08T04:29:21.315745+00:00"
+  "generatedAt": "2026-12-08T18:49:22.845425+00:00"
 }
