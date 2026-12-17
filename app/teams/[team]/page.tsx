@@ -181,7 +181,7 @@ export default async function TeamPage({ params }: Props) {
   const lastTen = { w: 0, l: 0 }
   if (recentGames.length > 0) {
     const outcome = (g: typeof recentGames[0]) =>
-      (g.homeTeamId === teamId ? (g.homeScore ?? 0) >= (g.awayScore ?? 0) : (g.awayScore ?? 0) >= (g.homeScore ?? 0))
+      (g.homeTeamId === teamId ? g.homeScore > g.awayScore : g.awayScore > g.homeScore)
         ? 'W' : 'L'
     const first = outcome(recentGames[0])
     let count = 0
@@ -302,8 +302,8 @@ export default async function TeamPage({ params }: Props) {
               const isHome = game.homeTeamId === teamId
               const opponentAbbrev = isHome ? game.awayTeamAbbreviation : game.homeTeamAbbreviation
               const opponentName = isHome ? game.awayTeamName : game.homeTeamName
-              const myScore = isHome ? (game.homeScore ?? 0) : (game.awayScore ?? 0)
-              const theirScore = isHome ? (game.awayScore ?? 0) : (game.homeScore ?? 0)
+              const myScore = isHome ? game.homeScore : game.awayScore
+              const theirScore = isHome ? game.awayScore : game.homeScore
               const won = myScore > theirScore
               return (
                 <tr key={game.gameId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>

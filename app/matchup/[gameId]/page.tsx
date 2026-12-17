@@ -4,6 +4,7 @@ import { Suspense, type ComponentProps } from 'react'
 import { notFound } from 'next/navigation'
 import {
   fetchGameById,
+  isUnplayedGame,
   fetchAllTeamBattingStats,
   fetchAllTeamPitchingStats,
   fetchStandings,
@@ -192,6 +193,14 @@ export default async function MatchupPage({ params }: Props) {
   ])
 
   if (!game) notFound()
+  if (isUnplayedGame(game)) {
+    return (
+      <div className="page-heading-row">
+        <h1 className="page-heading">{game.awayTeamName} @ {game.homeTeamName}</h1>
+        <span className="page-heading-hint">{formatGameDate(game.gameDate)} · {game.detailedState}</span>
+      </div>
+    )
+  }
 
   const homeBatting = allBatting.find(b => b.teamId === game.homeTeamId)
   const awayBatting = allBatting.find(b => b.teamId === game.awayTeamId)
@@ -457,7 +466,7 @@ export default async function MatchupPage({ params }: Props) {
         <thead>
           <tr>
             <th className="col-sticky th-left"></th>
-            <th title="Adjusted Run Margin per game — runs better than an average team">AdjRM/G</th>
+            <th title="Park-adjusted run margin per game">AdjRM/G</th>
             <th title="Offense rating: park-adjusted runs scored per game">Off</th>
             <th title="Pitching rating: park-adjusted runs allowed per game (lower is better)">Pit</th>
             <th>W-L</th>

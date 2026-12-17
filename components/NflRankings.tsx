@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
+import { useSyncExternalStore, type CSSProperties } from 'react'
 import Link from 'next/link'
 import type { NflEpaTeam } from '@/lib/nfl-epa'
 import { formatNflRecord, nflTeamHref } from '../lib/nfl-api'
@@ -21,11 +21,37 @@ const columns: [Sort, string, string, string][] = [
 const moreColumns: Sort[] = ['offSuccess', 'defSuccess']
 const phoneSet = (key: Sort) => `${moreColumns.includes(key) ? 'col-more' : 'col-core'}${key === 'margin' ? ' col-diff' : ''}`
 
+// Keep the default table in the static HTML, then read the shared URL on hydration.
+function subscribeToView(refresh: () => void) {
+  window.addEventListener('popstate', refresh)
+  window.addEventListener('nfl-view-change', refresh)
+  return () => {
+    window.removeEventListener('popstate', refresh)
+    window.removeEventListener('nfl-view-change', refresh)
+  }
+}
+
+function replaceView(changes: Record<string, string | null>) {
+  const url = new URL(window.location.href)
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null) url.searchParams.delete(key)
+    else url.searchParams.set(key, value)
+  }
+  window.history.replaceState(null, '', url.href)
+  // replaceState does not emit popstate.
+  window.dispatchEvent(new Event('nfl-view-change'))
+}
+
 export default function NflRankings({ teams, title, dataThrough }: { teams: NflEpaTeam[]; title: string; dataThrough?: string }) {
-  const [conference, setConference] = useState('All')
-  const [sort, setSort] = useState<Sort>('adjNet')
-  const [ascending, setAscending] = useState(false)
-  const [more, setMore] = useState(false)
+  const search = useSyncExternalStore(subscribeToView, () => window.location.search, () => '')
+  const params = new URLSearchParams(search)
+  const conf = params.get('conference')
+  const conference = conf === 'AFC' || conf === 'NFC' ? conf : 'All'
+  const requested = params.get('sort')
+  const sort = requested === 'wins' ? 'wins' : columns.find(([key]) => key === requested)?.[0] ?? 'adjNet'
+  const direction = params.get('dir')
+  const ascending = direction === 'asc' || (direction !== 'desc' && lowerIsBetter.includes(sort))
+  const more = params.get('more') === '1'
   const ranks = new Map<Sort, Map<string, number | null>>(
     (['wins', ...columns.map(([key]) => key)] as Sort[]).map(key => [
       key,
@@ -39,8 +65,11 @@ export default function NflRankings({ teams, title, dataThrough }: { teams: NflE
     return (ascending ? av - bv : bv - av) || a.name.localeCompare(b.name)
   })
   function changeSort(key: Sort) {
-    setAscending(sort === key ? !ascending : lowerIsBetter.includes(key))
-    setSort(key)
+    const nextAscending = sort === key ? !ascending : lowerIsBetter.includes(key)
+    replaceView({
+      sort: key === 'adjNet' ? null : key,
+      dir: nextAscending === lowerIsBetter.includes(key) ? null : nextAscending ? 'asc' : 'desc',
+    })
   }
   function format(team: NflEpaTeam, key: Sort) {
     const value = team[key]
@@ -68,9 +97,9 @@ export default function NflRankings({ teams, title, dataThrough }: { teams: NflE
       {dataThrough && <span className="nfl-bar-tag">Thru {dataThrough}</span>}
       <div className="nfl-bar-controls">
         <div className="nfl-filters" role="group" aria-label="Filter by conference">
-          {['All', 'AFC', 'NFC'].map(c => <button key={c} aria-pressed={conference === c} aria-label={c === 'All' ? 'All 32 teams' : c} onClick={() => setConference(c)}>{c}</button>)}
+          {['All', 'AFC', 'NFC'].map(c => <button key={c} aria-pressed={conference === c} aria-label={c === 'All' ? 'All 32 teams' : c} onClick={() => replaceView({ conference: c === 'All' ? null : c })}>{c}</button>)}
         </div>
-        <button className="nfl-more-toggle" aria-pressed={more} onClick={() => setMore(!more)}>More</button>
+        <button className="nfl-more-toggle" aria-pressed={more} onClick={() => replaceView({ more: more ? null : '1' })}>More</button>
       </div>
     </div>
     <table className={`data-table nfl-table nfl-epa-table nfl-rank-table table-sticky${more ? ' show-more' : ''}`}>

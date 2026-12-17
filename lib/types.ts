@@ -43,7 +43,7 @@ export interface TeamMetrics {
   pythWins: number              // Pythagorean expected wins (RS^1.83 / (RS^1.83 + RA^1.83) * G)
   adjRunsScoredPerGame: number  // park-adjusted runs scored per game (offense rating)
   adjRunsAllowedPerGame: number // park-adjusted runs allowed per game (pitching rating — lower is better)
-  adjRunMarginPerGame: number   // headline: adjRunsScored - adjRunsAllowed, "runs better than average per game"
+  adjRunMarginPerGame: number   // park-adjusted run margin per game
   winPctVsAvg: number           // Pythagorean expected win% vs a league-average team (0–1)
 }
 
@@ -53,6 +53,7 @@ export interface ScheduleGame {
   gameDate: string              // ISO date string, e.g. "2025-04-15"
   gameTime: string              // e.g. "7:10 PM ET"
   status: string                // e.g. "Preview", "Final", "In Progress"
+  detailedState?: string
   homeTeamId: number
   homeTeamName: string
   homeTeamAbbreviation: string

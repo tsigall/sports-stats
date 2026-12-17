@@ -27,7 +27,7 @@ export async function buildProjectionInputs(teams: TeamMetrics[]): Promise<Proje
   const remainingMap = new Map<number, RemainingGame>()
   for (const sched of teamSchedules) {
     for (const g of sched) {
-      if (g.homeScore !== undefined || g.awayScore !== undefined) continue // already played
+      if (g.status !== 'Preview') continue
       if (!remainingMap.has(g.gameId)) {
         remainingMap.set(g.gameId, { homeTeamId: g.homeTeamId, awayTeamId: g.awayTeamId })
       }

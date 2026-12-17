@@ -159,6 +159,7 @@ export function parseSchedule(apiResponse: any): ScheduleGame[] {
         gameDate,
         gameTime,
         status: game.status?.abstractGameState ?? 'Unknown',
+        detailedState: game.status?.detailedState,
         homeTeamId: homeId,
         homeTeamName: game.teams.home.team.name,
         homeTeamAbbreviation: ID_TO_ABBREV[homeId] ?? '',
@@ -286,6 +287,19 @@ export async function fetchStandingsWithDivisions(): Promise<Record<number, Stan
   return result
 }
 
+// MLB can mark games that never took place as Final, sometimes with placeholder scores.
+export function isUnplayedGame(game: ScheduleGame): boolean {
+  return /^(postponed|cancelled|canceled)$/i.test(game.detailedState ?? '')
+}
+
+type CompletedGame = ScheduleGame & { homeScore: number; awayScore: number }
+
+function isCompletedGame(game: ScheduleGame): game is CompletedGame {
+  return game.status === 'Final' && !isUnplayedGame(game)
+    && Number.isFinite(game.homeScore) && Number.isFinite(game.awayScore)
+    && game.homeScore !== game.awayScore
+}
+
 // Fetch schedule for a given date (YYYY-MM-DD)
 export async function fetchScheduleForDate(date: string): Promise<ScheduleGame[]> {
   const res = await fetch(
@@ -293,7 +307,7 @@ export async function fetchScheduleForDate(date: string): Promise<ScheduleGame[]
     { next: { revalidate: 1800 } }
   )
   const data = await res.json()
-  return parseSchedule(data)
+  return parseSchedule(data).filter(game => game.status === 'Final' ? isCompletedGame(game) : !isUnplayedGame(game))
 }
 
 // Fetch upcoming schedule for a team from today through end of season
@@ -305,7 +319,7 @@ export async function fetchTeamSchedule(teamId: number): Promise<ScheduleGame[]>
     { next: { revalidate: 3600 } }
   )
   const data = await res.json()
-  return parseSchedule(data)
+  return parseSchedule(data).filter(game => !isUnplayedGame(game))
 }
 
 // Shared helper: fetch one pitcher's season stats and compute FIP/WAR
@@ -602,32 +616,7 @@ export async function fetchGameById(gameId: number): Promise<ScheduleGame | null
     { next: { revalidate: 1800 } }
   )
   const data = await res.json()
-  const game = data.dates?.[0]?.games?.[0]
-  if (!game) return null
-
-  const timeUtc = new Date(game.gameDate)
-  const gameTime = timeUtc.toLocaleTimeString('en-US', {
-    timeZone: 'America/New_York',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }) + ' ET'
-
-  const homeId: number = game.teams.home.team.id
-  const awayId: number = game.teams.away.team.id
-
-  return {
-    gameId,
-    gameDate: game.officialDate ?? '',
-    gameTime,
-    status: game.status?.abstractGameState ?? 'Unknown',
-    homeTeamId: homeId,
-    homeTeamName: game.teams.home.team.name,
-    homeTeamAbbreviation: ID_TO_ABBREV[homeId] ?? '',
-    awayTeamId: awayId,
-    awayTeamName: game.teams.away.team.name,
-    awayTeamAbbreviation: ID_TO_ABBREV[awayId] ?? '',
-  }
+  return parseSchedule(data).find(game => game.gameId === gameId) ?? null
 }
 
 // Fetch line score (inning-by-inning breakdown) for a live or completed game
@@ -830,7 +819,7 @@ export async function fetchLeaguePitchers(): Promise<StarterStats[]> {
   return results.flat().filter(p => p.inningsPitched >= 20)
 }
 
-export async function fetchRecentResults(teamId: number, count = 5): Promise<ScheduleGame[]> {
+export async function fetchRecentResults(teamId: number, count = 5): Promise<CompletedGame[]> {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date())
   const startOfSeason = `${SEASON}-03-01`
   const res = await fetch(
@@ -839,6 +828,6 @@ export async function fetchRecentResults(teamId: number, count = 5): Promise<Sch
   )
   const data = await res.json()
   const all = parseSchedule(data)
-  const completed = all.filter(g => g.status === 'Final').reverse()
+  const completed = all.filter(isCompletedGame).reverse()
   return completed.slice(0, count)
 }

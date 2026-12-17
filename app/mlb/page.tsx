@@ -135,7 +135,7 @@ export default async function RankingsPage() {
             }}>
               {teams.length} teams ranked by{' '}
               <strong style={{ fontWeight: 600, color: 'var(--color-hero-text)' }}>AdjRM/G</strong>
-              {' '}— runs better than an average team, per game. Tap any column to sort.
+              {' '}— park-adjusted run margin per game. Tap any column to sort.
             </p>
           </div>
 

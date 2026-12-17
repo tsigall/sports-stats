@@ -45,7 +45,7 @@ const METRICS: {
   lowerBetter?: boolean
   format: (n: number) => string
 }[] = [
-  { key: 'adjRunMarginPerGame', label: 'AdjRM/G',   tooltip: 'Adjusted Run Margin per game: park-adjusted runs scored minus runs allowed. How many runs better than a league-average team, per game. The headline ranking metric.', divide: true, showRank: true, format: fmtSigned },
+  { key: 'adjRunMarginPerGame', label: 'AdjRM/G',   tooltip: 'Runs scored minus runs allowed per game, adjusted for ballpark effects only.', divide: true, showRank: true, format: fmtSigned },
   { key: 'adjRunsScoredPerGame', label: 'Off',      tooltip: 'Offense rating: park-adjusted runs scored per game. Higher is better.', divide: true, showRank: true, format: fmtRate },
   { key: 'adjRunsAllowedPerGame', label: 'Pit',     tooltip: 'Pitching/defense rating: park-adjusted runs allowed per game. Lower is better.', showRank: true, lowerBetter: true, format: fmtRate },
   { key: 'luck',                label: 'Luck',      tooltip: 'Wins minus Pythagorean expected wins. Positive = winning more games than run differential predicts.', divide: true, showRank: true, format: fmtLuck },

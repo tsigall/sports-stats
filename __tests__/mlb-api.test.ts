@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { parseTeamBattingStats, parseTeamPitchingStats, parseSchedule, parseInjuredRosterEntries, assignStatRanks } from '../lib/mlb-api'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { fetchRecentResults, fetchGameById, fetchScheduleForDate, fetchTeamSchedule, parseTeamBattingStats, parseTeamPitchingStats, parseSchedule, parseInjuredRosterEntries, assignStatRanks } from '../lib/mlb-api'
 
 describe('parseTeamBattingStats', () => {
   it('extracts batting counting stats from MLB API response', () => {
@@ -87,6 +87,50 @@ describe('parseTeamPitchingStats', () => {
   it('returns null when stats array is empty', () => {
     const mockEmpty = { stats: [], id: 119 }
     expect(parseTeamPitchingStats(mockEmpty)).toBeNull()
+  })
+})
+
+describe('MLB game results', () => {
+  function game(gamePk: number, detailedState: string, home?: number, away?: number, state = 'Final') {
+    return {
+      gamePk,
+      gameDate: '2026-06-10T23:10:00Z',
+      status: { abstractGameState: state, detailedState },
+      teams: {
+        home: { team: { id: 119 }, score: home },
+        away: { team: { id: 135 }, score: away },
+      },
+    }
+  }
+
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('filters before taking the most recent results and retains shutouts and shortened games', async () => {
+    const games = [
+      game(1, 'Final', 1, 3),
+      game(2, 'Final', 0, 4),
+      game(3, 'Completed Early', 6, 1),
+      game(4, 'Postponed', 2, 1),
+      game(5, 'Cancelled', 0, 0),
+      game(6, 'Final'),
+      game(7, 'Final', 0, 0),
+      game(8, 'In Progress', 1, 0, 'Live'),
+    ]
+    vi.stubGlobal('fetch', async () => Response.json({ dates: [{ games }] }))
+    expect((await fetchRecentResults(119, 2)).map(g => g.gameId)).toEqual([3, 2])
+    expect((await fetchScheduleForDate('2026-06-10')).map(g => g.gameId)).toEqual([1, 2, 3, 8])
+  })
+
+  it('excludes unplayed games from schedules but preserves their status on direct links', async () => {
+    const games = [
+      game(1, 'Postponed'),
+      game(2, 'Cancelled', 1, 0),
+      game(3, 'Scheduled', undefined, undefined, 'Preview'),
+    ]
+    vi.stubGlobal('fetch', async () => Response.json({ dates: [{ games }] }))
+    expect((await fetchTeamSchedule(119)).map(g => g.gameId)).toEqual([3])
+    expect(await fetchRecentResults(119)).toEqual([])
+    expect(await fetchGameById(2)).toMatchObject({ gameId: 2, detailedState: 'Cancelled' })
   })
 })
 

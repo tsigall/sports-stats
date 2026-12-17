@@ -38,15 +38,12 @@ export function calculateAdjustedRunRates(
   return { adjRS: runsScoredPerGame / pf, adjRA: runsAllowedPerGame / pf }
 }
 
-// Adjusted Run Margin per game — the headline team-quality metric.
-// "How many runs this team would outscore a league-average team by, per game,
-// at a neutral park." The baseball analogue of KenPom's AdjEM.
+// Park-adjusted run margin per game. Opponent strength is excluded.
 export function calculateAdjRunMargin(adjRS: number, adjRA: number): number {
   return adjRS - adjRA
 }
 
-// Expected win% against a league-average team, from park-adjusted run rates
-// (Pythagorean). Ranks teams identically to AdjRM/G but reads as a probability.
+// Pythagorean expected win percentage from park-adjusted run rates.
 export function calculateWinPctVsAvg(
   adjRS: number,
   adjRA: number,

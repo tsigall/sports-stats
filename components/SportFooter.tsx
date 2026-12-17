@@ -20,9 +20,9 @@ export default function SportFooter({ updatedAt }: { updatedAt: string }) {
             MLB players (100+ PA batters, 20+ IP pitchers). WAR uses fixed thresholds.
           </div>
           <div>
-            AdjRM/G = park-adjusted run margin per game — how many runs a team would outscore a
-            league-average team by, at a neutral park. Off = adjusted runs scored per game; Pit =
-            adjusted runs allowed per game (lower is better). Data: MLB Stats API.
+            AdjRM/G = park-adjusted run margin per game. Opponent strength is excluded.
+            Off = park-adjusted runs scored per game. Pit = park-adjusted runs allowed per game
+            (lower is better). Data: MLB Stats API.
           </div>
           <div><LastUpdated isoTime={updatedAt} /></div>
         </footer>

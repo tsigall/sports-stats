@@ -5,7 +5,10 @@ import { afterEach, expect, it } from 'vitest'
 import NflRankings from '../components/NflRankings'
 import type { NflEpaTeam } from '../lib/nfl-epa'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  window.history.replaceState(null, '', '/nfl')
+})
 const base = { offense: 0.1, defense: -0.1, offSuccess: 0.5, defSuccess: 0.4, offPlays: 60, defPlays: 60, abbreviation: 'TST', wins: 1, losses: 0, ties: 0, games: 1, epaGames: 1, division: null, playoffSeed: null, pointsFor: 20, pointsAgainst: 10, scored: 20, allowed: 10 }
 const teams: NflEpaTeam[] = [
   { ...base, id: '1', name: 'Alpha', conference: 'AFC', margin: 10, net: -0.1, adjOffense: 0.1, adjDefense: -0.1, adjNet: 0.2 },
@@ -68,4 +71,37 @@ it('shows league ranks beside available stats', () => {
   expect(alpha).toHaveTextContent('1–0')
   expect(alpha).toHaveTextContent('+0.2001')
   expect(within(alpha!).getAllByText('1', { selector: '.metric-rank' })).toHaveLength(7)
+})
+
+it('shares conference, sort direction and mobile columns without adding history entries', () => {
+  window.history.replaceState(null, '', '/nfl?source=link#stats')
+  const length = window.history.length
+  const view = render(<NflRankings title="NFL" teams={teams} />)
+  fireEvent.click(screen.getByRole('button', { name: 'AFC' }))
+  fireEvent.click(screen.getByRole('button', { name: 'More' }))
+  const defense = screen.getByRole('button', { name: /Def SR/ })
+  fireEvent.click(defense)
+  fireEvent.click(defense)
+  expect(window.history.length).toBe(length)
+  expect(window.location.hash).toBe('#stats')
+  expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({
+    source: 'link', conference: 'AFC', more: '1', sort: 'defSuccess', dir: 'desc',
+  })
+  view.unmount()
+  render(<NflRankings title="NFL" teams={teams} />)
+  expect(screen.queryByText('Beta')).not.toBeInTheDocument()
+  expect(screen.getByRole('table')).toHaveClass('show-more')
+  expect(screen.getByRole('columnheader', { name: /Def SR/ })).toHaveAttribute('aria-sort', 'descending')
+})
+
+it('restores history changes and ignores unsupported URL values', () => {
+  window.history.replaceState(null, '', '/nfl?conference=NFC&sort=wins')
+  render(<NflRankings title="NFL" teams={teams} />)
+  expect(screen.queryByText('Alpha')).not.toBeInTheDocument()
+  expect(screen.getByTitle('Sort by wins').closest('th')).toHaveAttribute('aria-sort', 'descending')
+  window.history.replaceState(null, '', '/nfl?conference=West&sort=constructor&dir=up&more=false')
+  fireEvent(window, new PopStateEvent('popstate'))
+  expect(screen.getAllByRole('row')).toHaveLength(4)
+  expect(screen.getByRole('table')).not.toHaveClass('show-more')
+  expect(screen.getByRole('columnheader', { name: /Adj Net/ })).toHaveAttribute('aria-sort', 'descending')
 })
