@@ -2,8 +2,8 @@
   "version": 1,
   "season": 2027,
   "seasonLabel": "2026-27",
-  "generatedAt": "2026-12-20T05:37:29Z",
-  "lastGameDate": "2026-12-19",
+  "generatedAt": "2026-12-21T00:42:29Z",
+  "lastGameDate": "2026-12-20",
   "source": "ESPN public scoreboard and game summary feeds",
   "skipped": [],
   "games": [
@@ -420,6 +420,9 @@
     {"id": "401910145", "date": "2026-12-19T23:00Z", "neutral": false, "periods": 5, "home": {"id": "30", "pts": 108, "fgm": 39, "fga": 93, "fg3m": 13, "fg3a": 38, "ftm": 17, "fta": 18, "oreb": 8, "dreb": 28, "tov": 11}, "away": {"id": "22", "pts": 119, "fgm": 43, "fga": 90, "fg3m": 18, "fg3a": 41, "ftm": 15, "fta": 24, "oreb": 20, "dreb": 36, "tov": 21}},
     {"id": "401910146", "date": "2026-12-20T00:00Z", "neutral": false, "periods": 4, "home": {"id": "1", "pts": 99, "fgm": 38, "fga": 92, "fg3m": 13, "fg3a": 43, "ftm": 10, "fta": 16, "oreb": 12, "dreb": 30, "tov": 7}, "away": {"id": "19", "pts": 91, "fgm": 33, "fga": 87, "fg3m": 12, "fg3a": 44, "ftm": 13, "fta": 17, "oreb": 19, "dreb": 36, "tov": 15}},
     {"id": "401910147", "date": "2026-12-20T01:00Z", "neutral": false, "periods": 4, "home": {"id": "6", "pts": 128, "fgm": 49, "fga": 91, "fg3m": 8, "fg3a": 25, "ftm": 22, "fta": 28, "oreb": 14, "dreb": 36, "tov": 15}, "away": {"id": "4", "pts": 107, "fgm": 36, "fga": 82, "fg3m": 12, "fg3a": 37, "ftm": 23, "fta": 27, "oreb": 10, "dreb": 25, "tov": 16}},
-    {"id": "401910148", "date": "2026-12-20T02:00Z", "neutral": false, "periods": 4, "home": {"id": "7", "pts": 106, "fgm": 38, "fga": 83, "fg3m": 12, "fg3a": 31, "ftm": 18, "fta": 24, "oreb": 10, "dreb": 29, "tov": 15}, "away": {"id": "13", "pts": 114, "fgm": 37, "fga": 78, "fg3m": 12, "fg3a": 34, "ftm": 28, "fta": 35, "oreb": 8, "dreb": 35, "tov": 16}}
+    {"id": "401910148", "date": "2026-12-20T02:00Z", "neutral": false, "periods": 4, "home": {"id": "7", "pts": 106, "fgm": 38, "fga": 83, "fg3m": 12, "fg3a": 31, "ftm": 18, "fta": 24, "oreb": 10, "dreb": 29, "tov": 15}, "away": {"id": "13", "pts": 114, "fgm": 37, "fga": 78, "fg3m": 12, "fg3a": 34, "ftm": 28, "fta": 35, "oreb": 8, "dreb": 35, "tov": 16}},
+    {"id": "401910149", "date": "2026-12-20T20:00Z", "neutral": false, "periods": 4, "home": {"id": "17", "pts": 105, "fgm": 38, "fga": 85, "fg3m": 19, "fg3a": 38, "ftm": 10, "fta": 16, "oreb": 10, "dreb": 30, "tov": 17}, "away": {"id": "27", "pts": 102, "fgm": 34, "fga": 76, "fg3m": 13, "fg3a": 33, "ftm": 21, "fta": 28, "oreb": 7, "dreb": 34, "tov": 19}},
+    {"id": "401910150", "date": "2026-12-20T20:30Z", "neutral": false, "periods": 4, "home": {"id": "28", "pts": 108, "fgm": 38, "fga": 89, "fg3m": 11, "fg3a": 41, "ftm": 21, "fta": 25, "oreb": 12, "dreb": 30, "tov": 13}, "away": {"id": "10", "pts": 106, "fgm": 38, "fga": 90, "fg3m": 15, "fg3a": 38, "ftm": 15, "fta": 19, "oreb": 17, "dreb": 34, "tov": 19}},
+    {"id": "401910151", "date": "2026-12-20T21:00Z", "neutral": false, "periods": 4, "home": {"id": "29", "pts": 96, "fgm": 34, "fga": 85, "fg3m": 13, "fg3a": 37, "ftm": 15, "fta": 16, "oreb": 13, "dreb": 31, "tov": 19}, "away": {"id": "21", "pts": 105, "fgm": 40, "fga": 89, "fg3m": 10, "fg3a": 29, "ftm": 15, "fta": 19, "oreb": 15, "dreb": 30, "tov": 12}}
   ]
 }
