@@ -84,8 +84,8 @@ Three fonts, each with a strict role:
 - **Max content width**: 960px, centered (`margin: 0 auto`)
 - **Horizontal padding**: 12px on `.site-main`
 - **Nav height**: 40px on desktop (sticky, z-index 100); 60px on two rows at 768px and below, where it scrolls away with the page
-- **Page header**: one compact 30px bar (`.nfl-bar` / `.nfl-hero`): title, data-through tag, filters. MLB `.hero-strip` uses 6px 12px padding
-- **Shared table classes**: the `.nfl-*` table classes are the site's shared sport-table styles; the NBA section and the MLB rankings page reuse them.
+- **Page header**: one compact 30px bar (`.nfl-bar` / `.nfl-hero`): title, data-through tag, filters
+- **Shared table classes**: the `.nfl-*` table classes are the site's shared sport-table styles; the NBA and MLB sections reuse them.
 - **Density target**: every team fits on one 400x800 screen, as on KenPom. NFL rows are 32 × 20px; do not add height above the table without removing it elsewhere
 
 ---
@@ -99,26 +99,34 @@ The core component. Dense stats table with standardized class modifiers:
 | Class | Purpose |
 |---|---|
 | `.th-left` / `.td-left` | Left-align a column (default is center) |
-| `.th-active` | Active sort column — accent color + underline |
 | `.td-primary` | Name/key column — primary text color, weight 500 |
 | `.td-muted` | Secondary info — muted color, 11px |
 | `.td-metric-pos` | Positive metric — green, weight 600 |
 | `.td-metric-neg` | Negative metric — red, weight 600 |
-| `.td-metric-value` | Metric cell paired with rank badge — tight right padding |
-| `.rank-badge` | Small rank number next to metric — 9px, left-aligned, fixed width |
-| `.row-alt` / `.row-odd` | Alternating row shading |
+| `.metric-rank` | Small league rank next to a metric, left-aligned, fixed width |
+| `.row-odd` | Alternating row shading |
 | `.playoff-row` | Top 3 in division — green-tinted rows |
 | `.cutline-row` | Last playoff spot — 2px bottom border |
 | `.td-divide` / `.th-divide` | Left border to separate column groups |
-| `.table-footnote` | Spanning footnote row — italic, muted, left-aligned |
 
 Rows are 20px at all widths: one line only, `0 3px` cell padding, 19px line height, 1px bottom border. Never stack a second line in a table cell; give the value its own column. Keep tap targets through the link (the team link fills its cell), not through row height.
 
 `.table-sticky` pins the header natively with `position: sticky` at `var(--sticky-top)` (the nav height on desktop, 0 on phones). Use it on tables that fit the viewport, and do not put those tables in `table-scroll`: an overflow wrapper disables native sticky. On phones, cut columns or swap column sets instead of scrolling sideways.
 
-### `hero-strip`
+### `mlb-table`
 
-Page header section with title, subtitle, and optional callout stats. Full-bleed background, bottom border using `--color-hero-border` (accent at 25% opacity). Callouts are hidden on mobile via `.hero-callouts`.
+Add it to `.data-table` on MLB pages (with `.nfl-standings-table` or `.nfl-table`). Numbers are right-aligned mono; the row header is the team or player.
+
+| Class | Purpose |
+|---|---|
+| `.mlb-wide` | Column that drops out on phones |
+| `.mlb-rank` | Narrow leading rank or batting-order column |
+| `.mlb-rank3` | On the table: leaves room for three-digit player ranks |
+| `.mlb-current` | Row for the division or league the page is about, bold |
+| `.mlb-long-shot` | Odds that round to zero, muted |
+| `.mlb-berth` | DIV, WC and clinch marks after a team name |
+
+`TeamNameLink` draws every MLB team name: color mark, optional rank, nickname on desktop and abbreviation on phones. Pass abbreviations from the schedule feed through `displayAbbrev`.
 
 ### `stat-box`
 
@@ -136,9 +144,9 @@ Category separator above table sections (e.g., "Regulars", "Bullpen"). 11px, upp
 
 12px Inter, `0 12px` padding, 38px height (28px in the phone page row). Active state: white text + `2px solid --color-accent` bottom border (with `-2px` margin-bottom to align with nav border).
 
-### `.date-nav-link`
+### `.nfl-week-nav`
 
-Bordered navigation button for date paging. On hover: border and text shift to accent. `transition: color 0.15s ease, border-color 0.15s ease`.
+Bordered links for paging dates and weeks and for switching MLB divisions. The current page has an accent border and accent text.
 
 ### `.sort-link-btn`
 
@@ -146,7 +154,7 @@ In-table sort control. Looks like plain text with `dotted underline`. Active sta
 
 ### `table-scroll`
 
-Wrapper for wide MLB and team-page tables. `overflow-x: auto`, flex-centered on desktop. On mobile: `display: block` so table starts at left edge. New tables should fit the width and use `.table-sticky` instead.
+Wrapper for the matchup line score, which grows with extra innings. `overflow-x: auto`, flex-centered on desktop. On mobile: `display: block` so table starts at left edge. New tables should fit the width and use `.table-sticky` instead.
 
 ---
 
@@ -161,7 +169,7 @@ All transitions use `0.15s ease`. No bounce, no spring, no delays. Table rows ne
 | Table link | Primary text | Underline |
 | Action link (accent) | Accent color | Underline |
 | Sort button | Inherited text | Accent |
-| Active sort column header | Accent + underline | — |
+| Active sort column header | Accent | — |
 | Date nav button | Border + text | Accent border + accent text |
 | Dark/light toggle | — | Handled by ThemeToggle component |
 
@@ -172,7 +180,6 @@ All transitions use `0.15s ease`. No bounce, no spring, no delays. Table rows ne
 - Theme is read from `localStorage` on page load; falls back to `prefers-color-scheme`
 - Applied as `data-theme="dark"` on `<html>` via an inline script in `layout.tsx` (before paint, no flash)
 - All color variables are overridden in `[data-theme="dark"]` — never hardcode colors
-- Sticky columns on mobile need their background overridden for both `.row-odd` and `thead` to avoid bleed-through
 
 ---
 
@@ -180,8 +187,6 @@ All transitions use `0.15s ease`. No bounce, no spring, no delays. Table rows ne
 
 - Breakpoint: 768px
 - Nav brand text shrinks to 14px; "Today's Games" truncates to "Games"
-- Hero callouts hidden (`.hero-callouts { display: none }`)
-- Wide tables get sticky first column(s): `.col-sticky`, `.col-sticky-rank` (28px fixed), `.col-sticky-team` (left: 28px)
 - Table scroll wrapper switches from flex to block
 - `table-scroll` must be the wrapper — never put `overflow-x` on `.site-main`
 

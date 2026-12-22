@@ -17,7 +17,7 @@ function fmtRate(v: number): string {
 
 function RankBadge({ rank }: { rank: number | undefined }) {
   if (!rank) return null
-  return <span className="rank-inline">#{rank}</span>
+  return <span className="metric-rank" aria-label={`Rank ${rank}`}>{rank}</span>
 }
 
 function assignBatterRole(b: BatterStats, ranks?: BatterLeagueRanks): string {
@@ -80,7 +80,7 @@ export default function KeyPlayers({ batters, rotation, bullpen, batterRanks, pi
           <span className="kp-stat">{starterToShow.fip.toFixed(2)} FIP</span>
           <span className="kp-stat">{starterToShow.strikeoutsPer9.toFixed(1)} K/9<RankBadge rank={ranks?.k9} /></span>
           <span className="kp-stat">{starterToShow.walksPer9.toFixed(1)} BB/9</span>
-          {ranks?.era ? <span className="kp-stat">ERA<RankBadge rank={ranks.era} /></span> : null}
+          {starterToShow.era !== undefined && <span className="kp-stat">{starterToShow.era.toFixed(2)} ERA<RankBadge rank={ranks?.era} /></span>}
         </>
       ),
     })
@@ -99,7 +99,7 @@ export default function KeyPlayers({ batters, rotation, bullpen, batterRanks, pi
           <span className="kp-stat">{fireman.war.toFixed(1)} WAR</span>
           <span className="kp-stat">{fireman.fip.toFixed(2)} FIP</span>
           <span className="kp-stat">{fireman.strikeoutsPer9.toFixed(1)} K/9<RankBadge rank={ranks?.k9} /></span>
-          {ranks?.era ? <span className="kp-stat">ERA<RankBadge rank={ranks.era} /></span> : null}
+          {fireman.era !== undefined && <span className="kp-stat">{fireman.era.toFixed(2)} ERA<RankBadge rank={ranks?.era} /></span>}
         </>
       ),
     })

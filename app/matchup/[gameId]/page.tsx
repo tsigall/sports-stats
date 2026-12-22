@@ -1,3 +1,4 @@
+import { displayAbbrev } from '@/lib/teamConstants'
 import TableScroll from '@/components/TableScroll'
 import Link from 'next/link'
 import { Suspense, type ComponentProps } from 'react'
@@ -20,8 +21,10 @@ import {
 } from '@/lib/mlb-api'
 import type { Linescore, BatterStats, StarterStats, ScheduleGame, TeamMetrics, InjuredPlayer } from '@/lib/types'
 import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, calculateInjuryDelta } from '@/lib/metrics'
+import { mlbRanks } from '@/lib/mlb-rankings'
 import { HOME_FIELD_ADVANTAGE_RUNS_PER_GAME, WIN_PROB_LOGISTIC_K } from '@/lib/constants'
 import BatterTable from '@/components/BatterTable'
+import TeamNameLink from '@/components/TeamNameLink'
 import KeyPlayers from '@/components/KeyPlayers'
 import WhatToWatch from '@/components/WhatToWatch'
 import { generateGameNarrative } from '@/lib/groq'
@@ -40,7 +43,7 @@ export async function generateMetadata({ params }: Props) {
   if (isNaN(gameId)) return { title: 'Matchup' }
   const game = await fetchGameById(gameId)
   if (!game) return { title: 'Matchup' }
-  return { title: `${game.awayTeamAbbreviation} vs ${game.homeTeamAbbreviation}` }
+  return { title: `${displayAbbrev(game.awayTeamAbbreviation)} vs ${displayAbbrev(game.homeTeamAbbreviation)}` }
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -75,22 +78,15 @@ function computeStreak(results: ScheduleGame[], teamId: number): { type: 'W' | '
   return { type, n }
 }
 
-function FormCell({ results, teamId }: { results: ScheduleGame[]; teamId: number }) {
+function FormCell({ results, streak, teamId }: { results: ScheduleGame[]; streak: ReturnType<typeof computeStreak>; teamId: number }) {
   const last5 = results.slice(0, 5)
-  if (last5.length === 0) return <span style={{ color: 'var(--color-text-muted)' }}>—</span>
+  if (last5.length === 0) return <>—</>
   const isWin = (g: ScheduleGame) =>
     g.homeTeamId === teamId
       ? (g.homeScore ?? 0) > (g.awayScore ?? 0)
       : (g.awayScore ?? 0) > (g.homeScore ?? 0)
   const wins = last5.filter(isWin).length
-  const streak = computeStreak(last5, teamId)!
-  const streakColor = streak.type === 'W' ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)'
-  return (
-    <span style={{ whiteSpace: 'nowrap', fontSize: '11px' }}>
-      {wins}-{last5.length - wins}{' '}
-      <span style={{ color: streakColor, fontWeight: 600 }}>{streak.type}{streak.n}</span>
-    </span>
-  )
+  return <>{wins}–{last5.length - wins} {streak && <span className={streak.type === 'W' ? 'form-up' : 'form-down'}>{streak.type}{streak.n}</span>}</>
 }
 
 // One team's compact IL-impact summary for the head-to-head footnote, e.g.
@@ -129,41 +125,24 @@ function LinescoreTable({ linescore, awayAbbrev, homeAbbrev }: {
     return byNum.get(num) ?? { num, home: {}, away: {} }
   })
 
-  return (
-    <div style={{ marginBottom: '16px', overflowX: 'auto' }}>
-      <table className="data-table" style={{ width: 'auto' }}>
-        <thead>
-          <tr>
-            <th className="th-left" style={{ minWidth: '40px' }}></th>
-            {innings.map(inn => (
-              <th key={inn.num} style={{ minWidth: '22px' }}>{inn.num}</th>
-            ))}
-            <th style={{ borderLeft: '2px solid var(--color-border)' }}>R</th>
-            <th>H</th>
-            <th>E</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[
-            { label: awayAbbrev, side: 'away' as const, total: linescore.awayTotal },
-            { label: homeAbbrev, side: 'home' as const, total: linescore.homeTotal },
-          ].map(({ label, side, total }, i) => (
-            <tr key={label} className={i % 2 === 0 ? '' : 'row-alt'}>
-              <td className="td-left" style={{ fontWeight: 700, paddingLeft: '8px' }}>{label}</td>
-              {innings.map(inn => (
-                <td key={inn.num}>
-                  {inn[side].runs !== undefined ? inn[side].runs : <span style={{ color: 'var(--color-text-muted)' }}>–</span>}
-                </td>
-              ))}
-              <td style={{ fontWeight: 700, borderLeft: '2px solid var(--color-border)' }}>{total.runs}</td>
-              <td style={{ fontWeight: 700 }}>{total.hits}</td>
-              <td style={{ fontWeight: 700 }}>{total.errors}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
+  return <TableScroll className="mlb-linescore">
+    <table className="data-table nfl-table mlb-table">
+      <caption className="sr-only">Line score</caption>
+      <thead><tr>
+        <th scope="col" className="th-left">Team</th>
+        {innings.map(inn => <th key={inn.num} scope="col">{inn.num}</th>)}
+        <th scope="col" className="th-divide">R</th><th scope="col">H</th><th scope="col">E</th>
+      </tr></thead>
+      <tbody>{[
+        { label: awayAbbrev, side: 'away' as const, total: linescore.awayTotal },
+        { label: homeAbbrev, side: 'home' as const, total: linescore.homeTotal },
+      ].map(({ label, side, total }, i) => <tr key={label} className={i % 2 ? 'row-odd' : undefined}>
+        <th scope="row">{label}</th>
+        {innings.map(inn => <td key={inn.num}>{inn[side].runs ?? '–'}</td>)}
+        <td className="td-divide mlb-total">{total.runs}</td><td>{total.hits}</td><td>{total.errors}</td>
+      </tr>)}</tbody>
+    </table>
+  </TableScroll>
 }
 
 // Streams the Groq narrative behind a Suspense boundary so the LLM round-trip
@@ -195,10 +174,10 @@ export default async function MatchupPage({ params }: Props) {
   if (!game) notFound()
   if (isUnplayedGame(game)) {
     return (
-      <div className="page-heading-row">
-        <h1 className="page-heading">{game.awayTeamName} @ {game.homeTeamName}</h1>
-        <span className="page-heading-hint">{formatGameDate(game.gameDate)} · {game.detailedState}</span>
-      </div>
+      <header className="nfl-hero">
+        <h1>{game.awayTeamName} @ {game.homeTeamName}</h1>
+        <span className="nfl-bar-tag">{formatGameDate(game.gameDate)} · {game.detailedState}</span>
+      </header>
     )
   }
 
@@ -255,21 +234,17 @@ export default async function MatchupPage({ params }: Props) {
     const r = standings[b.teamId]
     allMetricsList.push(buildTeamMetrics(b, p, r?.wins ?? 0, r?.losses ?? 0, p.earnedRunAverage))
   }
-  function rankTeam(
-    teamId: number,
-    key: 'adjRunMarginPerGame' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame',
-    lowerBetter = false,
-  ): number {
-    return [...allMetricsList]
-      .sort((a, b) => lowerBetter ? a[key] - b[key] : b[key] - a[key])
-      .findIndex(m => m.teamId === teamId) + 1
-  }
-  const homeNetRank = rankTeam(game.homeTeamId, 'adjRunMarginPerGame')
-  const homeOffRank = rankTeam(game.homeTeamId, 'adjRunsScoredPerGame')
-  const homePitRank = rankTeam(game.homeTeamId, 'adjRunsAllowedPerGame', true)
-  const awayNetRank = rankTeam(game.awayTeamId, 'adjRunMarginPerGame')
-  const awayOffRank = rankTeam(game.awayTeamId, 'adjRunsScoredPerGame')
-  const awayPitRank = rankTeam(game.awayTeamId, 'adjRunsAllowedPerGame', true)
+  const homeAbbrev = displayAbbrev(game.homeTeamAbbreviation)
+  const awayAbbrev = displayAbbrev(game.awayTeamAbbreviation)
+  const netRanks = mlbRanks(allMetricsList, 'adjRunMarginPerGame')
+  const offRanks = mlbRanks(allMetricsList, 'adjRunsScoredPerGame')
+  const pitRanks = mlbRanks(allMetricsList, 'adjRunsAllowedPerGame')
+  const homeNetRank = netRanks.get(game.homeTeamId)!
+  const homeOffRank = offRanks.get(game.homeTeamId)!
+  const homePitRank = pitRanks.get(game.homeTeamId)!
+  const awayNetRank = netRanks.get(game.awayTeamId)!
+  const awayOffRank = offRanks.get(game.awayTeamId)!
+  const awayPitRank = pitRanks.get(game.awayTeamId)!
 
   const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
   const isFutureGame = game.gameDate > todayET
@@ -307,8 +282,8 @@ export default async function MatchupPage({ params }: Props) {
   const narrativeCtx = {
     awayName: game.awayTeamName,
     homeName: game.homeTeamName,
-    awayAbbrev: game.awayTeamAbbreviation,
-    homeAbbrev: game.homeTeamAbbreviation,
+    awayAbbrev,
+    homeAbbrev,
     awayTeamId: game.awayTeamId,
     homeTeamId: game.homeTeamId,
     awayWins: awayRecord.wins,
@@ -349,28 +324,28 @@ export default async function MatchupPage({ params }: Props) {
   ) + awayInjuryDelta
   const projRdPerGame = (homeCurrentMargin + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME) - awayCurrentMargin
   // Display only — same logistic the games page uses (app/games/page.tsx)
-  const favoredAbbrev = projRdPerGame >= 0 ? game.homeTeamAbbreviation : game.awayTeamAbbreviation
+  const favoredAbbrev = projRdPerGame >= 0 ? homeAbbrev : awayAbbrev
   const favoredWinPct = 1 / (1 + Math.exp(-WIN_PROB_LOGISTIC_K * Math.abs(projRdPerGame)))
 
   // Score line for live/final verdicts, leader first
   const homeRuns = linescore?.homeTotal.runs ?? game.homeScore ?? 0
   const awayRuns = linescore?.awayTotal.runs ?? game.awayScore ?? 0
   const scoreLine = homeRuns >= awayRuns
-    ? `${game.homeTeamAbbreviation} ${homeRuns}, ${game.awayTeamAbbreviation} ${awayRuns}`
-    : `${game.awayTeamAbbreviation} ${awayRuns}, ${game.homeTeamAbbreviation} ${homeRuns}`
+    ? `${homeAbbrev} ${homeRuns}, ${awayAbbrev} ${awayRuns}`
+    : `${awayAbbrev} ${awayRuns}, ${homeAbbrev} ${homeRuns}`
 
   const awayStreak = computeStreak(awayRecentResults, game.awayTeamId)
   const homeStreak = computeStreak(homeRecentResults, game.homeTeamId)
 
   const injuryNotes = [
-    injuryNote(game.awayTeamAbbreviation, awayInjured, awayInjuryDelta),
-    injuryNote(game.homeTeamAbbreviation, homeInjured, homeInjuryDelta),
+    injuryNote(awayAbbrev, awayInjured, awayInjuryDelta),
+    injuryNote(homeAbbrev, homeInjured, homeInjuryDelta),
   ].filter((n): n is string => n !== null)
 
   // Shared per-team data for the content-grouped sections (away first, home second)
   const teamBlocks = [
-    { name: game.awayTeamName, abbrev: game.awayTeamAbbreviation, batters: awayBatters, split: awaySplit, lineup: awayLineup, starter: awayStarter },
-    { name: game.homeTeamName, abbrev: game.homeTeamAbbreviation, batters: homeBatters, split: homeSplit, lineup: homeLineup, starter: homeStarter },
+    { name: game.awayTeamName, abbrev: awayAbbrev, batters: awayBatters, split: awaySplit, lineup: awayLineup, starter: awayStarter },
+    { name: game.homeTeamName, abbrev: homeAbbrev, batters: homeBatters, split: homeSplit, lineup: homeLineup, starter: homeStarter },
   ]
 
   const watchProps: Omit<ComponentProps<typeof WhatToWatch>, 'narrative'> = {
@@ -378,8 +353,8 @@ export default async function MatchupPage({ params }: Props) {
     awayTeamId: game.awayTeamId,
     homeName: game.homeTeamName,
     awayName: game.awayTeamName,
-    homeAbbrev: game.homeTeamAbbreviation,
-    awayAbbrev: game.awayTeamAbbreviation,
+    homeAbbrev,
+    awayAbbrev,
     homeNetRank,
     awayNetRank,
     homeOffRank,
@@ -397,267 +372,134 @@ export default async function MatchupPage({ params }: Props) {
     upcomingGame: isFutureGame,
   }
 
-  return (
-    <div>
-      {/* Matchup hero: ranked heading, records + streaks, then the verdict strip */}
-      <div className="page-heading-row">
-        <h2 className="page-heading">
-          <span className="matchup-rank">#{awayNetRank}</span>
-          <Link href={`/teams/${game.awayTeamAbbreviation}`} className="table-link">
-            {game.awayTeamName}
-          </Link>
-          <span className="matchup-at">@</span>
-          <span className="matchup-rank">#{homeNetRank}</span>
-          <Link href={`/teams/${game.homeTeamAbbreviation}`} className="table-link">
-            {game.homeTeamName}
-          </Link>
-        </h2>
-        <span className="page-heading-hint" style={{ whiteSpace: 'nowrap', alignSelf: 'center' }}>
-          {formatGameDate(game.gameDate)} · {game.status === 'Final' ? 'Final' : game.status === 'Live' ? 'Live' : game.gameTime}
-        </span>
-      </div>
-      <div className="team-meta">
-        {[
-          { abbrev: game.awayTeamAbbreviation, record: awayRecord, streak: awayStreak },
-          { abbrev: game.homeTeamAbbreviation, record: homeRecord, streak: homeStreak },
-        ].map(({ abbrev, record, streak }) => (
-          <span key={abbrev}>
-            <span className="matchup-meta-team">{abbrev}</span>
-            {' '}{record.wins}-{record.losses}
-            {streak && (
-              <>
-                {' · '}
-                <span className={streak.type === 'W' ? 'matchup-streak-w' : 'matchup-streak-l'}>
-                  {streak.type}{streak.n}
-                </span>
-              </>
-            )}
-          </span>
-        ))}
-      </div>
-      <div className="matchup-verdict">
-        {game.status === 'Final' ? (
-          <>
-            <span className="matchup-verdict-strong">Final</span>
-            {' — '}{scoreLine}
-          </>
-        ) : game.status === 'Live' ? (
-          <>
-            <span className="matchup-verdict-strong">Live</span>
-            {' — '}{linescore?.inningState ?? ''} {linescore?.currentInning ?? ''}
-            {' · '}{scoreLine}
-          </>
-        ) : (
-          <>
-            <span className="matchup-verdict-strong">{favoredAbbrev} favored</span>
-            {' · '}
-            <span className="matchup-verdict-prob">{Math.round(favoredWinPct * 100)}%</span>
-            {' · '}
-            <span className="matchup-verdict-detail">+{Math.abs(projRdPerGame).toFixed(2)} R/G edge</span>
-          </>
-        )}
-      </div>
+  const rankSuffix = (rank: number | undefined) => <span className="metric-rank" aria-label={rank ? `League rank ${rank}` : undefined}>{rank}</span>
+  const pitcherRank = (pitcher: StarterStats | null, key: 'era' | 'k9') => rankSuffix(pitcher ? leagueRanks.pitchers[pitcher.pitcherId]?.[key] : undefined)
 
-      {linescore && <LinescoreTable linescore={linescore} awayAbbrev={game.awayTeamAbbreviation} homeAbbrev={game.homeTeamAbbreviation} />}
+  return <div className="nfl-page mlb-player-page">
+    <header className="nfl-hero">
+      <h1><Link href={`/teams/${awayAbbrev}`} className="nfl-identity-link">{game.awayTeamName}</Link> @ <Link href={`/teams/${homeAbbrev}`} className="nfl-identity-link">{game.homeTeamName}</Link></h1>
+      <span className="nfl-bar-tag">{formatGameDate(game.gameDate)} · {game.status === 'Final' ? 'Final' : game.status === 'Live' ? 'Live' : game.gameTime}</span>
+    </header>
+    <p className="mlb-note">
+      {game.status === 'Final' ? <><strong>Final:</strong> {scoreLine}</>
+        : game.status === 'Live' ? <><strong className="mlb-live">Live:</strong> {scoreLine}{linescore?.currentInning ? ` · ${linescore.inningState ?? ''} ${linescore.currentInning}` : ''}</>
+        : <><strong>{favoredAbbrev} {Math.round(favoredWinPct * 100)}%</strong> to win · +{Math.abs(projRdPerGame).toFixed(2)} runs per game</>}
+    </p>
 
-      {/* Head-to-head table with rank badges and form */}
-      <TableScroll>
-      <table className="data-table" style={{ marginBottom: '12px' }}>
-        <thead>
-          <tr>
-            <th className="col-sticky th-left"></th>
-            <th title="Park-adjusted run margin per game">AdjRM/G</th>
-            <th title="Offense rating: park-adjusted runs scored per game">Off</th>
-            <th title="Pitching rating: park-adjusted runs allowed per game (lower is better)">Pit</th>
-            <th>W-L</th>
-            <th>Form</th>
-            <th>Proj Adv</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[
-            { m: awayMetrics, abbrev: game.awayTeamAbbreviation, proj: -projRdPerGame, netRank: awayNetRank, offRank: awayOffRank, pitRank: awayPitRank, recent: awayRecentResults, teamId: game.awayTeamId },
-            { m: homeMetrics, abbrev: game.homeTeamAbbreviation, proj: projRdPerGame, netRank: homeNetRank, offRank: homeOffRank, pitRank: homePitRank, recent: homeRecentResults, teamId: game.homeTeamId },
-          ].map(({ m, abbrev, proj, netRank, offRank, pitRank, recent, teamId }, i) => (
-            <tr key={m.teamId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-              <td className="col-sticky td-left" style={{ fontWeight: 700 }}>
-                <Link href={`/teams/${abbrev}`} className="table-link">
-                  {m.teamName}
-                </Link>
-                {i === 1 && <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', marginLeft: '4px' }}>(home)</span>}
-              </td>
-              <td className={m.adjRunMarginPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'} style={{ whiteSpace: 'nowrap' }}>
-                {(m.adjRunMarginPerGame >= 0 ? '+' : '')}{m.adjRunMarginPerGame.toFixed(2)}
-                <span className="rank-inline">#{netRank}</span>
-              </td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                {m.adjRunsScoredPerGame.toFixed(2)}
-                <span className="rank-inline">#{offRank}</span>
-              </td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                {m.adjRunsAllowedPerGame.toFixed(2)}
-                <span className="rank-inline">#{pitRank}</span>
-              </td>
-              <td>{m.wins}-{m.losses}</td>
-              <td><FormCell results={recent} teamId={teamId} /></td>
-              <td className={proj >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>
-                {(proj >= 0 ? '+' : '')}{proj.toFixed(2)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
+    {linescore && <LinescoreTable linescore={linescore} awayAbbrev={awayAbbrev} homeAbbrev={homeAbbrev} />}
+
+    <section aria-labelledby="matchup-ratings">
+      <h2 className="section-label" id="matchup-ratings">Ratings</h2>
+      <table className="data-table nfl-table mlb-table">
+        <thead><tr>
+          <th scope="col" className="th-left">Team</th>
+          <th scope="col">W-L</th>
+          <th scope="col" title="Park-adjusted runs scored minus runs allowed per game, with league rank"><span className="label-full">AdjRM/G</span><span className="label-short" aria-hidden="true">AdjRM</span></th>
+          <th scope="col" title="Park-adjusted runs scored per game, with league rank">Off</th>
+          <th scope="col" title="Park-adjusted runs allowed per game, with league rank; lower is better">Pit</th>
+          <th scope="col" title="Last five games and current streak">Form</th>
+          <th scope="col" className="mlb-wide" title="Projected run edge from current strength and home field">Proj Adv</th>
+        </tr></thead>
+        <tbody>{[
+          { m: awayMetrics, abbrev: awayAbbrev, proj: -projRdPerGame, netRank: awayNetRank, offRank: awayOffRank, pitRank: awayPitRank, recent: awayRecentResults, streak: awayStreak },
+          { m: homeMetrics, abbrev: homeAbbrev, proj: projRdPerGame, netRank: homeNetRank, offRank: homeOffRank, pitRank: homePitRank, recent: homeRecentResults, streak: homeStreak },
+        ].map(({ m, abbrev, proj, netRank, offRank, pitRank, recent, streak }, i) => <tr key={m.teamId} className={i % 2 ? 'row-odd' : undefined}>
+          <th scope="row"><TeamNameLink abbreviation={abbrev} nickname={m.teamName} /></th>
+          <td>{m.wins}–{m.losses}</td>
+          <td className={m.adjRunMarginPerGame >= 0 ? 'td-metric-pos' : 'td-metric-neg'}>{m.adjRunMarginPerGame >= 0 ? '+' : ''}{m.adjRunMarginPerGame.toFixed(2)}{rankSuffix(netRank)}</td>
+          <td>{m.adjRunsScoredPerGame.toFixed(2)}{rankSuffix(offRank)}</td>
+          <td>{m.adjRunsAllowedPerGame.toFixed(2)}{rankSuffix(pitRank)}</td>
+          <td><FormCell results={recent} streak={streak} teamId={m.teamId} /></td>
+          <td className="mlb-wide">{proj >= 0 ? '+' : ''}{proj.toFixed(2)}</td>
+        </tr>)}</tbody>
       </table>
-      </TableScroll>
+      {injuryNotes.length > 0 && <p className="mlb-note">Proj Adv includes injuries: {injuryNotes.join(' · ')}</p>}
+    </section>
 
-      {injuryNotes.length > 0 && (
-        <p style={{ fontSize: '10px', fontStyle: 'italic', color: 'var(--color-text-muted)', margin: '-6px 0 12px' }}>
-          Proj Adv reflects current IL: {injuryNotes.join(' · ')}
-        </p>
-      )}
+    <section aria-labelledby="matchup-starters">
+      <h2 className="section-label" id="matchup-starters">Probable starters</h2>
+      {!homeStarter && !awayStarter ? <p className="mlb-note">No probable pitchers announced yet.</p>
+        : <table className="data-table nfl-table mlb-table mlb-rank3">
+          <thead><tr>
+            <th scope="col" className="th-left">Pitcher</th>
+            <th scope="col" className="th-left">Tm</th>
+            <th scope="col" className="th-left mlb-wide" title="Throws">T</th>
+            <th scope="col">WAR</th>
+            <th scope="col">FIP</th>
+            <th scope="col">IP</th>
+            <th scope="col">K/9</th>
+            <th scope="col" className="mlb-wide">BB/9</th>
+            <th scope="col">ERA</th>
+          </tr></thead>
+          <tbody>{[
+            { s: awayStarter, abbrev: awayAbbrev },
+            { s: homeStarter, abbrev: homeAbbrev },
+          ].map(({ s, abbrev }, i) => <tr key={abbrev} className={i % 2 ? 'row-odd' : undefined}>
+            <th scope="row">{s ? s.pitcherName : 'TBD'}</th>
+            <td className="td-left">{abbrev}</td>
+            <td className="td-left mlb-wide">{s?.pitchHand ?? '—'}</td>
+            <td className={s && s.war >= 1 ? 'td-metric-pos' : s && s.war < 0.3 ? 'td-metric-neg' : ''}>{s ? s.war.toFixed(1) : '—'}</td>
+            <td>{s ? s.fip.toFixed(2) : '—'}</td>
+            <td>{s ? formatIP(s.inningsPitched) : '—'}</td>
+            <td>{s ? s.strikeoutsPer9.toFixed(1) : '—'}{pitcherRank(s, 'k9')}</td>
+            <td className="mlb-wide">{s ? s.walksPer9.toFixed(1) : '—'}</td>
+            <td>{s?.era !== undefined ? s.era.toFixed(2) : '—'}{pitcherRank(s, 'era')}</td>
+          </tr>)}</tbody>
+        </table>}
+    </section>
 
-      <div className="section-group">Probable Starters</div>
-      {!homeStarter && !awayStarter ? (
-        <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No probable pitchers announced yet.</p>
-      ) : (
-        <TableScroll>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th className="col-sticky th-left">Pitcher</th>
-              <th>Team</th>
-              <th title="Throwing hand">T</th>
-              <th>WAR</th>
-              <th>FIP</th>
-              <th>IP</th>
-              <th>K/9</th>
-              <th>BB/9</th>
-              <th>ERA</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[
-              { starter: awayStarter, abbrev: game.awayTeamAbbreviation },
-              { starter: homeStarter, abbrev: game.homeTeamAbbreviation },
-            ].map(({ starter: s, abbrev }, i) => {
-              const eraRank = s ? leagueRanks.pitchers[s.pitcherId]?.era : undefined
-              const k9Rank = s ? leagueRanks.pitchers[s.pitcherId]?.k9 : undefined
-              return (
-                <tr key={abbrev} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                  <td className="col-sticky td-left td-primary">{s ? s.pitcherName : <span style={{ color: 'var(--color-text-muted)' }}>TBD</span>}</td>
-                  <td>{abbrev}</td>
-                  <td className="td-muted">{s?.pitchHand ?? '—'}</td>
-                  <td className={s && s.war >= 1 ? 'td-metric-pos' : s && s.war < 0.3 ? 'td-metric-neg' : ''}>
-                    {s ? s.war.toFixed(1) : '—'}
-                  </td>
-                  <td>{s ? s.fip.toFixed(2) : '—'}</td>
-                  <td>{s ? formatIP(s.inningsPitched) : '—'}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    {s ? s.strikeoutsPer9.toFixed(1) : '—'}
-                    {k9Rank && <span className="rank-inline" style={k9Rank <= 10 ? { color: 'var(--color-metric-pos)' } : undefined}>#{k9Rank}</span>}
-                  </td>
-                  <td>{s ? s.walksPer9.toFixed(1) : '—'}</td>
-                  <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
-                    {s?.era !== undefined ? s.era.toFixed(2) : '—'}
-                    {eraRank && <span className="rank-inline" style={eraRank <= 10 ? { color: 'var(--color-metric-pos)' } : undefined}>#{eraRank}</span>}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-        </TableScroll>
-      )}
+    {/* The Groq call streams in behind Suspense; the fallback shows the
+        rule-based bullets instantly so the page never waits on the LLM. */}
+    <Suspense fallback={<WhatToWatch {...watchProps} narrative={null} />}>
+      <WhatToWatchSection
+        gameId={gameId}
+        gameDate={game.gameDate}
+        isFutureGame={isFutureGame}
+        ctx={narrativeCtx}
+        watch={watchProps}
+      />
+    </Suspense>
 
-      <div style={{ marginTop: '20px' }}>
-        {/* The Groq call streams in behind Suspense; the fallback shows the
-            rule-based bullets instantly so the page never waits on the LLM. */}
-        <Suspense fallback={<WhatToWatch {...watchProps} narrative={null} />}>
-          <WhatToWatchSection
-            gameId={gameId}
-            gameDate={game.gameDate}
-            isFutureGame={isFutureGame}
-            ctx={narrativeCtx}
-            watch={watchProps}
-          />
-        </Suspense>
-      </div>
+    {teamBlocks.map(({ name, abbrev, batters, split, starter }) => <section key={abbrev} aria-labelledby={`players-${abbrev}`}>
+      <h2 className="section-label" id={`players-${abbrev}`}>{name} key players</h2>
+      <KeyPlayers batters={batters} rotation={split.rotation} bullpen={split.bullpen}
+        batterRanks={leagueRanks.batters} pitcherRanks={leagueRanks.pitchers} starter={starter ?? undefined} />
+    </section>)}
 
-      {/* Players to Know — the watchable players on each side */}
-      <div className="section-group">Players to Know</div>
-      {teamBlocks.map(({ name, abbrev, batters, split, starter }) => (
-        <div key={abbrev}>
-          <div className="section-label">{name}</div>
-          <KeyPlayers
-            batters={batters}
-            rotation={split.rotation}
-            bullpen={split.bullpen}
-            batterRanks={leagueRanks.batters}
-            pitcherRanks={leagueRanks.pitchers}
-            starter={starter ?? undefined}
-          />
-        </div>
-      ))}
-
-      {/* Lineups — both batting orders adjacent for comparison */}
-      <div className="section-group">Lineups</div>
-      {teamBlocks.map(({ name, abbrev, lineup }) => (
-        <div key={abbrev}>
-          <div className="section-label">
-            {name} · {lineup.posted ? 'Posted' : 'Likely — top 9 by PA'}
-          </div>
-          <BatterTable batters={lineup.players} variant="lineup" leagueRanks={leagueRanks.batters} />
-        </div>
-      ))}
-
-      {/* Bullpens — late-game arms, both teams adjacent */}
-      {teamBlocks.some(t => t.split.bullpen.length > 0) && (
-        <>
-          <div className="section-group">Bullpens</div>
-          {teamBlocks.filter(t => t.split.bullpen.length > 0).map(({ name, abbrev, split }) => (
-            <div key={abbrev}>
-              <div className="section-label">{name}</div>
-              <TableScroll>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th className="col-sticky th-left">Pitcher</th>
-                    <th>L/R</th>
-                    <th>G</th>
-                    <th>IP</th>
-                    <th>ERA</th>
-                    <th>FIP</th>
-                    <th>K/9</th>
-                    <th>WAR</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {split.bullpen.map((p, i) => {
-                    const eraRank = leagueRanks.pitchers[p.pitcherId]?.era
-                    return (
-                      <tr key={p.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                        <td className="col-sticky td-left td-primary">{p.pitcherName}</td>
-                        <td className="td-muted">{p.pitchHand ?? '—'}</td>
-                        <td>{p.gamesPlayed ?? '—'}</td>
-                        <td>{formatIP(p.inningsPitched)}</td>
-                        <td className="td-muted" style={{ whiteSpace: 'nowrap' }}>
-                          {p.era !== undefined ? p.era.toFixed(2) : '—'}
-                          {eraRank && <span className="rank-inline" style={eraRank <= 10 ? { color: 'var(--color-metric-pos)' } : undefined}>#{eraRank}</span>}
-                        </td>
-                        <td>{p.fip.toFixed(2)}</td>
-                        <td>{p.strikeoutsPer9.toFixed(1)}</td>
-                        <td className={p.war >= 0.3 ? 'td-metric-pos' : p.war < 0.0 ? 'td-metric-neg' : ''}>
-                          {p.war.toFixed(1)}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-              </TableScroll>
-            </div>
-          ))}
-        </>
-      )}
+    <div className="nfl-conferences">
+      {teamBlocks.map(({ name, abbrev, lineup }) => <section key={abbrev} aria-labelledby={`lineup-${abbrev}`}>
+        <h2 className="section-label" id={`lineup-${abbrev}`}>{name} lineup · {lineup.posted ? 'posted' : 'likely, top 9 by PA'}</h2>
+        <BatterTable batters={lineup.players} variant="lineup" leagueRanks={leagueRanks.batters} />
+      </section>)}
     </div>
-  )
+
+    <div className="nfl-conferences">
+      {teamBlocks.filter(t => t.split.bullpen.length > 0).map(({ name, abbrev, split }) => <section key={abbrev} aria-labelledby={`bullpen-${abbrev}`}>
+        <h2 className="section-label" id={`bullpen-${abbrev}`}>{name} bullpen</h2>
+        <table className="data-table nfl-table mlb-table mlb-rank3">
+          <thead><tr>
+            <th scope="col" className="th-left">Pitcher</th>
+            <th scope="col" className="th-left" title="Throws">T</th>
+            <th scope="col">G</th>
+            <th scope="col">IP</th>
+            <th scope="col">ERA</th>
+            <th scope="col">FIP</th>
+            <th scope="col">K/9</th>
+            <th scope="col">WAR</th>
+          </tr></thead>
+          <tbody>{split.bullpen.map((p, i) => <tr key={p.pitcherId} className={i % 2 ? 'row-odd' : undefined}>
+            <th scope="row">{p.pitcherName}</th>
+            <td className="td-left">{p.pitchHand ?? '—'}</td>
+            <td>{p.gamesPlayed ?? '—'}</td>
+            <td>{formatIP(p.inningsPitched)}</td>
+            <td>{p.era !== undefined ? p.era.toFixed(2) : '—'}{pitcherRank(p, 'era')}</td>
+            <td>{p.fip.toFixed(2)}</td>
+            <td>{p.strikeoutsPer9.toFixed(1)}</td>
+            <td className={p.war >= 0.3 ? 'td-metric-pos' : p.war < 0 ? 'td-metric-neg' : ''}>{p.war.toFixed(1)}</td>
+          </tr>)}</tbody>
+        </table>
+      </section>)}
+    </div>
+    <p className="nfl-method">Lineup colors: green is the top 25% and red the bottom 25% of batters with 100+ PA; WAR uses fixed cutoffs. Small numbers are league ranks · AdjRM/G: <Link href="/mlb">method</Link></p>
+  </div>
 }

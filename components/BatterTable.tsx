@@ -1,4 +1,3 @@
-import TableScroll from './TableScroll'
 import type { BatterStats, BatterLeagueRanks } from '@/lib/types'
 
 interface Props {
@@ -28,7 +27,7 @@ function hiColor(val: number, green: number, red: number): string {
 
 export default function BatterTable({ batters, variant, leagueRanks }: Props) {
   if (batters.length === 0) {
-    return <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No batter data available.</p>
+    return <p className="mlb-note">No batter data available.</p>
   }
 
   const sorted = variant === 'lineup'
@@ -49,59 +48,53 @@ export default function BatterTable({ batters, variant, leagueRanks }: Props) {
     return (r.obp ?? 999) <= 20 || (r.slg ?? 999) <= 20 || (r.ops ?? 999) <= 20
   }
 
-  return (
-    <TableScroll>
-    <table className="data-table">
-      <thead>
-        <tr>
-          {showOrder && <th className="col-sticky-rank" style={{ width: '28px' }}>#</th>}
-          <th className={showOrder ? 'col-sticky-team th-left' : 'col-sticky th-left'}>Player</th>
-          <th>Pos</th>
-          <th>B</th>
-          {!showOrder && <th>oWAR</th>}
-          {!showOrder && <th>PA</th>}
-          {!showOrder && <th>AB</th>}
-          <th>HR</th>
-          {!showOrder && <th>RBI</th>}
-          {!showOrder && <th>BB</th>}
-          {!showOrder && <th>K</th>}
-          <th>AVG</th>
-          <th>OBP</th>
-          <th>SLG</th>
-          <th>OPS</th>
-          {!showOrder && <th>wOBA</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {sorted.map((b, i) => {
-          const r = leagueRanks?.[b.batterId]
-          const star = isStar(b)
-          return (
-            <tr key={b.batterId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-              {showOrder && <td className="col-sticky-rank td-muted">{i + 1}</td>}
-              <td className={`${showOrder ? 'col-sticky-team' : 'col-sticky'} td-left td-primary`}
-                  style={star ? { fontWeight: 700 } : undefined}>
-                {b.batterName}
-              </td>
-              <td className="td-muted">{b.position}</td>
-              <td className="td-muted">{b.batHand ?? '—'}</td>
-              {!showOrder && <td className={hiColor(b.oWar, 1, 0)}>{b.oWar.toFixed(1)}</td>}
-              {!showOrder && <td>{b.plateAppearances}</td>}
-              {!showOrder && <td>{b.atBats}</td>}
-              <td>{b.homeRuns}</td>
-              {!showOrder && <td>{b.rbi}</td>}
-              {!showOrder && <td>{b.walks}</td>}
-              {!showOrder && <td>{b.strikeouts}</td>}
-              <td className={qColor(r?.avg, rankTotal)}>{fmtRate(b.avg)}</td>
-              <td className={qColor(r?.obp, rankTotal)}>{fmtRate(b.obp)}</td>
-              <td className={qColor(r?.slg, rankTotal)}>{fmtRate(b.slg)}</td>
-              <td className={qColor(r?.ops, rankTotal)}>{fmtRate(b.ops)}</td>
-              {!showOrder && <td className={qColor(r?.woba, rankTotal)}>{fmtRate(b.woba)}</td>}
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
-    </TableScroll>
-  )
+  return <table className="data-table nfl-table mlb-table table-sticky">
+    <thead><tr>
+      {showOrder && <th scope="col" className="mlb-rank" aria-label="Batting order">#</th>}
+      <th scope="col" className="th-left">Player</th>
+      <th scope="col" className="th-left">Pos</th>
+      <th scope="col" className="th-left mlb-wide" title="Bats">B</th>
+      {!showOrder && <>
+        <th scope="col" title="Offensive wins above replacement">WAR</th>
+        <th scope="col">PA</th>
+        <th scope="col" className="mlb-wide">AB</th>
+      </>}
+      <th scope="col">HR</th>
+      {!showOrder && <>
+        <th scope="col" className="mlb-wide">RBI</th>
+        <th scope="col" className="mlb-wide">BB</th>
+        <th scope="col" className="mlb-wide">K</th>
+      </>}
+      <th scope="col">AVG</th>
+      <th scope="col">OBP</th>
+      <th scope="col">SLG</th>
+      <th scope="col">OPS</th>
+      {!showOrder && <th scope="col" className="mlb-wide">wOBA</th>}
+    </tr></thead>
+    <tbody>{sorted.map((b, i) => {
+      const r = leagueRanks?.[b.batterId]
+      return <tr key={b.batterId} className={i % 2 ? 'row-odd' : undefined}>
+        {showOrder && <td className="mlb-rank">{i + 1}</td>}
+        <th scope="row" className={isStar(b) ? 'mlb-star' : undefined}>{b.batterName}</th>
+        <td className="td-left">{b.position}</td>
+        <td className="td-left mlb-wide">{b.batHand ?? '—'}</td>
+        {!showOrder && <>
+          <td className={hiColor(b.oWar, 1, 0)}>{b.oWar.toFixed(1)}</td>
+          <td>{b.plateAppearances}</td>
+          <td className="mlb-wide">{b.atBats}</td>
+        </>}
+        <td>{b.homeRuns}</td>
+        {!showOrder && <>
+          <td className="mlb-wide">{b.rbi}</td>
+          <td className="mlb-wide">{b.walks}</td>
+          <td className="mlb-wide">{b.strikeouts}</td>
+        </>}
+        <td className={qColor(r?.avg, rankTotal)}>{fmtRate(b.avg)}</td>
+        <td className={qColor(r?.obp, rankTotal)}>{fmtRate(b.obp)}</td>
+        <td className={qColor(r?.slg, rankTotal)}>{fmtRate(b.slg)}</td>
+        <td className={qColor(r?.ops, rankTotal)}>{fmtRate(b.ops)}</td>
+        {!showOrder && <td className={`mlb-wide ${qColor(r?.woba, rankTotal)}`.trim()}>{fmtRate(b.woba)}</td>}
+      </tr>
+    })}</tbody>
+  </table>
 }

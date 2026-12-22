@@ -1,0 +1,26 @@
+/* Phones: timing | matchup | quality | win %. Records, form, starters and the division tag stay hidden. */
+.mlb-schedule .nfl-schedule-row { grid-template-columns: 58px minmax(0, 1fr) 40px 50px; column-gap: 5px; }
+.mlb-schedule-side { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.mlb-schedule-extra, .mlb-schedule-tag, .mlb-schedule-starters { display: none; }
+.mlb-schedule-heading-values { display: flex; gap: 5px; }
+.mlb-schedule-heading-values span { width: 40px; text-align: right; }
+.mlb-schedule-heading-values span:last-child { width: 50px; }
+.mlb-schedule-quality, .mlb-schedule-projection { font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--color-text-secondary); }
+.mlb-schedule-quality { grid-column: 3; }
+.mlb-schedule-projection { grid-column: 4; font-size: 10px; }
+.mlb-schedule-quality .metric-rank { display: inline-block; width: 2ch; margin-left: 2px; text-align: left; }
+.mlb-schedule-top { color: var(--color-metric-pos); font-weight: 600; }
+@media (min-width: 768px) {
+  .mlb-schedule .nfl-schedule-row { grid-template-columns: 78px minmax(0, 1fr) 60px 140px 54px 64px; column-gap: 10px; }
+  .mlb-schedule .nfl-schedule-matchup { gap: 8px; }
+  .mlb-schedule-extra { display: inline; font-size: 10px; }
+  .mlb-schedule-record { font-family: var(--font-mono); color: var(--color-text-muted); }
+  .mlb-schedule-tag, .mlb-schedule-starters { display: block; font-size: 10px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mlb-schedule-tag { grid-column: 3; }
+  .mlb-schedule-starters { grid-column: 4; }
+  .mlb-schedule-quality { grid-column: 5; }
+  .mlb-schedule-projection { grid-column: 6; font-size: 11px; }
+  .mlb-schedule-heading-values { gap: 10px; }
+  .mlb-schedule-heading-values span { width: 54px; }
+  .mlb-schedule-heading-values span:last-child { width: 64px; }
+}

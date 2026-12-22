@@ -1,4 +1,3 @@
-import TableScroll from './TableScroll'
 import type { StarterStats, PitcherLeagueRanks } from '@/lib/types'
 
 interface Props {
@@ -31,7 +30,7 @@ function hiColor(val: number, green: number, red: number): string {
 
 export default function StarterTable({ starters, leagueRanks, variant = 'starter' }: Props) {
   if (starters.length === 0) {
-    return <p style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>No starter data available.</p>
+    return <p className="mlb-note">No starter data available.</p>
   }
 
   const sorted = [...starters].sort((a, b) => b.war - a.war)
@@ -51,42 +50,27 @@ export default function StarterTable({ starters, leagueRanks, variant = 'starter
     return (r?.era ?? 999) <= 20
   }
 
-  return (
-    <TableScroll>
-    <table className="data-table">
-      <thead>
-        <tr>
-          <th className="col-sticky th-left">Pitcher</th>
-          <th>WAR</th>
-          <th>FIP</th>
-          <th>IP</th>
-          <th>K/9</th>
-          <th>BB/9</th>
-          <th>ERA</th>
-        </tr>
-      </thead>
-      <tbody>
-        {sorted.map((s, i) => {
-          const r = leagueRanks?.[s.pitcherId]
-          const star = isStar(s)
-          return (
-            <tr key={s.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-              <td className="col-sticky td-left td-primary" style={star ? { fontWeight: 700 } : undefined}>
-                {s.pitcherName}
-              </td>
-              <td className={hiColor(s.war, warGreen, warRed)}>{s.war.toFixed(1)}</td>
-              <td className={qColor(r?.fip, rankTotal)}>{s.fip.toFixed(2)}</td>
-              <td>{formatIP(s.inningsPitched)}</td>
-              <td className={qColor(r?.k9, rankTotal)}>{s.strikeoutsPer9.toFixed(1)}</td>
-              <td className={qColor(r?.bb9, rankTotal)}>{s.walksPer9.toFixed(1)}</td>
-              <td className={qColor(r?.era, rankTotal)}>
-                {s.era !== undefined ? s.era.toFixed(2) : '—'}
-              </td>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
-    </TableScroll>
-  )
+  return <table className="data-table nfl-table mlb-table table-sticky">
+    <thead><tr>
+      <th scope="col" className="th-left">Pitcher</th>
+      <th scope="col" title="Wins above replacement, from FIP">WAR</th>
+      <th scope="col">FIP</th>
+      <th scope="col">IP</th>
+      <th scope="col">K/9</th>
+      <th scope="col">BB/9</th>
+      <th scope="col">ERA</th>
+    </tr></thead>
+    <tbody>{sorted.map((s, i) => {
+      const r = leagueRanks?.[s.pitcherId]
+      return <tr key={s.pitcherId} className={i % 2 ? 'row-odd' : undefined}>
+        <th scope="row" className={isStar(s) ? 'mlb-star' : undefined}>{s.pitcherName}</th>
+        <td className={hiColor(s.war, warGreen, warRed)}>{s.war.toFixed(1)}</td>
+        <td className={qColor(r?.fip, rankTotal)}>{s.fip.toFixed(2)}</td>
+        <td>{formatIP(s.inningsPitched)}</td>
+        <td className={qColor(r?.k9, rankTotal)}>{s.strikeoutsPer9.toFixed(1)}</td>
+        <td className={qColor(r?.bb9, rankTotal)}>{s.walksPer9.toFixed(1)}</td>
+        <td className={qColor(r?.era, rankTotal)}>{s.era !== undefined ? s.era.toFixed(2) : '—'}</td>
+      </tr>
+    })}</tbody>
+  </table>
 }

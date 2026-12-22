@@ -3,9 +3,6 @@
 :root {
   --sticky-top: 40px;           /* nav height: table headers pin below it */
   --color-header-bg: #111111;
-  --color-hero-text: #141414;
-  --color-hero-text-muted: rgba(20,20,20,0.35);
-  --color-hero-subtext: rgba(20,20,20,0.28);
   --color-accent: #c8432d;
   --color-on-accent: #ffffff;   /* text on accent-filled elements (same in both themes) */
   --color-body-bg: #f5f3ef;
@@ -41,9 +38,6 @@
 
 [data-theme="dark"] {
   --color-header-bg: #0a0a0c;
-  --color-hero-text: #ffffff;
-  --color-hero-text-muted: rgba(200,150,80,0.5);
-  --color-hero-subtext: rgba(255,255,255,0.2);
   --color-accent: #c8432d;
   --color-on-accent: #ffffff;
   --color-body-bg: #0d0d0f;
@@ -103,12 +97,6 @@
   font-family: var(--font-sans);
 }
 
-/* Compact page header: inline styles on the MLB pages set a larger padding */
-.hero-strip {
-  padding: 6px 12px !important;
-  margin-bottom: 4px !important;
-}
-
 /* Page headings */
 .page-heading {
   font-family: var(--font-serif);
@@ -116,39 +104,6 @@
   font-weight: 500;
   color: var(--color-text-primary);
   margin: 10px 0 2px;
-}
-
-.page-heading-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--color-border);
-  padding-bottom: 4px;
-  margin-bottom: 8px;
-}
-
-.page-heading-hint {
-  font-size: 10px;
-  color: var(--color-text-muted);
-  font-family: var(--font-sans);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-/* Top-level group headers (Offense, Pitching) */
-.section-group {
-  font-size: 16px;
-  font-weight: 500;
-  font-family: var(--font-serif);
-  color: var(--color-text-primary);
-  margin: 32px 0 2px;
-  padding-bottom: 6px;
-  border-bottom: 2px solid var(--color-text-primary);
-  letter-spacing: -0.1px;
-}
-
-.section-group:first-child {
-  margin-top: 0;
 }
 
 /* Sub-section labels (Regulars, Bullpen, etc.) */
@@ -191,16 +146,6 @@
   text-align: left;
 }
 
-.data-table th.th-active {
-  color: var(--color-accent);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.data-table th.th-sortable {
-  cursor: pointer;
-}
-
 .data-table td {
   padding: 2px 8px;
   font-size: 13px;
@@ -234,16 +179,6 @@
   font-weight: 600;
 }
 
-.data-table tr.row-alt {
-  background: var(--color-row-alt);
-}
-
-/* Team name link inside rankings table */
-a:hover .team-name-link {
-  color: var(--color-accent);
-  text-decoration: underline;
-}
-
 /* Table links */
 .table-link {
   color: var(--color-text-primary);
@@ -253,20 +188,6 @@ a:hover .team-name-link {
 }
 
 .table-link:hover {
-  text-decoration: underline;
-}
-
-.table-link-action {
-  color: var(--color-accent);
-  text-decoration: none;
-  font-size: 11px;
-  white-space: nowrap;
-  display: inline-block;
-  padding: 4px 6px;
-  transition: color 0.15s ease;
-}
-
-.table-link-action:hover {
   text-decoration: underline;
 }
 
@@ -328,14 +249,6 @@ a:hover .team-name-link {
   margin-bottom: -2px;
 }
 
-/* Overall rank badge — shown inline after team name in division view */
-.overall-rank {
-  font-size: 10px;
-  color: var(--color-text-muted);
-  margin-left: 5px;
-  font-weight: 400;
-}
-
 /* Playoff position rows (top 3 in each division) */
 .playoff-row td {
   background: var(--color-playoff-row);
@@ -349,105 +262,7 @@ a:hover .team-name-link {
 .cutline-row td {
   border-bottom: 2px solid var(--color-text-primary);
 }
-
-/* Even/odd row aliases */
-.row-even { /* default background */ }
 .row-odd { background: var(--color-row-alt); }
-
-/* Schedule unified view */
-.schedule-next-row td {
-  background: var(--color-playoff-row);
-}
-.schedule-live-row td {
-  background: var(--color-playoff-row);
-  font-weight: 600;
-}
-.schedule-divider-row td {
-  background: var(--color-body-bg);
-  border-top: 2px solid var(--color-border);
-  padding: 6px 6px 3px;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--color-text-muted);
-  font-family: var(--font-sans);
-}
-
-/* Schedule table — consistent date / opponent / result columns */
-.data-table th.th-right {
-  text-align: right;
-}
-
-.schedule-table td.sched-date {
-  white-space: nowrap;
-}
-
-/* Fixed-width vs/@ tag so opponent names align on one edge */
-.sched-opp .sched-loc {
-  display: inline-block;
-  width: 18px;
-  color: var(--color-text-muted);
-  font-weight: 400;
-}
-
-/* Right-aligned "ledger" result column — never wraps */
-.data-table td.sched-result {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.sched-wl {
-  display: inline-block;
-  width: 12px;
-  margin-right: 5px;
-  font-weight: 700;
-  font-size: 11px;
-  text-align: center;
-}
-.sched-wl-w { color: var(--color-metric-pos); }
-.sched-wl-l { color: var(--color-metric-neg); }
-
-.sched-score {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.sched-time {
-  color: var(--color-text-muted);
-  font-size: 11.5px;
-}
-
-.sched-live {
-  color: var(--color-accent);
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.5px;
-}
-
-/* Compact arrow link to a game's matchup preview */
-.sched-arrow {
-  color: var(--color-accent);
-  text-decoration: none;
-  font-weight: 600;
-  margin-left: 8px;
-  padding: 2px 4px;
-  transition: color 0.15s ease;
-}
-.sched-arrow:hover {
-  text-decoration: underline;
-}
-
-/* Footnote row spanning all columns */
-.table-footnote {
-  font-size: 10px;
-  color: var(--color-text-muted);
-  font-style: italic;
-  text-align: left !important;
-  padding: 5px 8px !important;
-  border-bottom: none !important;
-}
 
 /* Sub-tables layout (offense / pitching side by side) */
 .division-sub-tables {
@@ -516,24 +331,6 @@ a:hover .team-name-link {
   background: var(--color-badge-out-bg);
 }
 
-/* Rank badge — small rank shown next to metric values, inherits row color */
-/* Must be .data-table td.rank-badge to win specificity over .data-table td */
-.data-table td.rank-badge {
-  font-size: 9px;
-  text-align: left;
-  padding: 4px 6px 4px 0;
-  min-width: 12px;
-  width: 12px;
-  border-bottom: 1px solid var(--color-border);
-  white-space: nowrap;
-}
-
-/* Metric value cell (left of rank-badge pair) — tight right padding so rank hugs value */
-.data-table td.td-metric-value {
-  padding: 4px 1px 4px 6px;
-  white-space: nowrap;
-}
-
 /* Inline national-rank suffix inside a metric value cell — replaces the old
    td-metric-value + rank-badge cell pair (the older MLB pattern). */
 .metric-rank {
@@ -542,31 +339,6 @@ a:hover .team-name-link {
   color: var(--color-text-muted);
   margin-left: 3px;
   font-weight: 400;
-}
-
-/* Division nav pills (divisions detail page) */
-.division-pill {
-  font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 3px;
-  background: var(--color-row-alt);
-  color: var(--color-text-muted);
-  text-decoration: none;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.division-pill:hover {
-  color: var(--color-text-primary);
-}
-
-.division-pill-active {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: 600;
-}
-
-.division-pill-active:hover {
-  color: var(--color-on-accent);
 }
 
 /* Form sparkline inside a table cell — drop the standalone bottom margin */
@@ -584,128 +356,11 @@ a:hover .team-name-link {
   border-left: 1px solid var(--color-border);
 }
 
-/* Date navigation */
-.date-nav-link {
-  font-size: 12px;
-  color: var(--color-text-primary);
-  text-decoration: none;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  display: inline-block;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.date-nav-link:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.date-nav-today {
-  font-size: 11px;
-  color: var(--color-text-muted);
-  text-decoration: none;
-  padding: 6px 4px;
-  display: inline-block;
-}
-
-.date-nav-today:hover {
-  color: var(--color-text-secondary);
-}
-
 /* Hero strip stats row */
 .hero-stats {
   display: flex;
   gap: 28px;
   align-items: flex-end;
-}
-
-/* Division Leaders grid in hero strip */
-.hero-division-leaders {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  gap: 8px 22px;
-  align-items: end;
-}
-
-.hero-division-card {
-  text-align: right;
-}
-
-.hero-division-card-div {
-  font-size: 7px;
-  font-family: var(--font-sans);
-  text-transform: uppercase;
-  letter-spacing: 1.4px;
-  color: var(--color-hero-subtext);
-  margin-bottom: 2px;
-  display: block;
-}
-
-.hero-division-card-team {
-  font-family: var(--font-serif);
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--color-hero-text);
-  line-height: 1;
-  display: block;
-  white-space: nowrap;
-}
-
-.hero-division-card-record {
-  font-size: 8px;
-  font-family: var(--font-sans);
-  color: var(--color-hero-text-muted);
-  letter-spacing: 0.3px;
-  margin-top: 3px;
-  display: block;
-}
-
-/* Leaderboard tab buttons */
-.leaderboard-tabs {
-  display: flex;
-  gap: 0;
-  border-bottom: 1px solid var(--color-border);
-  margin-bottom: 16px;
-}
-
-.leaderboard-tab {
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  padding: 8px 16px;
-  font-size: 11px;
-  font-weight: 600;
-  font-family: var(--font-sans);
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.leaderboard-tab:hover {
-  color: var(--color-text-primary);
-}
-
-.leaderboard-tab-active {
-  color: var(--color-accent);
-  border-bottom-color: var(--color-accent);
-}
-
-/* Sort button — column header press feedback */
-.sort-btn {
-  transition: transform 150ms ease-out, color 0.15s ease;
-}
-
-.sort-btn:active {
-  transform: scale(0.97);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sort-btn:hover {
-    opacity: 0.85;
-  }
 }
 
 /* Nav label helpers */
@@ -759,23 +414,6 @@ a:hover .team-name-link {
     display: inline;
   }
 
-  /* Hero strip */
-
-  .hero-title {
-    font-size: 18px !important;
-    margin-bottom: 3px !important;
-  }
-
-  .hero-subtitle {
-    font-size: 11px !important;
-    line-height: 1.4 !important;
-  }
-
-  /* Hide hero callouts — too wide for mobile, no room */
-  .hero-callouts {
-    display: none;
-  }
-
   /* Table density */
   .data-table {
     font-size: 13px;
@@ -796,98 +434,6 @@ a:hover .team-name-link {
   .data-table td.td-primary {
     font-size: 13px;
   }
-
-    /* Sticky columns — pin first col(s) while scrolling right */
-  .col-sticky {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--color-body-bg);
-  }
-
-  .col-sticky-rank {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--color-body-bg);
-    /* Fixed width so col-sticky-team's left offset aligns exactly */
-    width: 28px;
-    min-width: 28px;
-  }
-
-  .col-sticky-team {
-    position: sticky;
-    left: 28px;
-    z-index: 1;
-    background: var(--color-body-bg);
-  }
-
-  .row-odd .col-sticky,
-  .row-odd .col-sticky-rank,
-  .row-odd .col-sticky-team {
-    background: var(--color-row-alt);
-  }
-
-  .data-table thead .col-sticky,
-  .data-table thead .col-sticky-rank,
-  .data-table thead .col-sticky-team {
-    background: var(--color-body-bg);
-    z-index: 2;
-  }
-}
-
-/* Hero meta (division line + next game) */
-.team-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  align-items: baseline;
-  font-size: 11px;
-  font-family: var(--font-sans);
-  color: var(--color-text-muted);
-  margin: 0 0 8px;
-}
-
-.team-meta-division {
-  color: var(--color-text-secondary);
-}
-
-.team-meta-next {
-  color: var(--color-text-secondary);
-}
-
-.team-meta-next a {
-  color: var(--color-accent);
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
-
-.team-meta-next a:hover {
-  text-decoration: underline;
-}
-
-/* Streak pill (replaces small text streak) */
-.streak-pill {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 2px 6px;
-  border-radius: 2px;
-  font-size: 11px;
-  font-weight: 600;
-  font-family: var(--font-sans);
-  border: 1px solid var(--color-border);
-  letter-spacing: 0.3px;
-}
-
-.streak-pill-w {
-  color: var(--color-metric-pos);
-  border-color: var(--color-metric-pos);
-}
-
-.streak-pill-l {
-  color: var(--color-metric-neg);
-  border-color: var(--color-metric-neg);
 }
 
 /* Inline rank tag — used inside cells / stat lines, hugs the value */
@@ -915,10 +461,11 @@ a:hover .team-name-link {
 
 .kp-row {
   display: grid;
-  grid-template-columns: 130px 1fr auto;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 12px;
-  padding: 6px 0;
+  gap: 0 12px;
+  padding: 0 3px;
+  line-height: 19px;
   border-bottom: 1px solid var(--color-border);
   font-family: var(--font-sans);
 }
@@ -928,15 +475,12 @@ a:hover .team-name-link {
 }
 
 .kp-role {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  font-weight: 600;
-  color: var(--color-accent);
+  font-size: 11px;
+  color: var(--color-text-secondary);
 }
 
 .kp-name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -956,6 +500,7 @@ a:hover .team-name-link {
 .kp-stats {
   display: flex;
   gap: 14px;
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
@@ -968,14 +513,15 @@ a:hover .team-name-link {
 
 @media (max-width: 768px) {
   .kp-row {
-    grid-template-columns: 1fr;
-    gap: 2px;
-    padding: 8px 0;
+    grid-template-columns: 90px minmax(0, 1fr);
+    padding: 2px 0;
   }
   .kp-stats {
-    gap: 10px;
+    grid-column: 1 / -1;
+    gap: 0 10px;
     flex-wrap: wrap;
     white-space: normal;
+    font-size: 11px;
   }
 }
 
@@ -1038,17 +584,6 @@ a:hover .team-name-link {
   margin-right: 6px;
 }
 
-.next-game-link {
-  color: var(--color-accent);
-  text-decoration: none;
-  margin-left: 6px;
-  transition: color 0.15s ease;
-}
-
-.next-game-link:hover {
-  text-decoration: underline;
-}
-
 /* Collapsible section (Bench, Recent Results) */
 .section-disclosure {
   margin: 12px 0 4px;
@@ -1093,160 +628,6 @@ a:hover .team-name-link {
 
 .section-disclosure[open] > summary {
   margin-bottom: 4px;
-}
-
-/* Lineup grid (KenPom-style most-common batting orders) */
-.lineup-grid-wrap {
-  margin-bottom: 16px;
-  max-width: 460px;
-}
-
-.lineup-grid {
-  border-collapse: separate;
-  border-spacing: 4px;
-  table-layout: fixed;
-  width: 100%;
-  font-family: var(--font-sans);
-  font-size: 11px;
-}
-
-.lineup-grid thead th {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  text-align: center;
-  padding: 2px 0;
-}
-
-/* Pin only the slot column; lineup columns auto-divide the remaining width */
-.lineup-corner {
-  width: 20px;
-}
-
-.lineup-pct-header {
-  width: auto;
-}
-
-.lineup-pct-val {
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.lineup-pct-sub {
-  display: block;
-  font-size: 9px;
-  font-weight: 400;
-  color: var(--color-text-muted);
-  margin-top: 1px;
-}
-
-.lineup-slot-label {
-  width: 22px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--color-text-muted);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.lineup-cell-td {
-  padding: 0;
-}
-
-.lineup-cell {
-  background: var(--lc-bg);
-  border-radius: 4px;
-  padding: 4px 6px;
-  min-height: 34px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
-}
-
-[data-theme="dark"] .lineup-cell {
-  background: var(--lc-bg-dark);
-}
-
-/* Name + position on one line, like a box score */
-.lineup-cell-main {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px;
-}
-
-.lineup-cell-name {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.2;
-}
-
-.lineup-cell-pos {
-  font-size: 9px;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
-  font-weight: 600;
-  text-transform: uppercase;
-  flex-shrink: 0;
-}
-
-.lineup-cell-stat {
-  font-size: 10px;
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.lineup-cell-rank {
-  font-size: 9px;
-  color: var(--color-text-muted);
-  margin-left: 2px;
-}
-
-.lineup-legend {
-  font-size: 10px;
-  color: var(--color-text-muted);
-  font-family: var(--font-sans);
-  margin-top: 4px;
-  line-height: 1.6;
-}
-
-.legend-swatch {
-  display: inline-block;
-  width: 14px;
-  height: 10px;
-  margin: 0 2px 0 6px;
-  vertical-align: middle;
-  background: transparent;
-}
-
-.legend-swatch-r {
-  border: 1px solid var(--color-border);
-}
-
-.legend-swatch-l {
-  border: 2px solid #4a7fb5;
-}
-
-.legend-swatch-s {
-  border: 2px dashed #c8432d;
-}
-
-/* Mobile: drop the 4th lineup column so the 3 most-used fit without truncation */
-@media (max-width: 768px) {
-  .lineup-grid th:nth-child(5),
-  .lineup-grid td:nth-child(5) {
-    display: none;
-  }
 }
 
 /* Loading skeleton — slow opacity pulse on row-alt blocks, no shimmer */
@@ -1304,105 +685,6 @@ a:hover .team-name-link {
   }
 }
 
-/* Games slate — Starters column (probable pitchers), muted compact sans */
-.games-starters {
-  color: var(--color-text-muted);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-/* Completed games keep their row but drop to muted text */
-.games-final-row td,
-.games-final-row td .table-link,
-.games-final-row td .table-link-action {
-  color: var(--color-text-muted);
-}
-
-/* Team record shown muted next to each abbrev (desktop only) */
-.game-rec {
-  font-size: 10px;
-  color: var(--color-text-muted);
-  margin-left: 4px;
-  font-weight: 400;
-}
-
-/* Same-division matchup tag, e.g. "AL East" */
-.game-div-tag {
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--color-text-muted);
-  margin-left: 8px;
-  font-weight: 600;
-}
-
-@media (max-width: 768px) {
-  .col-starters {
-    display: none;
-  }
-
-  .game-rec {
-    display: none;
-  }
-
-  .game-div-tag {
-    display: none;
-  }
-}
-
-/* Matchup hero (matchup page header) */
-.matchup-rank {
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--color-text-muted);
-  margin-right: 3px;
-}
-
-.matchup-at {
-  color: var(--color-text-muted);
-  margin: 0 6px;
-}
-
-.matchup-meta-team {
-  color: var(--color-text-secondary);
-  font-weight: 600;
-}
-
-.matchup-streak-w {
-  color: var(--color-metric-pos);
-  font-weight: 600;
-}
-
-.matchup-streak-l {
-  color: var(--color-metric-neg);
-  font-weight: 600;
-}
-
-/* Verdict strip — one-line read on who wins (projection, live score, or final) */
-.matchup-verdict {
-  font-family: var(--font-sans);
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  padding: 5px 0 9px;
-  border-bottom: 1px solid var(--color-border);
-  margin-bottom: 14px;
-}
-
-.matchup-verdict-strong {
-  color: var(--color-text-primary);
-  font-weight: 700;
-}
-
-.matchup-verdict-prob {
-  color: var(--color-metric-pos);
-  font-weight: 700;
-}
-
-.matchup-verdict-detail {
-  color: var(--color-text-muted);
-}
-
 /* Sport navigation and NFL: shared editorial palette, independent statistics. */
 .sport-switch { display: flex; align-items: center; gap: 4px; margin-right: 16px; }
 .sport-switch a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 10px; color: var(--color-on-accent); opacity: .6; text-decoration: none; font-size: 12px; }
@@ -1433,16 +715,16 @@ a:hover .team-name-link {
 .nfl-table tbody th { font-weight: 500; }
 .nfl-method { margin: 24px 0; max-width: 720px; }
 .nfl-method a, .nfl-game a, .nfl-notice a { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
-.nfl-games { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--color-border); }
-.nfl-game { padding: 18px 12px; border-bottom: 1px solid var(--color-border); }
 .nfl-game-status { font-size: 11px; color: var(--color-text-secondary); margin: 0 0 14px; }
 .nfl-game-team { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; margin: 8px 0; }
 .nfl-game-team strong { font-family: var(--font-mono); }
 .nfl-game-detail { font-size: 11px; color: var(--color-text-secondary); line-height: 1.7; }
+.nfl-games { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--color-border); }
+.nfl-game { padding: 18px 12px; border-bottom: 1px solid var(--color-border); }
 .nfl-game a { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; }
+@media (min-width: 700px) { .nfl-games { grid-template-columns: 1fr 1fr; } .nfl-game:nth-child(odd) { border-right: 1px solid var(--color-border); } }
 .sports-nav a:focus-visible, .nfl-page :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 .nfl-footer { color: var(--color-text-secondary); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-@media (min-width: 700px) { .nfl-games { grid-template-columns: 1fr 1fr; } .nfl-game:nth-child(odd) { border-right: 1px solid var(--color-border); } }
 @media (max-width: 768px) {
   .sports-nav { flex-wrap: wrap; padding: 0 12px !important; }
   /* Let the two-row header scroll with the document on small screens, as KenPom's does.
@@ -1478,8 +760,8 @@ a.nfl-team-name::after { content: ''; position: absolute; inset: 0; }
 .nfl-qb-table .nfl-team-name, .nfl-rank-table .nfl-team-name { font-size: inherit; }
 .nfl-qb-table .col-group { border-left: 1px solid var(--color-border); padding-left: 6px; }
 /* MLB recent-form arrows sit in the rank slot. */
-.nfl-rank-table .metric-rank.form-up { color: var(--color-metric-pos); }
-.nfl-rank-table .metric-rank.form-down { color: var(--color-metric-neg); }
+.form-up, .nfl-rank-table .metric-rank.form-up { color: var(--color-metric-pos); }
+.form-down, .nfl-rank-table .metric-rank.form-down { color: var(--color-metric-neg); }
 /* Rank suffix: fixed width so values stay aligned, and no added row height. */
 .nfl-qb-table .metric-rank, .nfl-rank-table .metric-rank { display: inline-block; width: 2ch; margin-left: 2px; line-height: 1; text-align: left; }
 .nfl-qb-unqualified td, .nfl-table .nfl-qb-unqualified .nfl-team-cell { color: var(--color-text-muted); }
@@ -1545,4 +827,63 @@ a.nfl-team-name::after { content: ''; position: absolute; inset: 0; }
 }
 .scrolling-table-header th {
   background-color: var(--color-body-bg);
+}
+
+/* MLB pages: right-aligned dense tables that fit the width. .mlb-wide columns drop out on phones. */
+.nfl-week-nav a[aria-current="page"] { border-color: var(--color-accent); color: var(--color-accent); }
+.mlb-section { margin: 0 0 12px; }
+.mlb-section .page-heading { margin: 0; font-size: 14px; line-height: 20px; }
+.mlb-section .page-heading a { margin-left: 6px; font-family: var(--font-sans); font-size: 10px; font-weight: 400; color: var(--color-text-secondary); text-underline-offset: 3px; }
+.mlb-note { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); }
+.mlb-note strong { font-weight: 600; color: var(--color-text-primary); }
+.mlb-note a { color: var(--color-text-primary); text-underline-offset: 3px; }
+.mlb-note .mlb-live, .mlb-table .mlb-live { color: var(--color-accent); }
+.mlb-table thead th { padding: 0 3px; font-size: 10px; letter-spacing: .3px; line-height: 21px; text-align: right; }
+.mlb-table tbody td { padding: 0 3px; font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; line-height: 19px; text-align: right; white-space: nowrap; }
+.mlb-table tbody th { padding: 0 3px; font-size: 12px; font-weight: 500; line-height: 19px; text-align: left; text-transform: none; letter-spacing: 0; white-space: nowrap; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border); }
+.mlb-table .mlb-rank { width: 24px; text-align: right; padding-right: 6px; }
+.mlb-table .nfl-identity-link { font-family: var(--font-sans); font-weight: 500; }
+.mlb-player-page .section-label { margin-top: 12px; }
+.mlb-table .mlb-star, .mlb-table .mlb-total { font-weight: 700; color: var(--color-text-primary); }
+.mlb-table .mlb-long-shot { color: var(--color-text-muted); }
+.mlb-table .mlb-current th, .mlb-table .mlb-current td { font-weight: 700; }
+.mlb-table .metric-rank { display: inline-block; width: 2ch; margin-left: 2px; line-height: 1; text-align: left; }
+.mlb-table.mlb-rank3 .metric-rank { width: 3ch; }
+.mlb-berth { margin-left: 5px; font-size: 9px; font-weight: 600; color: var(--color-text-secondary); }
+.mlb-table .mlb-form { padding-left: 16px; }
+.mlb-table .form-sparkline { display: inline-flex; vertical-align: middle; }
+.mlb-streak { margin-left: 8px; }
+.mlb-venue { display: inline-block; width: 2.5ch; color: var(--color-text-secondary); font-family: var(--font-mono); font-size: 11px; }
+.mlb-linescore { justify-content: flex-start; margin-bottom: 8px; }
+.mlb-linescore .mlb-table { width: auto; }
+.mlb-linescore .mlb-table td, .mlb-linescore .mlb-table thead th:not(:first-child) { min-width: 21px; }
+.mlb-search { width: 150px; height: 24px; padding: 0 8px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text-primary); font-family: var(--font-sans); font-size: 11px; }
+.mlb-watch { padding: 6px 12px; margin: 12px 0; }
+.mlb-watch h2 { margin: 0; font-size: 14px; }
+.mlb-watch h2 .nfl-bar-tag { margin-left: 8px; font-family: var(--font-sans); font-weight: 400; }
+.mlb-watch p { margin: 0; }
+.mlb-watch ul { margin: 0; padding-left: 16px; list-style: disc; }
+.mlb-lineups { table-layout: fixed; }
+.mlb-lineups tbody td:not(.mlb-rank) { background: color-mix(in srgb, var(--color-metric-pos) var(--heat, 0%), transparent); }
+.mlb-lineup-cell { display: flex; gap: 5px; min-width: 0; }
+.mlb-lineup-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-sans); font-weight: 500; color: var(--color-text-primary); }
+.mlb-lineup-pos { font-size: 10px; }
+.mlb-lineup-ops { margin-left: auto; }
+.mlb-lineup-ops .metric-rank { width: 3ch; }
+@media (max-width: 767px) {
+  .mlb-wide { display: none; }
+  .mlb-team-stats { gap: 4px; }
+  .nfl-team-stats.mlb-team-stats .stat-box { flex: 1 1 0; padding: 4px 2px; }
+  .nfl-team-stats.mlb-team-stats .stat-box-value { font-size: 16px; }
+  .mlb-table.mlb-rank3 .metric-rank { width: 2.9ch; }
+  .mlb-table thead th, .mlb-table tbody td, .mlb-table tbody th { padding-left: 2px; padding-right: 2px; }
+  .mlb-table tbody td, .mlb-table tbody th { font-size: 11px; }
+  .mlb-table .metric-rank { width: 1.7ch; margin-left: 1px; font-size: 8px; }
+  .mlb-lineup-cell { gap: 3px; }
+  .mlb-lineups .mlb-lineup-pos { font-size: 9px; }
+  .mlb-lineups .metric-rank { display: none; }
+  /* The three most-used orders fit. */
+  .mlb-lineups th:nth-child(5), .mlb-lineups td:nth-child(5) { display: none; }
+  /* iOS zooms the page into inputs under 16px. */
+  .mlb-search { width: 110px; font-size: 16px; }
 }

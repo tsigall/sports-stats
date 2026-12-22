@@ -1,3 +1,4 @@
+import { displayAbbrev } from '../lib/teamConstants'
 import type { ScheduleGame } from '@/lib/types'
 
 interface Props {
@@ -36,7 +37,7 @@ export default function FormSparkline({ games, teamId, max = 10 }: Props) {
           const myScore = isHome ? g.homeScore ?? 0 : g.awayScore ?? 0
           const theirScore = isHome ? g.awayScore ?? 0 : g.homeScore ?? 0
           const won = myScore > theirScore
-          const opp = isHome ? g.awayTeamAbbreviation : g.homeTeamAbbreviation
+          const opp = displayAbbrev(isHome ? g.awayTeamAbbreviation : g.homeTeamAbbreviation)
           const tip = `${fmt(g.gameDate)} ${isHome ? 'vs' : '@'} ${opp} · ${myScore}-${theirScore}`
           return (
             <span

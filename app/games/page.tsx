@@ -1,6 +1,8 @@
+import { displayAbbrev } from '@/lib/teamConstants'
 import Link from 'next/link'
 import { fetchScheduleForDate, fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchRecentResults, fetchTeamInjuredPlayers } from '@/lib/mlb-api'
 import { buildTeamMetrics, calculateRecentRunMargin, blendRunMargin, calculateInjuryDelta, matchupQuality } from '@/lib/metrics'
+import { mlbRanks } from '@/lib/mlb-rankings'
 import { HOME_FIELD_ADVANTAGE_RUNS_PER_GAME, WIN_PROB_LOGISTIC_K, FORM_ARROW_THRESHOLD } from '@/lib/constants'
 import { todayEastern, shiftDate, formatDateLabel } from '@/lib/dates'
 import type { TeamMetrics, ScheduleGame, InjuredPlayer } from '@/lib/types'
@@ -92,11 +94,7 @@ export default async function GamesPage({ searchParams }: Props) {
   }
 
   // Overall rank by season AdjRM/G (matches the main rankings page)
-  const overallRank = new Map(
-    [...metricsMap.values()]
-      .sort((a, b) => b.adjRunMarginPerGame - a.adjRunMarginPerGame)
-      .map((t, i) => [t.teamId, i + 1])
-  )
+  const overallRank = mlbRanks([...metricsMap.values()], 'adjRunMarginPerGame')
 
   // Single-game win probability from an expected per-game run margin
   function projRunsToWinPct(margin: number): number {
@@ -126,11 +124,8 @@ export default async function GamesPage({ searchParams }: Props) {
     const homeCur = currentStateMargin(game.homeTeamId)
     const awayCur = currentStateMargin(game.awayTeamId)
     const projRd = (homeCur + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME) - awayCur
-    const projFavored = projRd >= 0
-      ? `${game.homeTeamAbbreviation} +${projRd.toFixed(2)}`
-      : `${game.awayTeamAbbreviation} +${Math.abs(projRd).toFixed(2)}`
     const winPct = projRunsToWinPct(Math.abs(projRd))
-    const favoredAbbrev = projRd >= 0 ? game.homeTeamAbbreviation : game.awayTeamAbbreviation
+    const favoredAbbrev = displayAbbrev(projRd >= 0 ? game.homeTeamAbbreviation : game.awayTeamAbbreviation)
 
     const homeStanding = standings[game.homeTeamId]
     const awayStanding = standings[game.awayTeamId]
@@ -143,16 +138,16 @@ export default async function GamesPage({ searchParams }: Props) {
       gameId: game.gameId,
       gameTime: game.gameTime,
       status: game.status,
-      homeAbbrev: game.homeTeamAbbreviation,
-      awayAbbrev: game.awayTeamAbbreviation,
+      homeAbbrev: displayAbbrev(game.homeTeamAbbreviation),
+      awayAbbrev: displayAbbrev(game.awayTeamAbbreviation),
+      homeName: home?.nickname ?? game.homeTeamName,
+      awayName: away?.nickname ?? game.awayTeamName,
       homeScore: game.homeScore,
       awayScore: game.awayScore,
-      homeNet,
-      awayNet,
       homeRank: overallRank.get(game.homeTeamId),
       awayRank: overallRank.get(game.awayTeamId),
-      homeRecord: homeStanding ? `${homeStanding.wins}-${homeStanding.losses}` : undefined,
-      awayRecord: awayStanding ? `${awayStanding.wins}-${awayStanding.losses}` : undefined,
+      homeRecord: homeStanding ? `${homeStanding.wins}–${homeStanding.losses}` : undefined,
+      awayRecord: awayStanding ? `${awayStanding.wins}–${awayStanding.losses}` : undefined,
       homeForm: formArrowFor(game.homeTeamId),
       awayForm: formArrowFor(game.awayTeamId),
       divisionTag: sameDivision ? (DIVISION_TAG[homeStanding.divisionName] ?? undefined) : undefined,
@@ -162,125 +157,26 @@ export default async function GamesPage({ searchParams }: Props) {
       inningState: game.inningState,
       qualityScore: matchupQuality(homeNet, awayNet),
       qualityRank,
-      isBestGame: qualityRank === 1,
-      projFavored,
       projWinPct: winPct,
       projFavoredAbbrev: favoredAbbrev,
     }
   })
 
-  const bestGame = rows.find(r => r.isBestGame)
-  const liveCount = rows.filter(r => r.status === 'Live').length
+  const day = formatDateLabel(date).replace(/, \d{4}$/, '')
+  const nav = <nav key="nav" className="nfl-week-nav" aria-label="MLB date navigation">
+    <Link href={`/games?date=${prevDay}`}>← Prev</Link>
+    <Link href="/games" aria-current={isToday ? 'page' : undefined}>Today</Link>
+    <Link href={`/games?date=${nextDay}`}>Next →</Link>
+  </nav>
 
-  return (
-    <div>
-      {/* Hero strip */}
-      <div className="hero-strip" style={{
-        margin: '0 -12px 16px',
-        padding: '20px 24px 18px',
-        background: 'var(--color-body-bg)',
-        borderBottom: '1px solid var(--color-hero-border)',
-      }}>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-end',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}>
-          {/* Title */}
-          <div>
-            <h2 className="hero-title" style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: '23px',
-              fontWeight: 400,
-              color: 'var(--color-hero-text)',
-              margin: 0,
-              letterSpacing: '-0.2px',
-              lineHeight: 1.1,
-            }}>
-              Games
-            </h2>
-            <p className="hero-subtitle" style={{
-              fontSize: '11px',
-              lineHeight: 1.45,
-              color: 'var(--color-text-muted)',
-              fontFamily: 'var(--font-sans)',
-              margin: '6px 0 0',
-              maxWidth: '540px',
-            }}>
-              {formatDateLabel(date)} — {rows.length === 0 ? 'no games scheduled' : `${rows.length} game${rows.length === 1 ? '' : 's'}`}.{' '}
-              <strong style={{ fontWeight: 600, color: 'var(--color-hero-text)' }}>Quality</strong>
-              {' '}rates each matchup by how strong and how evenly matched the two teams are.
-            </p>
-          </div>
-
-          {/* Best Game + Live Now callouts — hidden on mobile */}
-          {(bestGame || liveCount > 0) && (
-            <div className="hero-callouts" style={{ textAlign: 'right' }}>
-              <div style={{ display: 'flex', gap: '26px', alignItems: 'flex-end', justifyContent: 'flex-end' }}>
-                {bestGame && (
-                  <div className="hero-division-card">
-                    <span className="hero-division-card-div">Best Game</span>
-                    <Link href={`/matchup/${bestGame.gameId}`} style={{ textDecoration: 'none' }}>
-                      <span className="hero-division-card-team">
-                        {bestGame.awayRank ? `#${bestGame.awayRank} ` : ''}{bestGame.awayAbbrev}
-                        {' @ '}
-                        {bestGame.homeRank ? `#${bestGame.homeRank} ` : ''}{bestGame.homeAbbrev}
-                      </span>
-                    </Link>
-                    <span className="hero-division-card-record">
-                      {bestGame.status === 'Live' ? 'Live now' : bestGame.gameTime}
-                    </span>
-                  </div>
-                )}
-                {liveCount > 0 && (
-                  <div className="hero-division-card">
-                    <span className="hero-division-card-div">Live Now</span>
-                    <span className="hero-division-card-team">{liveCount}</span>
-                    <span className="hero-division-card-record">
-                      {liveCount === 1 ? 'game in progress' : 'games in progress'}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Date navigation */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', margin: '14px 0 12px' }}>
-        <Link href={`/games?date=${prevDay}`} className="date-nav-link">← Prev</Link>
-        <h2 className="page-heading" style={{ margin: 0 }}>
-          {isToday ? 'Today — ' : ''}{formatDateLabel(date)}
-        </h2>
-        <Link href={`/games?date=${nextDay}`} className="date-nav-link">Next →</Link>
-        {!isToday && (
-          <Link href="/games" className="date-nav-today">
-            Back to today
-          </Link>
-        )}
-        {rows.length > 0 && (
-          <span style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--color-text-muted)' }}>
-            {rows.length} game{rows.length === 1 ? '' : 's'}
-          </span>
-        )}
-      </div>
-
-      {rows.length === 0 ? (
-        <p style={{
-          fontFamily: 'var(--font-serif)',
-          fontSize: '16px',
-          color: 'var(--color-text-secondary)',
-          textAlign: 'center',
-          margin: '36px 0',
-        }}>
-          No games scheduled for this date.
-        </p>
-      ) : (
-        <GamesTable rows={rows} />
-      )}
-    </div>
-  )
+  return <div className="nfl-page">
+    <header className="nfl-hero">
+      <h1>Games · {day}</h1>
+      {rows.length > 0 && <span className="nfl-bar-tag">{rows.length} game{rows.length === 1 ? '' : 's'}</span>}
+    </header>
+    {rows.length === 0
+      ? <>{nav}<p className="nfl-notice">No games are scheduled for this date.</p></>
+      : <GamesTable rows={rows} nav={nav} />}
+    <p className="nfl-method">Team ranks: <Link href="/mlb">AdjRM/G</Link> · Quality favors two strong, even teams · Win % uses current strength: season AdjRM/G, last-15 form, injuries and home field</p>
+  </div>
 }

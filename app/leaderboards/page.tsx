@@ -9,17 +9,8 @@ export default async function LeaderboardsPage() {
     fetchLeaguePitchers(),
   ])
 
-  return (
-    <main className="site-main">
-      <div className="page-heading-row">
-        <h1 className="page-heading">Leaderboards</h1>
-        <span className="page-heading-hint">Top 50 by selected stat · 100+ PA · 20+ IP</span>
-      </div>
-      <LeaderboardTabs
-        batters={batters}
-        pitchers={pitchers}
-        teamAbbrevs={CANONICAL_TEAM_ABBREV}
-      />
-    </main>
-  )
+  return <div className="nfl-page">
+    <LeaderboardTabs batters={batters} pitchers={pitchers} teamAbbrevs={CANONICAL_TEAM_ABBREV} />
+    <p className="nfl-method">Top 50 by the selected stat. Ranks cover batters with 100+ PA or pitchers with 20+ IP, and equal values share a rank. WAR, wOBA and FIP are computed on this site; batter WAR is offense only.</p>
+  </div>
 }

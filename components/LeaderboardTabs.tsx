@@ -1,43 +1,93 @@
 'use client'
 
-import TableScroll from './TableScroll'
-
-import { useState, useMemo } from 'react'
-import type { BatterStats, StarterStats } from '@/lib/types'
-import { TEAM_COLORS } from '@/lib/teamConstants'
+import { useState, type CSSProperties } from 'react'
+import Link from 'next/link'
+import type { BatterStats, StarterStats } from '../lib/types'
+import { getNflRanks } from '../lib/nfl-rankings'
+import { TEAM_COLORS, TEAM_SECONDARY_COLORS, displayAbbrev } from '../lib/teamConstants'
 
 type Tab = 'batters' | 'pitchers'
-type BatterSort = 'oWar' | 'plateAppearances' | 'avg' | 'ops' | 'woba' | 'homeRuns' | 'walks' | 'strikeouts'
-type PitcherSort = 'war' | 'inningsPitched' | 'era' | 'fip' | 'strikeoutsPer9' | 'walksPer9'
+interface Column<T> {
+  key: keyof T & string
+  label: string
+  title: string
+  format: (value: number) => string
+  lowerIsBetter?: boolean
+  /** Phones show one set of columns at a time; "More" swaps to these. */
+  more?: boolean
+}
 
-interface BatterCol { key: BatterSort; label: string; defaultDesc: boolean }
-interface PitcherCol { key: PitcherSort; label: string; defaultDesc: boolean }
+const whole = (v: number) => String(v)
+const rate = (v: number) => v.toFixed(3).replace(/^0/, '')
+const fixed = (digits: number) => (v: number) => v.toFixed(digits)
+function innings(ip: number): string {
+  const full = Math.floor(ip)
+  return `${full}.${Math.round((ip - full) * 3)}`
+}
 
-const BATTER_COLS: BatterCol[] = [
-  { key: 'oWar',             label: 'WAR',  defaultDesc: true  },
-  { key: 'plateAppearances', label: 'PA',   defaultDesc: true  },
-  { key: 'avg',              label: 'AVG',  defaultDesc: true  },
-  { key: 'ops',              label: 'OPS',  defaultDesc: true  },
-  { key: 'woba',             label: 'wOBA', defaultDesc: true  },
-  { key: 'homeRuns',         label: 'HR',   defaultDesc: true  },
-  { key: 'walks',            label: 'BB',   defaultDesc: true  },
-  { key: 'strikeouts',       label: 'K',    defaultDesc: false },
+const batterColumns: Column<BatterStats>[] = [
+  { key: 'oWar', label: 'WAR', title: 'Offensive wins above replacement', format: fixed(1) },
+  { key: 'plateAppearances', label: 'PA', title: 'Plate appearances', format: whole, more: true },
+  { key: 'avg', label: 'AVG', title: 'Batting average', format: rate },
+  { key: 'ops', label: 'OPS', title: 'On-base plus slugging', format: rate },
+  { key: 'woba', label: 'wOBA', title: 'Weighted on-base average', format: rate },
+  { key: 'homeRuns', label: 'HR', title: 'Home runs', format: whole },
+  { key: 'walks', label: 'BB', title: 'Walks', format: whole, more: true },
+  { key: 'strikeouts', label: 'K', title: 'Strikeouts; lower is better', format: whole, lowerIsBetter: true, more: true },
+]
+const pitcherColumns: Column<StarterStats>[] = [
+  { key: 'war', label: 'WAR', title: 'Wins above replacement, from FIP', format: fixed(1) },
+  { key: 'inningsPitched', label: 'IP', title: 'Innings pitched', format: innings, more: true },
+  { key: 'era', label: 'ERA', title: 'Earned run average; lower is better', format: fixed(2), lowerIsBetter: true },
+  { key: 'fip', label: 'FIP', title: 'Fielding independent pitching; lower is better', format: fixed(2), lowerIsBetter: true },
+  { key: 'strikeoutsPer9', label: 'K/9', title: 'Strikeouts per nine innings', format: fixed(1) },
+  { key: 'walksPer9', label: 'BB/9', title: 'Walks per nine innings; lower is better', format: fixed(1), lowerIsBetter: true, more: true },
 ]
 
-const PITCHER_COLS: PitcherCol[] = [
-  { key: 'war',            label: 'WAR',  defaultDesc: true  },
-  { key: 'inningsPitched', label: 'IP',   defaultDesc: true  },
-  { key: 'era',            label: 'ERA',  defaultDesc: false },
-  { key: 'fip',            label: 'FIP',  defaultDesc: false },
-  { key: 'strikeoutsPer9', label: 'K/9',  defaultDesc: true  },
-  { key: 'walksPer9',      label: 'BB/9', defaultDesc: false },
-]
+type Player<T> = T & { id: string; name: string; abbrev: string }
 
-function isLightColor(hex: string): boolean {
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  return 0.299 * r + 0.587 * g + 0.114 * b > 140
+function Leaders<T extends { teamId: number }>({ players, columns, search, more, caption }: {
+  players: Player<T>[]; columns: Column<T>[]; search: string; more: boolean; caption: string
+}) {
+  const [sort, setSort] = useState(columns[0])
+  const [ascending, setAscending] = useState(Boolean(columns[0].lowerIsBetter))
+  const value = (player: Player<T>, key: keyof T) => player[key] as number | undefined
+  const ranks = getNflRanks(players, sort.key, sort.lowerIsBetter)
+  const query = search.trim().toLowerCase()
+  const sorted = [...players].sort((a, b) => {
+    const av = value(a, sort.key), bv = value(b, sort.key)
+    if (av === undefined) return bv === undefined ? a.name.localeCompare(b.name) : 1
+    if (bv === undefined) return -1
+    return (ascending ? av - bv : bv - av) || a.name.localeCompare(b.name)
+  })
+  const rows = query ? sorted.filter(player => player.name.toLowerCase().includes(query)) : sorted.slice(0, 50)
+  function changeSort(column: Column<T>) {
+    setAscending(sort.key === column.key ? !ascending : Boolean(column.lowerIsBetter))
+    setSort(column)
+  }
+  return <>
+    <table className={`data-table nfl-table nfl-epa-table nfl-rank-table table-sticky${more ? ' show-more' : ''}`}>
+      <caption className="sr-only">{caption}</caption>
+      <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col" className="th-left">Player</th><th scope="col" className="th-left">Tm</th>
+        {columns.map(column => <th key={column.key} scope="col" className={column.more ? 'col-more' : 'col-core'} aria-sort={sort.key === column.key ? ascending ? 'ascending' : 'descending' : 'none'}>
+          <button title={column.title} onClick={() => changeSort(column)}>{column.label}{sort.key === column.key ? ascending ? ' ↑' : ' ↓' : ''}</button>
+        </th>)}
+      </tr></thead>
+      <tbody>{rows.map((player, i) => {
+        const style = { '--team-primary': TEAM_COLORS[player.abbrev], '--team-secondary': TEAM_SECONDARY_COLORS[player.abbrev] } as CSSProperties
+        return <tr key={player.id} className={i % 2 ? 'row-odd' : undefined}>
+          <td>{ranks.get(player.id) ?? '—'}</td>
+          <th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><span className="nfl-team-name">{player.name}</span></th>
+          <td className="td-left">{player.abbrev && <Link href={`/teams/${player.abbrev.toLowerCase()}`} prefetch={false} className="nfl-identity-link">{player.abbrev}</Link>}</td>
+          {columns.map(column => {
+            const v = value(player, column.key)
+            return <td key={column.key} className={column.more ? 'col-more' : 'col-core'}>{v === undefined ? '—' : column.format(v)}</td>
+          })}
+        </tr>
+      })}</tbody>
+    </table>
+    {rows.length === 0 && <p className="nfl-notice" role="status">No qualified players match “{search.trim()}”.</p>}
+  </>
 }
 
 interface Props {
@@ -46,231 +96,26 @@ interface Props {
   teamAbbrevs: Record<number, string>
 }
 
-function fmtRate(v: number): string {
-  return v.toFixed(3).replace(/^0/, '')
-}
-
-function formatIP(ip: number): string {
-  const whole = Math.floor(ip)
-  const outs = Math.round((ip - whole) * 3)
-  return `${whole}.${outs}`
-}
-
-function teamBadge(abbrev: string): React.CSSProperties {
-  const color = TEAM_COLORS[abbrev] ?? '#666666'
-  return {
-    display: 'inline-block',
-    backgroundColor: color,
-    color: isLightColor(color) ? '#111111' : '#ffffff',
-    fontFamily: 'var(--font-mono)',
-    fontSize: '10px',
-    fontWeight: 700,
-    letterSpacing: '0.4px',
-    padding: '2px 5px',
-    borderRadius: '3px',
-    marginRight: '8px',
-    verticalAlign: 'middle',
-  }
-}
-
-function rankCellStyle(abbrev: string): React.CSSProperties {
-  const color = TEAM_COLORS[abbrev] ?? '#666666'
-  return {
-    fontSize: '11px',
-    fontVariantNumeric: 'tabular-nums',
-    boxShadow: `inset 4px 0 0 ${color}`,
-    paddingLeft: '10px',
-  }
-}
-
-const sortBtnStyle = (active: boolean): React.CSSProperties => ({
-  background: 'none',
-  border: 'none',
-  width: '100%',
-  textAlign: 'right',
-  padding: '5px 8px 5px 4px',
-  fontSize: '10px',
-  fontWeight: 600,
-  fontFamily: 'var(--font-sans)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.9px',
-  color: active ? 'var(--color-accent)' : 'var(--color-text-muted)',
-  cursor: 'pointer',
-  whiteSpace: 'nowrap',
-})
-
 export default function LeaderboardTabs({ batters, pitchers, teamAbbrevs }: Props) {
   const [tab, setTab] = useState<Tab>('batters')
-  const [batterSort, setBatterSort] = useState<BatterSort>('oWar')
-  const [batterDesc, setBatterDesc] = useState(true)
-  const [pitcherSort, setPitcherSort] = useState<PitcherSort>('war')
-  const [pitcherDesc, setPitcherDesc] = useState(true)
   const [search, setSearch] = useState('')
-
-  function handleBatterSort(key: BatterSort) {
-    if (key === batterSort) {
-      setBatterDesc(d => !d)
-    } else {
-      const col = BATTER_COLS.find(c => c.key === key)!
-      setBatterSort(key)
-      setBatterDesc(col.defaultDesc)
-    }
-  }
-
-  function handlePitcherSort(key: PitcherSort) {
-    if (key === pitcherSort) {
-      setPitcherDesc(d => !d)
-    } else {
-      const col = PITCHER_COLS.find(c => c.key === key)!
-      setPitcherSort(key)
-      setPitcherDesc(col.defaultDesc)
-    }
-  }
-
-  const topBatters = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const sorted = [...batters].sort((a, b) => {
-      const av = a[batterSort] as number
-      const bv = b[batterSort] as number
-      return batterDesc ? bv - av : av - bv
-    })
-    if (q) return sorted.filter(b => b.batterName.toLowerCase().includes(q))
-    return sorted.slice(0, 50)
-  }, [batters, batterSort, batterDesc, search])
-
-  const topPitchers = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const sorted = [...pitchers].sort((a, b) => {
-      const fallback = pitcherDesc ? -Infinity : Infinity
-      const av = (a[pitcherSort] as number | undefined) ?? fallback
-      const bv = (b[pitcherSort] as number | undefined) ?? fallback
-      return pitcherDesc ? bv - av : av - bv
-    })
-    if (q) return sorted.filter(p => p.pitcherName.toLowerCase().includes(q))
-    return sorted.slice(0, 50)
-  }, [pitchers, pitcherSort, pitcherDesc, search])
-
-  return (
-    <div>
-      <div style={{ marginBottom: '12px' }}>
-        <input
-          type="text"
-          placeholder="Search players…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          style={{
-            width: '100%',
-            maxWidth: '280px',
-            padding: '6px 10px',
-            fontSize: '13px',
-            fontFamily: 'var(--font-sans)',
-            color: 'var(--color-text-primary)',
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
-            borderRadius: '4px',
-            outline: 'none',
-          }}
-        />
+  const [more, setMore] = useState(false)
+  return <>
+    <div className="nfl-bar">
+      <h1>2026 MLB Leaders</h1>
+      <div className="nfl-bar-controls">
+        <input className="mlb-search" type="search" placeholder="Search players" aria-label="Search players" value={search} onChange={e => setSearch(e.target.value)} />
+        <div className="nfl-filters" role="group" aria-label="Player type">
+          <button aria-pressed={tab === 'batters'} onClick={() => setTab('batters')}>Batters</button>
+          <button aria-pressed={tab === 'pitchers'} onClick={() => setTab('pitchers')}>Pitchers</button>
+        </div>
+        <button className="nfl-more-toggle" aria-pressed={more} onClick={() => setMore(!more)}>More</button>
       </div>
-      <div className="leaderboard-tabs">
-        {(['batters', 'pitchers'] as Tab[]).map(t => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`leaderboard-tab${tab === t ? ' leaderboard-tab-active' : ''}`}
-          >
-            {t === 'batters' ? 'Batters' : 'Pitchers'}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'batters' && (
-        <TableScroll>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th className="col-sticky-rank" style={{ width: '40px', color: 'var(--color-text-muted)', fontSize: '10px' }}>#</th>
-                <th className="th-left col-sticky-team" style={{ minWidth: '140px', paddingLeft: '8px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.9px', color: 'var(--color-text-muted)' }}>Player</th>
-                {BATTER_COLS.map(col => {
-                  const active = batterSort === col.key
-                  return (
-                    <th key={col.key}>
-                      <button className="sort-btn" style={sortBtnStyle(active)} onClick={() => handleBatterSort(col.key)}>
-                        {col.label}{active ? (batterDesc ? ' ▼' : ' ▲') : ''}
-                      </button>
-                    </th>
-                  )
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {topBatters.map((b, i) => {
-                const abbrev = teamAbbrevs[b.teamId] ?? ''
-                return (
-                  <tr key={b.batterId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                    <td className="td-muted col-sticky-rank" style={rankCellStyle(abbrev)}>{i + 1}</td>
-                    <td className="td-left td-primary col-sticky-team" style={{ whiteSpace: 'nowrap' }}>
-                      <span style={teamBadge(abbrev)}>{abbrev}</span>
-                      {b.batterName}
-                    </td>
-                    <td>{b.oWar.toFixed(1)}</td>
-                    <td>{b.plateAppearances}</td>
-                    <td>{fmtRate(b.avg)}</td>
-                    <td>{fmtRate(b.ops)}</td>
-                    <td>{fmtRate(b.woba)}</td>
-                    <td>{b.homeRuns}</td>
-                    <td>{b.walks}</td>
-                    <td>{b.strikeouts}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </TableScroll>
-      )}
-
-      {tab === 'pitchers' && (
-        <TableScroll>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th className="col-sticky-rank" style={{ width: '40px', color: 'var(--color-text-muted)', fontSize: '10px' }}>#</th>
-                <th className="th-left col-sticky-team" style={{ minWidth: '140px', paddingLeft: '8px', fontSize: '10px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.9px', color: 'var(--color-text-muted)' }}>Player</th>
-                {PITCHER_COLS.map(col => {
-                  const active = pitcherSort === col.key
-                  return (
-                    <th key={col.key}>
-                      <button className="sort-btn" style={sortBtnStyle(active)} onClick={() => handlePitcherSort(col.key)}>
-                        {col.label}{active ? (pitcherDesc ? ' ▼' : ' ▲') : ''}
-                      </button>
-                    </th>
-                  )
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {topPitchers.map((p, i) => {
-                const abbrev = teamAbbrevs[p.teamId] ?? ''
-                return (
-                  <tr key={p.pitcherId} className={i % 2 === 1 ? 'row-odd' : 'row-even'}>
-                    <td className="td-muted col-sticky-rank" style={rankCellStyle(abbrev)}>{i + 1}</td>
-                    <td className="td-left td-primary col-sticky-team" style={{ whiteSpace: 'nowrap' }}>
-                      <span style={teamBadge(abbrev)}>{abbrev}</span>
-                      {p.pitcherName}
-                    </td>
-                    <td>{p.war.toFixed(1)}</td>
-                    <td>{formatIP(p.inningsPitched)}</td>
-                    <td>{p.era !== undefined ? p.era.toFixed(2) : '—'}</td>
-                    <td>{p.fip.toFixed(2)}</td>
-                    <td>{p.strikeoutsPer9.toFixed(1)}</td>
-                    <td>{p.walksPer9.toFixed(1)}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </TableScroll>
-      )}
     </div>
-  )
+    {tab === 'batters'
+      ? <Leaders key="batters" caption="MLB batting leaders" columns={batterColumns} search={search} more={more}
+          players={batters.map(b => ({ ...b, id: String(b.batterId), name: b.batterName, abbrev: displayAbbrev(teamAbbrevs[b.teamId] ?? '') }))} />
+      : <Leaders key="pitchers" caption="MLB pitching leaders" columns={pitcherColumns} search={search} more={more}
+          players={pitchers.map(p => ({ ...p, id: String(p.pitcherId), name: p.pitcherName, abbrev: displayAbbrev(teamAbbrevs[p.teamId] ?? '') }))} />}
+  </>
 }

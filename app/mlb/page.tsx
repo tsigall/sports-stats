@@ -1,5 +1,7 @@
+import { displayAbbrev } from '@/lib/teamConstants'
 import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate } from '@/lib/mlb-api'
 import { buildTeamMetrics, matchupQuality, simulateSeason, finalizeProjectedRecords } from '@/lib/metrics'
+import { mlbRanks } from '@/lib/mlb-rankings'
 import { buildProjectionInputs } from '@/lib/projections'
 import { FORM_ARROW_THRESHOLD, SEASON_SIM_COUNT } from '@/lib/constants'
 import { todayEastern } from '@/lib/dates'
@@ -31,9 +33,7 @@ export default async function RankingsPage() {
   }
 
   // Overall rank by adjusted run margin for tonight's banner
-  const overallRank = new Map(
-    [...teams].sort((a, b) => b.adjRunMarginPerGame - a.adjRunMarginPerGame).map((t, i) => [t.teamId, i + 1])
-  )
+  const overallRank = mlbRanks(teams, 'adjRunMarginPerGame')
 
   // Season projection: Monte Carlo over every remaining game. Each team's quality is
   // its season AdjRM/G blended with its last-15 recent form (overall + recent), so
@@ -59,8 +59,8 @@ export default async function RankingsPage() {
       const qualityScore = matchupQuality(homeNet, awayNet)
       return {
         gameId: g.gameId,
-        homeAbbrev: g.homeTeamAbbreviation,
-        awayAbbrev: g.awayTeamAbbreviation,
+        homeAbbrev: displayAbbrev(g.homeTeamAbbreviation),
+        awayAbbrev: displayAbbrev(g.awayTeamAbbreviation),
         homeRank: overallRank.get(g.homeTeamId),
         awayRank: overallRank.get(g.awayTeamId),
         gameTime: g.gameTime,

@@ -31,3 +31,10 @@ export const TEAM_SECONDARY_COLORS: Record<string, string> = {
   BAL: '#000000', CWS: '#C4CED4', CHA: '#C4CED4', KC:  '#7AB2DD', KCR: '#7AB2DD',
   CLE: '#E31937', WSH: '#11225B', WAS: '#11225B',
 }
+
+const DISPLAY_ABBREVS: Record<string, string> = { KCR: 'KC', TBR: 'TB', CHA: 'CWS', WAS: 'WSH', ARI: 'AZ' }
+
+/** One spelling per team on screen, matching the standings feed. Display only: park factors use the raw codes. */
+export function displayAbbrev(abbreviation: string): string {
+  return DISPLAY_ABBREVS[abbreviation] ?? abbreviation
+}
