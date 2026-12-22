@@ -11,6 +11,9 @@ export default function SportFooter({ updatedAt }: { updatedAt: string }) {
   if (pathname === '/nba' || pathname.startsWith('/nba/')) {
     return <footer className="site-footer nfl-footer">NBA ratings are computed from ESPN box scores. Standings and scores: ESPN.</footer>
   }
+  if (pathname === '/mlb') {
+    return <footer className="site-footer nfl-footer">MLB rankings are computed from MLB Stats API team stats, standings and schedules.</footer>
+  }
   return (
         <footer className="site-footer">
           <div>

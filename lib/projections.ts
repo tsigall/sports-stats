@@ -7,15 +7,19 @@ import type { TeamMetrics } from './types'
 // blend, same seed downstream). Extracted unchanged from app/page.tsx.
 export interface ProjectionInputs {
   recentMargins: Record<number, number | null>
+  /** Date (YYYY-MM-DD) of the latest completed game; undefined before the season starts. */
+  lastGameDate?: string
   remainingGames: RemainingGame[]
   projectionTeams: ProjectionTeam[]
 }
 
 export async function buildProjectionInputs(teams: TeamMetrics[]): Promise<ProjectionInputs> {
   // Last-15-games park-adjusted run margin per team, for the recent-form blend
+  let lastGameDate: string | undefined
   const recentEntries = await Promise.all(
     teams.map(async t => {
       const games = await fetchRecentResults(t.teamId, 15)
+      for (const g of games) if (!lastGameDate || g.gameDate > lastGameDate) lastGameDate = g.gameDate
       const recent = calculateRecentRunMargin(games, t.teamId)
       return [t.teamId, recent?.margin ?? null] as const
     })
@@ -43,5 +47,5 @@ export async function buildProjectionInputs(teams: TeamMetrics[]): Promise<Proje
     quality: blendRunMargin(t.adjRunMarginPerGame, recentMargins[t.teamId] ?? null),
   }))
 
-  return { recentMargins, remainingGames, projectionTeams }
+  return { recentMargins, lastGameDate, remainingGames, projectionTeams }
 }

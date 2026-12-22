@@ -14,3 +14,20 @@ export const TEAM_COLORS: Record<string, string> = {
   BAL: '#DF4601', CWS: '#27251F', CHA: '#27251F', KC:  '#004687', KCR: '#004687',
   CLE: '#00385D', WSH: '#AB0003', WAS: '#AB0003',
 }
+
+// Second team color for the two-tone table mark. Source: ESPN's team feed; where its
+// alternate repeats the primary above, this uses ESPN's other listed color.
+export const TEAM_SECONDARY_COLORS: Record<string, string> = {
+  LAD: '#FFFFFF', ATL: '#0C2340', NYY: '#C4CED4', BOS: '#0D2B56',
+  PIT: '#000000', MIN: '#031F40', SEA: '#005C5C', CHC: '#CC3433',
+  MIL: '#FFC72C', DET: '#FF4713', MIA: '#000000', PHI: '#003278',
+  SD:  '#FFC425', SDP: '#FFC425',
+  LAA: '#C4CED4', TEX: '#C0111F', TOR: '#6CACE5',
+  HOU: '#EB6E1F', NYM: '#FF5910', SF:  '#000000', STL: '#001541',
+  CIN: '#FFFFFF', COL: '#000000',
+  ARI: '#000000', AZ:  '#000000',
+  OAK: '#EFB21E', ATH: '#EFB21E',
+  TB:  '#8FBCE6', TBR: '#8FBCE6',
+  BAL: '#000000', CWS: '#C4CED4', CHA: '#C4CED4', KC:  '#7AB2DD', KCR: '#7AB2DD',
+  CLE: '#E31937', WSH: '#11225B', WAS: '#11225B',
+}

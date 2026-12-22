@@ -1,378 +1,124 @@
 'use client'
 
-import TableScroll from './TableScroll'
-
-import { useState, useMemo, Fragment } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
-import type { TeamMetrics } from '@/lib/types'
-import { FORM_ARROW_THRESHOLD } from '@/lib/constants'
-import { TEAM_COLORS } from '@/lib/teamConstants'
+import type { TeamMetrics } from '../lib/types'
+import { FORM_ARROW_THRESHOLD } from '../lib/constants'
+import { getNflRanks } from '../lib/nfl-rankings'
+import { TEAM_COLORS, TEAM_SECONDARY_COLORS } from '../lib/teamConstants'
 
-type SortKey = keyof Pick<TeamMetrics, 'adjRunMarginPerGame' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'wins' | 'losses' | 'pythWins'> | 'luck' | 'winPct' | 'l15' | 'projWins'
+type Sort = 'adjRunMarginPerGame' | 'l15' | 'adjRunsScoredPerGame' | 'adjRunsAllowedPerGame' | 'projWins' | 'luck' | 'winPct' | 'wins'
+const lowerIsBetter: Sort[] = ['adjRunsAllowedPerGame']
+const columns: [Exclude<Sort, 'wins'>, string, string, string][] = [
+  ['winPct', 'W%', 'W%', 'Win percentage'],
+  ['adjRunMarginPerGame', 'AdjRM/G', 'AdjRM', 'Park-adjusted runs scored minus runs allowed per game; higher is better'],
+  ['l15', 'L15', 'L15', 'Park-adjusted run margin over the last 15 games; arrows mark form well above or below the season AdjRM/G'],
+  ['adjRunsScoredPerGame', 'Off', 'Off', 'Park-adjusted runs scored per game; higher is better'],
+  ['adjRunsAllowedPerGame', 'Pit', 'Pit', 'Park-adjusted runs allowed per game; lower is better'],
+  ['projWins', 'Proj', 'Proj', 'Projected final record from simulations of every remaining game'],
+  ['luck', 'Luck', 'Luck', 'Actual wins minus Pythagorean expected wins'],
+]
+const rankedKeys: Sort[] = ['wins', 'adjRunMarginPerGame', 'adjRunsScoredPerGame', 'adjRunsAllowedPerGame', 'luck']
+/** Phones show one set of columns at a time; "More" swaps to these. */
+const moreColumns: Sort[] = ['winPct', 'projWins', 'luck']
+const phoneSet = (key: Sort) => moreColumns.includes(key) ? 'col-more' : 'col-core'
 
 interface Props {
   teams: TeamMetrics[]
+  title: string
+  dataThrough?: string
+  /** Team ID to league, for the AL/NL filter. */
+  leagues?: Record<number, 'AL' | 'NL'>
   recentMargins?: Record<number, number | null>
   projections?: Record<number, { wins: number; losses: number }>
+  children?: ReactNode
 }
 
-function trimZeros(s: string): string {
-  return s.includes('.') ? s.replace(/\.?0+$/, '') : s
+const signed = (value: number, digits: number) => {
+  const rounded = Number(value.toFixed(digits)) || 0 // No "-0.0".
+  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(digits)}`
 }
 
-function fmtSigned(n: number): string {
-  return (n >= 0 ? '+' : '') + trimZeros(n.toFixed(2))
-}
+export default function SortableTable({ teams, title, dataThrough, leagues = {}, recentMargins = {}, projections = {}, children }: Props) {
+  const [league, setLeague] = useState('All')
+  const [sort, setSort] = useState<Sort>('adjRunMarginPerGame')
+  const [ascending, setAscending] = useState(false)
+  const [more, setMore] = useState(false)
 
-function fmtRate(n: number): string {
-  return n.toFixed(2)
-}
+  const all = teams.map(team => ({
+    ...team,
+    id: String(team.teamId),
+    name: team.teamName,
+    l15: recentMargins[team.teamId] ?? null,
+    projWins: projections[team.teamId]?.wins ?? null,
+    luck: team.gamesPlayed > 0 ? team.wins - team.pythWins : null,
+    winPct: team.gamesPlayed > 0 ? team.wins / team.gamesPlayed : null,
+  }))
+  type Row = (typeof all)[number]
+  const ranks = new Map(rankedKeys.map(key => [key, getNflRanks(all, key, lowerIsBetter.includes(key))]))
+  const rows = all.filter(t => league === 'All' || leagues[t.teamId] === league).sort((a, b) => {
+    const av = a[sort], bv = b[sort]
+    if (av == null) return bv == null ? a.name.localeCompare(b.name) : 1
+    if (bv == null) return -1
+    return (ascending ? av - bv : bv - av) || a.name.localeCompare(b.name)
+  })
 
-function fmtLuck(n: number): string {
-  return (n >= 0 ? '+' : '') + trimZeros(n.toFixed(1))
-}
-
-function fmtForm(n: number): string {
-  return (n >= 0 ? '+' : '') + n.toFixed(1)
-}
-
-const METRICS: {
-  key: Exclude<SortKey, 'wins' | 'losses' | 'pythWins'>
-  label: string
-  tooltip: string
-  divide?: boolean
-  showRank?: boolean
-  lowerBetter?: boolean
-  format: (n: number) => string
-}[] = [
-  { key: 'adjRunMarginPerGame', label: 'AdjRM/G',   tooltip: 'Runs scored minus runs allowed per game, adjusted for ballpark effects only.', divide: true, showRank: true, format: fmtSigned },
-  { key: 'adjRunsScoredPerGame', label: 'Off',      tooltip: 'Offense rating: park-adjusted runs scored per game. Higher is better.', divide: true, showRank: true, format: fmtRate },
-  { key: 'adjRunsAllowedPerGame', label: 'Pit',     tooltip: 'Pitching/defense rating: park-adjusted runs allowed per game. Lower is better.', showRank: true, lowerBetter: true, format: fmtRate },
-  { key: 'luck',                label: 'Luck',      tooltip: 'Wins minus Pythagorean expected wins. Positive = winning more games than run differential predicts.', divide: true, showRank: true, format: fmtLuck },
-]
-
-function luckOf(t: TeamMetrics): number {
-  return t.gamesPlayed > 0 ? t.wins - t.pythWins : 0
-}
-
-function winPctOf(t: TeamMetrics): number {
-  return t.gamesPlayed > 0 ? t.wins / t.gamesPlayed : 0
-}
-
-function teamVal(t: TeamMetrics, key: SortKey): number {
-  if (key === 'luck') return luckOf(t)
-  if (key === 'winPct') return winPctOf(t)
-  return t[key as keyof TeamMetrics] as number
-}
-
-
-function computeRanks(teams: TeamMetrics[], key: SortKey, desc = true): Map<number, number> {
-  const sorted = [...teams].sort((a, b) => desc ? teamVal(b, key) - teamVal(a, key) : teamVal(a, key) - teamVal(b, key))
-  const ranks = new Map<number, number>()
-  sorted.forEach((t, i) => ranks.set(t.teamId, i + 1))
-  return ranks
-}
-
-function SortBtn({ sortK, label, align = 'right', sortKey, sortDesc, onSort }: {
-  sortK: SortKey
-  label: string
-  align?: 'left' | 'right' | 'center'
-  sortKey: SortKey
-  sortDesc: boolean
-  onSort: (key: SortKey) => void
-}) {
-  const active = sortKey === sortK
-  const indicator = active ? (sortDesc ? ' ▼' : ' ▲') : ''
-  return (
-    <button
-      onClick={() => onSort(sortK)}
-      className="sort-btn"
-      style={{
-        background: 'none',
-        border: 'none',
-        width: '100%',
-        textAlign: align,
-        padding: align === 'left' ? '5px 8px' : '5px 8px 5px 4px',
-        fontSize: '10px',
-        fontWeight: 600,
-        fontFamily: 'var(--font-sans)',
-        textTransform: 'uppercase',
-        letterSpacing: '0.9px',
-        color: active ? 'var(--color-accent)' : 'var(--color-text-muted)',
-        cursor: 'pointer',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {label}{indicator}
-    </button>
-  )
-}
-
-export default function SortableTable({ teams, recentMargins = {}, projections = {} }: Props) {
-  const [sortKey, setSortKey] = useState<SortKey>('adjRunMarginPerGame')
-  const [sortDesc, setSortDesc] = useState(true)
-
-  // Columns where a lower value is better (sort ascending by default, rank ascending)
-  const LOWER_BETTER = new Set<SortKey>(['losses', 'adjRunsAllowedPerGame'])
-
-  function handleSort(key: SortKey) {
-    if (sortKey === key) setSortDesc(d => !d)
-    else { setSortKey(key); setSortDesc(!LOWER_BETTER.has(key)) }
+  function changeSort(key: Sort) {
+    setAscending(sort === key ? !ascending : lowerIsBetter.includes(key))
+    setSort(key)
   }
-
-  const sorted = useMemo(() => {
-    const val = (t: TeamMetrics) =>
-      sortKey === 'l15' ? (recentMargins[t.teamId] ?? -Infinity)
-      : sortKey === 'projWins' ? (projections[t.teamId]?.wins ?? -Infinity)
-      : teamVal(t, sortKey)
-    return [...teams].sort((a, b) => sortDesc ? val(b) - val(a) : val(a) - val(b))
-  }, [teams, sortKey, sortDesc, recentMargins, projections])
-
-  const ranks = useMemo(() => {
-    const result: Record<string, Map<number, number>> = {}
-    for (const m of METRICS) result[m.key] = computeRanks(teams, m.key, !m.lowerBetter)
-    result['wins']     = computeRanks(teams, 'wins')
-    result['losses']   = computeRanks(teams, 'losses', false)
-    result['pythWins'] = computeRanks(teams, 'pythWins')
-    return result
-  }, [teams])
-
-  const stickyTh: React.CSSProperties = {
-    background: 'var(--color-body-bg)',
-    borderBottom: '1px solid var(--color-text-muted)',
-    padding: 0,
+  function format(team: Row, key: Exclude<Sort, 'wins'>) {
+    const value = team[key]
+    if (value == null) return '—'
+    if (key === 'winPct') return value.toFixed(3).replace(/^0/, '')
+    if (key === 'projWins') return `${value}–${projections[team.teamId].losses}`
+    if (key === 'adjRunMarginPerGame') return signed(value, 2)
+    if (key === 'l15' || key === 'luck') return signed(value, 1)
+    return value.toFixed(2)
   }
+  function tone(team: Row, key: Sort) {
+    const value = team[key]
+    if (key !== 'adjRunMarginPerGame' || value == null) return ''
+    return value > 0 ? 'td-metric-pos' : value < 0 ? 'td-metric-neg' : ''
+  }
+  function suffix(team: Row, key: Sort) {
+    if (key === 'l15') {
+      const diff = team.l15 === null ? 0 : team.l15 - team.adjRunMarginPerGame
+      if (Math.abs(diff) < FORM_ARROW_THRESHOLD) return <span className="metric-rank" />
+      return <span className={`metric-rank ${diff > 0 ? 'form-up' : 'form-down'}`} role="img" aria-label={diff > 0 ? 'Better than season' : 'Worse than season'}>{diff > 0 ? '↑' : '↓'}</span>
+    }
+    const teamRank = ranks.get(key)?.get(team.id)
+    return teamRank && <span className="metric-rank" aria-label={`League rank ${teamRank}`}>{teamRank}</span>
+  }
+  const arrow = (key: Sort) => sort === key ? ascending ? ' ↑' : ' ↓' : ''
+  const ariaSort = (key: Sort) => sort === key ? ascending ? 'ascending' : 'descending' : 'none'
 
-  return (
-    <TableScroll>
-      <table className="data-table" style={{ width: 'auto', borderCollapse: 'collapse' }}>
-        <thead>
-          <tr>
-            <th style={{ ...stickyTh, width: '1px', textAlign: 'center' }} className="col-sticky-rank">
-              <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="wins" label="#" align="center" />
-            </th>
-            <th style={{ ...stickyTh }} className="col-sticky-team">
-              <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="wins" label="Team" align="left" />
-            </th>
-            <th style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '2px' }}>
-                <button
-                  onClick={() => handleSort('wins')}
-                  className="sort-btn"
-                  style={{
-                    background: 'none', border: 'none', cursor: 'pointer', padding: '5px 4px',
-                    fontSize: '10px', fontWeight: 600, fontFamily: 'var(--font-sans)',
-                    textTransform: 'uppercase', letterSpacing: '0.9px',
-                    color: sortKey === 'wins' ? 'var(--color-accent)' : 'var(--color-text-muted)',
-                    whiteSpace: 'nowrap',
-                  }}
-                >W{sortKey === 'wins' ? (sortDesc ? ' ▼' : ' ▲') : ''}</button>
-                <span style={{ color: 'var(--color-text-muted)', fontSize: '10px', alignSelf: 'center' }}>–</span>
-                <button
-                  onClick={() => handleSort('losses')}
-                  className="sort-btn"
-                  style={{
-                    background: 'none', border: 'none', cursor: 'pointer', padding: '5px 4px',
-                    fontSize: '10px', fontWeight: 600, fontFamily: 'var(--font-sans)',
-                    textTransform: 'uppercase', letterSpacing: '0.9px',
-                    color: sortKey === 'losses' ? 'var(--color-accent)' : 'var(--color-text-muted)',
-                    whiteSpace: 'nowrap',
-                  }}
-                >L{sortKey === 'losses' ? (sortDesc ? ' ▼' : ' ▲') : ''}</button>
-              </div>
-            </th>
-            <th style={{ ...stickyTh, width: '1px' }} title="Win percentage (W / G)">
-              <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="winPct" label="W%" />
-            </th>
-            {METRICS.map((m, idx) => (
-              <Fragment key={m.key}>
-                <th
-                  style={{ ...stickyTh, width: '1px', ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}) }}
-                  title={m.tooltip}
-                >
-                  <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK={m.key} label={m.label} />
-                </th>
-                {idx === 0 && (
-                  <th
-                    style={{ ...stickyTh, width: '1px' }}
-                    title="Recent form — park-adjusted run margin over the team's last 15 games. ↑ / ↓ shows whether it's playing better or worse than its season AdjRM/G."
-                  >
-                    <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="l15" label="L15" />
-                  </th>
-                )}
-                {idx === 2 && (
-                  <th
-                    style={{ ...stickyTh, width: '1px', borderLeft: '1px solid var(--color-border)' }}
-                    title="Projected final record — Monte Carlo simulation of every remaining game (10,000 seasons), using each team's quality blended with recent form and the actual remaining schedule. Records sum to a full 162-game season and league-wide projected wins sum to the full-season total."
-                  >
-                    <SortBtn sortKey={sortKey} sortDesc={sortDesc} onSort={handleSort} sortK="projWins" label="Proj" />
-                  </th>
-                )}
-              </Fragment>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((team, i) => {
-            const pipColor = TEAM_COLORS[team.abbreviation] ?? '#888888'
-            const isOdd = i % 2 === 1
-            return (
-              <tr
-                key={team.teamId}
-                className={isOdd ? 'row-odd' : 'row-even'}
-              >
-                <td className="col-sticky-rank" style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '11px',
-                  color: 'var(--color-text-muted)',
-                  textAlign: 'center',
-                  padding: '1px 6px',
-                  borderBottom: '1px solid var(--color-border)',
-                  verticalAlign: 'middle',
-                  whiteSpace: 'nowrap',
-                }}>
-                  {i + 1}
-                </td>
-                <td className="col-sticky-team" style={{
-                  padding: '1px 10px 1px 4px',
-                  borderBottom: '1px solid var(--color-border)',
-                }}>
-                  <Link href={`/teams/${team.abbreviation}`} style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '7px',
-                    lineHeight: '17px',
-                    textDecoration: 'none',
-                  }}>
-                    <span style={{
-                      display: 'inline-block',
-                      width: '3px',
-                      height: '13px',
-                      borderRadius: '2px',
-                      background: pipColor,
-                      opacity: 0.75,
-                      flexShrink: 0,
-                    }} />
-                    <span style={{
-                      fontFamily: 'var(--font-serif)',
-                      fontSize: '14px',
-                      fontWeight: 500,
-                      color: 'var(--color-text-primary)',
-                      letterSpacing: '-0.1px',
-                      whiteSpace: 'nowrap',
-                    }}
-                    className="team-name-link"
-                    >
-                      {team.nickname}
-                    </span>
-                  </Link>
-                </td>
-                <td style={{
-                  color: 'var(--color-text-secondary)',
-                  textAlign: 'center',
-                  padding: '1px 6px',
-                  borderBottom: '1px solid var(--color-border)',
-                  borderLeft: '1px solid var(--color-border)',
-                  whiteSpace: 'nowrap',
-                }}>
-                  {team.wins}–{team.losses}
-                </td>
-                <td style={{
-                  fontFamily: 'var(--font-mono)',
-                  color: sortKey === 'winPct' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-                  textAlign: 'center',
-                  padding: '1px 6px',
-                  borderBottom: '1px solid var(--color-border)',
-                  whiteSpace: 'nowrap',
-                }}>
-                  {winPctOf(team).toFixed(3).replace(/^0/, '')}
-                </td>
-                {METRICS.map((m, idx) => {
-                  const val = teamVal(team, m.key)
-                  const rank = ranks[m.key]?.get(team.teamId)
-                  const displayVal = m.format(val)
-                  const rm = recentMargins[team.teamId]
-                  const formDiff = rm == null ? 0 : rm - team.adjRunMarginPerGame
-                  const showFormArrow = rm != null && Math.abs(formDiff) >= FORM_ARROW_THRESHOLD
-                  return (
-                    <Fragment key={m.key}>
-                      <td
-                        style={{
-                          color: 'var(--color-text-secondary)',
-                          textAlign: 'right',
-                          padding: '1px 6px',
-                          borderBottom: '1px solid var(--color-border)',
-                          whiteSpace: 'nowrap',
-                          ...(m.divide ? { borderLeft: '1px solid var(--color-border)' } : {}),
-                        }}
-                      >
-                        {displayVal}
-                        {m.showRank && rank !== undefined && (
-                          <span style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: '9px',
-                            color: 'var(--color-text-muted)',
-                            marginLeft: '3px',
-                            fontWeight: 400,
-                          }}>
-                            {rank}
-                          </span>
-                        )}
-                      </td>
-                      {idx === 0 && (
-                        <td
-                          style={{
-                            color: 'var(--color-text-secondary)',
-                            textAlign: 'right',
-                            padding: '1px 6px',
-                            borderBottom: '1px solid var(--color-border)',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {rm == null ? (
-                            <span style={{ color: 'var(--color-text-muted)' }}>—</span>
-                          ) : (
-                            <>
-                              {fmtForm(rm)}
-                              {showFormArrow && (
-                                <span style={{
-                                  fontSize: '9px',
-                                  marginLeft: '3px',
-                                  color: formDiff > 0 ? 'var(--color-metric-pos)' : 'var(--color-metric-neg)',
-                                }}>
-                                  {formDiff > 0 ? '↑' : '↓'}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </td>
-                      )}
-                      {idx === 2 && (() => {
-                        const p = projections[team.teamId]
-                        return (
-                          <td
-                            style={{
-                              fontFamily: 'var(--font-mono)',
-                              color: sortKey === 'projWins' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
-                              textAlign: 'center',
-                              padding: '1px 6px',
-                              borderBottom: '1px solid var(--color-border)',
-                              borderLeft: '1px solid var(--color-border)',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {p ? `${p.wins}–${p.losses}` : <span style={{ color: 'var(--color-text-muted)' }}>—</span>}
-                          </td>
-                        )
-                      })()}
-                    </Fragment>
-                  )
-                })}
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </TableScroll>
-  )
+  return <>
+    <div className="nfl-bar">
+      <h1>{title}</h1>
+      {dataThrough && <span className="nfl-bar-tag">Thru {dataThrough}</span>}
+      <div className="nfl-bar-controls">
+        <div className="nfl-filters" role="group" aria-label="Filter by league">
+          {['All', 'AL', 'NL'].map(l => <button key={l} aria-pressed={league === l} aria-label={l === 'All' ? 'All 30 teams' : l} onClick={() => setLeague(l)}>{l}</button>)}
+        </div>
+        <button className="nfl-more-toggle" aria-pressed={more} onClick={() => setMore(!more)}>More</button>
+      </div>
+    </div>
+    {children}
+    <table className={`data-table nfl-table nfl-epa-table nfl-rank-table table-sticky${more ? ' show-more' : ''}`}>
+      <caption className="sr-only">Regular-season MLB teams ranked by park-adjusted run margin per game</caption>
+      <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col" className="th-left">Team</th>
+        <th scope="col" aria-sort={ariaSort('wins')}><button title="Sort by wins" aria-label="Record: sort by wins" onClick={() => changeSort('wins')}>W-L{arrow('wins')}</button></th>
+        {columns.map(([key, label, short, description]) => <th key={key} scope="col" className={phoneSet(key)} aria-sort={ariaSort(key)}><button title={description} onClick={() => changeSort(key)}><span className="label-full">{label}</span><span className="label-short" aria-hidden="true">{short}</span>{arrow(key)}</button></th>)}
+      </tr></thead>
+      <tbody>{rows.map((team, i) => {
+        const style = { '--team-primary': TEAM_COLORS[team.abbreviation], '--team-secondary': TEAM_SECONDARY_COLORS[team.abbreviation] } as CSSProperties
+        return <tr key={team.id} className={i % 2 ? 'row-odd' : ''}>
+          <td>{ranks.get('adjRunMarginPerGame')?.get(team.id) ?? '—'}</td><th scope="row" className="td-left td-primary nfl-team-cell" style={style}><span className="nfl-team-mark" aria-hidden="true" /><Link href={`/teams/${team.abbreviation}`} prefetch={false} className="nfl-team-name"><span className="nfl-team-full">{team.name}</span><abbr className="nfl-team-short" title={team.name}>{team.abbreviation}</abbr></Link></th>
+          <td className="col-record" aria-label={`Record: ${team.wins}–${team.losses}; league wins rank ${ranks.get('wins')?.get(team.id) ?? 'unranked'}`}>{team.wins}–{team.losses}{suffix(team, 'wins')}</td>
+          {columns.map(([key]) => <td key={key} className={`${phoneSet(key)} ${tone(team, key)}`.trim()}>{format(team, key)}{suffix(team, key)}</td>)}
+        </tr>
+      })}</tbody>
+    </table>
+  </>
 }

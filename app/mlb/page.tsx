@@ -1,22 +1,13 @@
-import React from 'react'
 import { fetchAllTeamBattingStats, fetchAllTeamPitchingStats, fetchStandingsWithDivisions, fetchScheduleForDate } from '@/lib/mlb-api'
 import { buildTeamMetrics, matchupQuality, simulateSeason, finalizeProjectedRecords } from '@/lib/metrics'
 import { buildProjectionInputs } from '@/lib/projections'
+import { FORM_ARROW_THRESHOLD, SEASON_SIM_COUNT } from '@/lib/constants'
 import { todayEastern } from '@/lib/dates'
 import SortableTable from '@/components/SortableTable'
 import TonightsBanner, { type TonightGame } from '@/components/TonightsBanner'
 import type { TeamMetrics } from '@/lib/types'
 
-export const metadata = { title: 'Rankings' }
-
-const DIVISION_SHORT: Record<string, string> = {
-  'American League East':    'AL E',
-  'American League Central': 'AL C',
-  'American League West':    'AL W',
-  'National League East':    'NL E',
-  'National League Central': 'NL C',
-  'National League West':    'NL W',
-}
+export const metadata = { title: 'MLB Rankings' }
 
 export default async function RankingsPage() {
   const today = todayEastern()
@@ -29,14 +20,14 @@ export default async function RankingsPage() {
   ])
 
   const teams: TeamMetrics[] = []
-  const divisionMap: Record<number, string> = {}
+  const leagues: Record<number, 'AL' | 'NL'> = {}
 
   for (const batting of allBatting) {
     const pitching = allPitching.find(p => p.teamId === batting.teamId)
     if (!pitching) continue
     const record = standings[batting.teamId] ?? { wins: 0, losses: 0, divisionName: '', gamesBack: '-', divisionWins: 0, divisionLosses: 0 }
     teams.push(buildTeamMetrics(batting, pitching, record.wins, record.losses, pitching.earnedRunAverage))
-    divisionMap[batting.teamId] = DIVISION_SHORT[record.divisionName] ?? ''
+    if (record.divisionName) leagues[batting.teamId] = record.divisionName.startsWith('American') ? 'AL' : 'NL'
   }
 
   // Overall rank by adjusted run margin for tonight's banner
@@ -49,7 +40,7 @@ export default async function RankingsPage() {
   // the projection reflects both. Projected wins reconcile to 2,430 across the league.
   // Inputs (L15 margins, remaining schedule, blended quality) are built by the shared
   // lib/projections.ts builder so the divisions pages project from identical inputs.
-  const { recentMargins, remainingGames, projectionTeams } = await buildProjectionInputs(teams)
+  const { recentMargins, lastGameDate, remainingGames, projectionTeams } = await buildProjectionInputs(teams)
   const projMap = simulateSeason(projectionTeams, remainingGames)
   // Reconcile to clean integer records: each sums to 162, league wins sum to 2,430.
   const finalRecords = finalizeProjectedRecords(projMap)
@@ -79,94 +70,20 @@ export default async function RankingsPage() {
     .sort((a, b) => b.qualityScore - a.qualityScore)
     .slice(0, 3)
 
-  // Division leaders: top team by Net AdjR per division
-  const DIVISION_ORDER = ['AL E', 'AL C', 'AL W', 'NL E', 'NL C', 'NL W']
-  const divisionLeaderMap: Record<string, TeamMetrics> = {}
-  for (const team of teams) {
-    const div = divisionMap[team.teamId]
-    if (!div) continue
-    const cur = divisionLeaderMap[div]
-    if (!cur || team.wins > cur.wins || (team.wins === cur.wins && team.losses < cur.losses)) {
-      divisionLeaderMap[div] = team
-    }
-  }
-  const divisionLeaders = DIVISION_ORDER
-    .map(div => ({ div, team: divisionLeaderMap[div] }))
-    .filter((x): x is { div: string; team: TeamMetrics } => Boolean(x.team))
+  const dataThrough = lastGameDate
+    ? new Date(`${lastGameDate}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    : undefined
 
-  return (
-    <div>
+  return <div className="nfl-page">
+    <SortableTable teams={teams} title="2026 MLB Rankings" dataThrough={dataThrough} leagues={leagues} recentMargins={recentMargins} projections={projections}>
       <TonightsBanner games={topGamesTonight} />
-      {/* Hero strip */}
-      <div className="hero-strip" style={{
-        margin: '0 -12px 16px',
-        padding: '20px 24px 18px',
-        background: 'var(--color-body-bg)',
-        borderBottom: '1px solid var(--color-hero-border)',
-      }}>
-        {/* Content row */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-end',
-          flexWrap: 'wrap',
-          gap: '12px',
-        }}>
-          {/* Title */}
-          <div>
-            <h2 className="hero-title" style={{
-              fontFamily: 'var(--font-serif)',
-              fontSize: '23px',
-              fontWeight: 400,
-              color: 'var(--color-hero-text)',
-              margin: 0,
-              letterSpacing: '-0.2px',
-              lineHeight: 1.1,
-            }}>
-              2026 MLB Rankings
-            </h2>
-            <p className="hero-subtitle" style={{
-              fontSize: '11px',
-              lineHeight: 1.45,
-              color: 'var(--color-text-muted)',
-              fontFamily: 'var(--font-sans)',
-              margin: '6px 0 0',
-              maxWidth: '540px',
-            }}>
-              {teams.length} teams ranked by{' '}
-              <strong style={{ fontWeight: 600, color: 'var(--color-hero-text)' }}>AdjRM/G</strong>
-              {' '}— park-adjusted run margin per game. Tap any column to sort.
-            </p>
-          </div>
-
-          {/* Division leaders — hidden on mobile */}
-          {divisionLeaders.length > 0 && (
-            <div className="hero-callouts" style={{ textAlign: 'right' }}>
-              <div style={{
-                fontSize: '7px',
-                fontFamily: 'var(--font-sans)',
-                textTransform: 'uppercase',
-                letterSpacing: '1.4px',
-                color: 'var(--color-hero-subtext)',
-                marginBottom: '6px',
-              }}>
-                Division Leaders
-              </div>
-              <div className="hero-division-leaders">
-                {divisionLeaders.map(({ div, team }) => (
-                  <div key={div} className="hero-division-card">
-                    <span className="hero-division-card-div">{div}</span>
-                    <span className="hero-division-card-team">{team.nickname}</span>
-                    <span className="hero-division-card-record">{team.wins}–{team.losses}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <SortableTable teams={teams} recentMargins={recentMargins} projections={projections} />
-    </div>
-  )
+    </SortableTable>
+    <section className="nfl-method"><h2>Reading the numbers</h2>
+      <p><strong>AdjRM/G</strong> is Off minus Pit: run margin per game, adjusted for ballpark. <strong>Off</strong> and <strong>Pit</strong> are park-adjusted runs scored and allowed per game; lower Pit is better and includes defense. None of these adjust for opponent strength.</p>
+      <p><strong>L15</strong> is the same margin over the last 15 games. An arrow marks a team at least {FORM_ARROW_THRESHOLD} runs per game above or below its season AdjRM/G.</p>
+      <p><strong>Proj</strong> is the average final record over {SEASON_SIM_COUNT.toLocaleString('en-US')} simulations of the remaining schedule. Team strength is 70% season AdjRM/G and 30% L15.</p>
+      <p><strong>Luck</strong> is actual wins minus the wins expected from runs scored and allowed. Regular season only. Ranks use AdjRM/G, and equal values share a rank; missing data appears as —.</p>
+      <p>Stats, standings and schedule: <a href="https://www.mlb.com/stats/team">MLB</a>.</p>
+    </section>
+  </div>
 }

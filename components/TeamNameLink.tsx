@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { TEAM_COLORS } from '@/lib/teamConstants'
 
-// Team-color pip + serif nickname link — the SortableTable team-cell pattern,
-// shared by the divisions index and detail pages.
+// Team-color pip + serif nickname link — shared by the divisions index and detail pages.
 export default function TeamNameLink({ abbreviation, nickname }: { abbreviation: string; nickname: string }) {
   const pipColor = TEAM_COLORS[abbreviation] ?? '#888888'
   return (
