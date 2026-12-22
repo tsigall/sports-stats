@@ -62,7 +62,7 @@ it('shows only opponent-adjusted EPA columns, ranks by Adj Net instead of raw ne
   fireEvent.click(screen.getByRole('button', { name: /Adj Def/ }))
   expect(screen.getAllByRole('row')[1]).toHaveTextContent('Beta')
   expect(screen.getAllByRole('row')[3]).toHaveTextContent('Gamma')
-  expect(within(screen.getAllByRole('row')[3]).getAllByText('—')).toHaveLength(4)
+  expect(within(screen.getAllByRole('row')[3]).getAllByText('—')).toHaveLength(5)
 })
 
 it('shows league ranks beside available stats', () => {
@@ -104,4 +104,14 @@ it('restores history changes and ignores unsupported URL values', () => {
   expect(screen.getAllByRole('row')).toHaveLength(4)
   expect(screen.getByRole('table')).not.toHaveClass('show-more')
   expect(screen.getByRole('columnheader', { name: /Adj Net/ })).toHaveAttribute('aria-sort', 'descending')
+})
+
+it('sorts by luck, highest first, with a sign, no negative zero and missing values last', () => {
+  render(<NflRankings title="NFL" teams={[{ ...teams[0], luck: -0.04 }, { ...teams[1], luck: 2.26 }, teams[2]]} />)
+  fireEvent.click(screen.getByRole('button', { name: /Luck/ }))
+  const rows = screen.getAllByRole('row').slice(1)
+  expect(rows.map(row => within(row).getByRole('rowheader').textContent)).toEqual(['BetaTST', 'AlphaTST', 'GammaTST'])
+  expect(rows[0]).toHaveTextContent('+2.31')
+  expect(within(rows[1]).getByText('0.0')).toBeInTheDocument()
+  expect(window.location.search).toBe('?sort=luck')
 })

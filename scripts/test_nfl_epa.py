@@ -12,7 +12,7 @@ def play(**overrides):
                      two_point_attempt='0', play_deleted='0', desc='Pass', qb_dropback='1',
                      qb_epa='1', cpoe='', passer_id='00-1', passer='J.Allen', rusher_id='', air_yards='',
                      yards_gained='0', passing_yards='', pass_attempt='1', sack='0', interception='0',
-                     pass_touchdown='0', home_team='BUF', away_team='MIA', location='Home'), **overrides)
+                     pass_touchdown='0', home_team='BUF', away_team='MIA', location='Home', home_score='24', away_score='17'), **overrides)
 
 
 def end(game_id='g1', week='1'):
@@ -52,7 +52,7 @@ class EpaTests(unittest.TestCase):
                 play(game_id='live')]
         games = aggregate(rows, 2026)['games']
         self.assertEqual(sorted(games), ['g1', 'g2'])  # g3: the away team has no eligible play; live: unfinished
-        self.assertEqual(games['g1'], {'week': 1, 'home': 'BUF', 'away': 'MIA', 'neutral': False,
+        self.assertEqual(games['g1'], {'week': 1, 'home': 'BUF', 'away': 'MIA', 'neutral': False, 'homeScore': 24, 'awayScore': 17,
                                        'homeEpa': 0.0, 'homeSuccess': 0.5, 'homePlays': 2,
                                        'awayEpa': 0.5, 'awaySuccess': 1.0, 'awayPlays': 1})
         self.assertTrue(games['g2']['neutral'])

@@ -76,6 +76,11 @@ The application imports `data/nfl-epa.json`; rebuild/redeploy after updating it.
 - Success rate margin was tried and left out: it took a small negative weight and did not
   lower held-out log loss (0.2964 against 0.2960). Turnover and fumble-recovery luck are
   possible later inputs.
+- Luck on `/nfl` is actual wins minus the sum of a team's Post % (`nflLuck` in
+  `lib/nfl-postgame.ts`). Wins come from the final scores stored in `games`, not live ESPN
+  records, so both sides cover the same games. It is display only: over 2026 weeks 1-15,
+  early luck did not predict later luck (correlation 0.05), and summed Post % repeats Adj Net
+  (0.94), so neither feeds the rank.
 - Refit (not part of the scheduled refresh): download `play_by_play_2019.csv.gz` to
   `play_by_play_2025.csv.gz` into a folder, then
   `python3 scripts/nfl_postgame.py --pbp-dir FOLDER`.

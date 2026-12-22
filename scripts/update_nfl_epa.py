@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 SOURCE = 'https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{}.csv.gz'
 TEAMS = set('ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS'.split())
-REQUIRED = set('season season_type game_id play_id game_date week posteam defteam epa pass rush qb_kneel qb_spike two_point_attempt play_deleted desc '
+REQUIRED = set('season season_type game_id play_id game_date week posteam defteam epa pass rush qb_kneel qb_spike two_point_attempt play_deleted desc home_score away_score '
                'home_team away_team location'.split())
 QB_REQUIRED = set('qb_dropback qb_epa cpoe passer_id passer rusher_id air_yards yards_gained passing_yards '
                   'pass_attempt sack interception pass_touchdown'.split())
@@ -148,7 +148,7 @@ def entering_ranks(matchups, game_weeks, prior=None):
 
 
 def game_summaries(games, completed, matchups):
-    """{game id: each side's offensive EPA/play, success rate and plays} for completed games.
+    """{game id: final score and each side's offensive EPA/play, success rate and plays} for completed games.
 
     Uses the same eligible plays as the team ratings. Postgame win expectancy
     (scripts/nfl_postgame.py) is computed from these. A game is left out when
@@ -164,7 +164,8 @@ def game_summaries(games, completed, matchups):
         plays = sides.get(game, {})
         if home not in plays or away not in plays:
             continue
-        summary = {'week': int(first['week']), 'home': home, 'away': away, 'neutral': first['location'] == 'Neutral'}
+        summary = {'week': int(first['week']), 'home': home, 'away': away, 'neutral': first['location'] == 'Neutral',
+                   'homeScore': int(first['home_score']), 'awayScore': int(first['away_score'])}
         for side, team in (('home', home), ('away', away)):
             values = plays[team]
             summary[f'{side}Epa'] = math.fsum(values) / len(values)

@@ -15,7 +15,10 @@ export interface EpaStats {
   adjDefense?: number | null
   adjNet?: number | null
 }
-export type NflEpaTeam = NflTeam & EpaStats
+export type NflEpaTeam = NflTeam & EpaStats & {
+  /** Wins above or below what the team's play earned (nflLuck in lib/nfl-postgame.ts). */
+  luck?: number | null
+}
 
 /** ESPN abbreviations to nflverse. */
 export const aliases: Record<string, string> = { LAR: 'LA', WSH: 'WAS' }

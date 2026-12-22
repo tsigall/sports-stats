@@ -8,7 +8,7 @@ import colors from '../data/nfl-colors.json'
 import { getNflRanks } from '../lib/nfl-rankings'
 import { replaceView, subscribeToView } from '../lib/url-view'
 
-type Sort = 'adjNet' | 'adjOffense' | 'adjDefense' | 'offSuccess' | 'defSuccess' | 'margin' | 'wins'
+type Sort = 'adjNet' | 'adjOffense' | 'adjDefense' | 'offSuccess' | 'defSuccess' | 'margin' | 'luck' | 'wins'
 const lowerIsBetter: Sort[] = ['adjDefense', 'defSuccess']
 const columns: [Sort, string, string, string][] = [
   ['adjNet', 'Adj Net', 'Adj', 'Opponent-adjusted offensive minus defensive EPA/play; higher is better'],
@@ -17,9 +17,10 @@ const columns: [Sort, string, string, string][] = [
   ['offSuccess', 'Off SR', 'OSR', 'Offensive plays with positive EPA'],
   ['defSuccess', 'Def SR', 'DSR', 'Opponent plays with positive EPA; lower is better'],
   ['margin', 'Diff/G', 'Diff', 'Current point differential per game'],
+  ['luck', 'Luck', 'Luck', 'Actual wins minus wins earned by postgame win expectancy; positive means more wins than the stats earned'],
 ]
 /** Phones show one set of columns at a time; "More" swaps to these. */
-const moreColumns: Sort[] = ['offSuccess', 'defSuccess']
+const moreColumns: Sort[] = ['offSuccess', 'defSuccess', 'luck']
 const phoneSet = (key: Sort) => `${moreColumns.includes(key) ? 'col-more' : 'col-core'}${key === 'margin' ? ' col-diff' : ''}`
 
 export default function NflRankings({ teams, title, dataThrough, children }: { teams: NflEpaTeam[]; title: string; dataThrough?: string; children?: ReactNode }) {
@@ -56,6 +57,10 @@ export default function NflRankings({ teams, title, dataThrough, children }: { t
     const value = team[key]
     if (value == null) return '—'
     if (key === 'offSuccess' || key === 'defSuccess') return `${(value * 100).toFixed(1)}%`
+    if (key === 'luck') {
+      const rounded = Math.round(value * 10) / 10 || 0 // No "-0.0".
+      return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}`
+    }
     return `${value > 0 ? '+' : ''}${value.toFixed(key === 'margin' ? 1 : 3)}`
   }
   function tone(team: NflEpaTeam, key: Sort) {
