@@ -1,11 +1,12 @@
 'use client'
 
-import { useSyncExternalStore, type CSSProperties } from 'react'
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { NflEpaTeam } from '@/lib/nfl-epa'
 import { formatNflRecord, nflTeamHref } from '../lib/nfl-api'
 import colors from '../data/nfl-colors.json'
 import { getNflRanks } from '../lib/nfl-rankings'
+import { replaceView, subscribeToView } from '../lib/url-view'
 
 type Sort = 'adjNet' | 'adjOffense' | 'adjDefense' | 'offSuccess' | 'defSuccess' | 'margin' | 'wins'
 const lowerIsBetter: Sort[] = ['adjDefense', 'defSuccess']
@@ -21,28 +22,8 @@ const columns: [Sort, string, string, string][] = [
 const moreColumns: Sort[] = ['offSuccess', 'defSuccess']
 const phoneSet = (key: Sort) => `${moreColumns.includes(key) ? 'col-more' : 'col-core'}${key === 'margin' ? ' col-diff' : ''}`
 
-// Keep the default table in the static HTML, then read the shared URL on hydration.
-function subscribeToView(refresh: () => void) {
-  window.addEventListener('popstate', refresh)
-  window.addEventListener('nfl-view-change', refresh)
-  return () => {
-    window.removeEventListener('popstate', refresh)
-    window.removeEventListener('nfl-view-change', refresh)
-  }
-}
-
-function replaceView(changes: Record<string, string | null>) {
-  const url = new URL(window.location.href)
-  for (const [key, value] of Object.entries(changes)) {
-    if (value === null) url.searchParams.delete(key)
-    else url.searchParams.set(key, value)
-  }
-  window.history.replaceState(null, '', url.href)
-  // replaceState does not emit popstate.
-  window.dispatchEvent(new Event('nfl-view-change'))
-}
-
-export default function NflRankings({ teams, title, dataThrough }: { teams: NflEpaTeam[]; title: string; dataThrough?: string }) {
+export default function NflRankings({ teams, title, dataThrough, children }: { teams: NflEpaTeam[]; title: string; dataThrough?: string; children?: ReactNode }) {
+  // Keep the default table in the static HTML, then read the shared URL on hydration.
   const search = useSyncExternalStore(subscribeToView, () => window.location.search, () => '')
   const params = new URLSearchParams(search)
   const conf = params.get('conference')
@@ -102,6 +83,7 @@ export default function NflRankings({ teams, title, dataThrough }: { teams: NflE
         <button className="nfl-more-toggle" aria-pressed={more} onClick={() => replaceView({ more: more ? null : '1' })}>More</button>
       </div>
     </div>
+    {children}
     <table className={`data-table nfl-table nfl-epa-table nfl-rank-table table-sticky${more ? ' show-more' : ''}`}>
       <caption className="sr-only">Regular-season NFL teams ranked by opponent-adjusted net EPA per play</caption>
       <thead><tr><th scope="col" aria-label="Rank">#</th><th scope="col" className="th-left">Team</th>

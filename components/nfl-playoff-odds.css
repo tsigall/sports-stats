@@ -10,8 +10,8 @@
 .nfl-odds-table thead th { font-size: 10px; letter-spacing: .3px; line-height: 21px; }
 .nfl-odds-table th:first-child { text-align: left; }
 .nfl-odds-table th:not(:first-child), .nfl-odds-table td { text-align: right; }
-.nfl-odds-table thead a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--color-text-muted); }
-.nfl-odds-table thead a:hover, .nfl-odds-table thead th[aria-sort] a { color: var(--color-accent); border-bottom-style: solid; }
+.nfl-odds-table thead button { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; border-bottom: 1px dotted var(--color-text-muted); }
+.nfl-odds-table thead button:hover, .nfl-odds-table thead th[aria-sort] button { color: var(--color-accent); border-bottom-style: solid; }
 .nfl-odds-table .nfl-identity { display: flex; }
 .nfl-odds-table .nfl-identity-full { display: none; }
 .nfl-odds-table .nfl-identity-short { display: inline; }

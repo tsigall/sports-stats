@@ -3,14 +3,12 @@ import { fetchNflStandings, nflSeason } from '@/lib/nfl-api'
 import { mergeNflEpa } from '@/lib/nfl-epa'
 import { readCachedNflResults, readCachedPlayoffOdds } from '@/lib/nfl-page-cache'
 import { seedNflPlayoffs } from '@/lib/nfl-tiebreakers'
-import NflPlayoffOdds, { type OddsSort } from '@/components/NflPlayoffOdds'
+import NflPlayoffOdds from '@/components/NflPlayoffOdds'
 
 export const metadata = { title: 'NFL Playoff Standings' }
 export const dynamic = 'force-dynamic'
 
-export default async function NflStandingsPage({ searchParams }: { searchParams: Promise<{ sort?: string }> }) {
-  const { sort: requestedSort } = await searchParams
-  const sort: OddsSort = ['division', 'oneSeed', 'wins', 'epa'].includes(requestedSort ?? '') ? requestedSort as OddsSort : 'playoffs'
+export default async function NflStandingsPage() {
   const season = nflSeason()
   const [teams, storedOdds, results] = await Promise.all([
     fetchNflStandings(season).catch(() => null),
@@ -20,16 +18,13 @@ export default async function NflStandingsPage({ searchParams }: { searchParams:
   // Seeds come from game results and the NFL tiebreakers. ESPN's seeds are the fallback.
   const seeding = teams && results ? seedNflPlayoffs(teams, results) : null
   const merged = teams ? mergeNflEpa(teams, season) : null
-  const currentOdds = teams && storedOdds
-    && teams.every(team => storedOdds.teams.some(saved => saved.id === team.id
-      && saved.wins === team.wins && saved.losses === team.losses && saved.ties === team.ties)) ? storedOdds : null
   return <div className="nfl-page">
     <header className="nfl-hero">
       <h1>{season} NFL Standings</h1>
     </header>
     {merged ? <>
       <NflStandings teams={merged} seeding={seeding} />
-      <NflPlayoffOdds teams={merged} snapshot={currentOdds} sort={sort} />
+      <NflPlayoffOdds teams={merged} snapshot={storedOdds} />
     </> : <div className="nfl-notice" role="status">
       <h2>Standings are temporarily unavailable</h2>
       <p>We couldn&apos;t retrieve complete NFL standings. Please try again shortly.</p>
