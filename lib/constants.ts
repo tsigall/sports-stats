@@ -1,5 +1,8 @@
 // 2024 MLB park factors (runs, 100 = neutral, >100 = hitter-friendly)
 // Source: FanGraphs Park Factors. Update each April with new-season values.
+// The MLB feeds spell some teams two ways, so both codes are listed (as in TEAM_IDS).
+// ATH is left out on purpose: OAK is the old Oakland Coliseum, and the Athletics now play in
+// Sacramento, a much more hitter-friendly park. They stay neutral until the values are refreshed.
 export const PARK_FACTORS: Record<string, number> = {
   COL: 115,
   CIN: 109,
@@ -10,12 +13,12 @@ export const PARK_FACTORS: Record<string, number> = {
   ATL: 104,
   MIL: 104,
   NYY: 103,
-  ARI: 103,
+  ARI: 103, AZ: 103,
   MIA: 103,
   SEA: 103,
   MIN: 102,
   HOU: 101,
-  KC:  101,
+  KC:  101, KCR: 101,
   LAA: 100,
   NYM: 100,
   CHC: 100,
@@ -25,9 +28,9 @@ export const PARK_FACTORS: Record<string, number> = {
   OAK:  99,
   PIT:  99,
   STL:  98,
-  TB:   98,
-  WSH:  97,
-  CWS:  97,
+  TB:   98, TBR: 98,
+  WSH:  97, WAS: 97,
+  CWS:  97, CHA: 97,
   SF:   96,
   LAD:  96,
   SDP:  95,

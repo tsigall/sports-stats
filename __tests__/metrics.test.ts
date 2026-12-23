@@ -23,7 +23,8 @@ import {
   type ProjectionTeam,
   type RemainingGame,
 } from '../lib/metrics'
-import { LINEAR_WEIGHTS } from '../lib/constants'
+import { LINEAR_WEIGHTS, PARK_FACTORS } from '../lib/constants'
+import { TEAM_IDS } from '../lib/mlb-api'
 import type { TeamBattingStats, TeamPitchingStats, ScheduleGame } from '../lib/types'
 
 const mockBatting: TeamBattingStats = {
@@ -68,6 +69,18 @@ describe('calculateParkFactor', () => {
 
   it('returns <1 for pitcher-friendly parks (SDP)', () => {
     expect(calculateParkFactor('SDP')).toBeLessThan(1.0)
+  })
+
+  it('has a value for every team code the MLB feeds use, except the Athletics', () => {
+    const missing = Object.keys(TEAM_IDS).filter(code => !(code in PARK_FACTORS))
+    expect(missing).toEqual(['ATH'])
+  })
+
+  it('gives both spellings of a team the same factor', () => {
+    for (const [a, b] of [['ARI', 'AZ'], ['KC', 'KCR'], ['TB', 'TBR'], ['WSH', 'WAS'], ['CWS', 'CHA']]) {
+      expect(calculateParkFactor(a)).toBe(calculateParkFactor(b))
+    }
+    expect(calculateParkFactor('AZ')).toBe(1.03)
   })
 })
 
