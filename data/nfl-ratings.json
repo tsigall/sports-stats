@@ -6,170 +6,170 @@
   "completedGames": 224,
   "results": 1015,
   "lines": 240,
-  "homeFieldPoints": 1.3858,
+  "homeFieldPoints": 1.3953,
   "marginSd": 13.5,
   "teams": [
     {
       "team": "ARI",
-      "rating": -7.9367,
+      "rating": -7.9378,
       "sd": 2.5377
     },
     {
       "team": "ATL",
-      "rating": -4.04,
+      "rating": -4.0337,
       "sd": 2.5015
     },
     {
       "team": "BAL",
-      "rating": -1.2162,
+      "rating": -1.2214,
       "sd": 2.5399
     },
     {
       "team": "BUF",
-      "rating": 6.8863,
+      "rating": 6.902,
       "sd": 2.4753
     },
     {
       "team": "CAR",
-      "rating": 0.542,
+      "rating": 0.5444,
       "sd": 2.4745
     },
     {
       "team": "CHI",
-      "rating": 5.2802,
+      "rating": 5.2909,
       "sd": 2.4881
     },
     {
       "team": "CIN",
-      "rating": 2.8645,
+      "rating": 2.8591,
       "sd": 2.4651
     },
     {
       "team": "CLE",
-      "rating": -2.5079,
+      "rating": -2.5185,
       "sd": 2.5001
     },
     {
       "team": "DAL",
-      "rating": 0.0463,
+      "rating": 0.0315,
       "sd": 2.5561
     },
     {
       "team": "DEN",
-      "rating": 3.1163,
+      "rating": 3.1416,
       "sd": 2.4947
     },
     {
       "team": "DET",
-      "rating": 3.0853,
+      "rating": 3.1585,
       "sd": 2.4633
     },
     {
       "team": "GB",
-      "rating": 2.7342,
+      "rating": 2.7445,
       "sd": 2.506
     },
     {
       "team": "HOU",
-      "rating": 3.5781,
+      "rating": 3.5653,
       "sd": 2.4736
     },
     {
       "team": "IND",
-      "rating": -4.8439,
+      "rating": -4.871,
       "sd": 2.5296
     },
     {
       "team": "JAX",
-      "rating": 5.1112,
+      "rating": 5.0947,
       "sd": 2.4815
     },
     {
       "team": "KC",
-      "rating": 4.676,
+      "rating": 4.681,
       "sd": 2.4523
     },
     {
       "team": "LA",
-      "rating": 4.0955,
+      "rating": 4.0935,
       "sd": 2.4945
     },
     {
       "team": "LAC",
-      "rating": -3.9701,
+      "rating": -3.9519,
       "sd": 2.4608
     },
     {
       "team": "LV",
-      "rating": -4.678,
+      "rating": -4.5868,
       "sd": 2.5434
     },
     {
       "team": "MIA",
-      "rating": -8.9806,
+      "rating": -8.9675,
       "sd": 2.4768
     },
     {
       "team": "MIN",
-      "rating": 3.6234,
+      "rating": 3.6344,
       "sd": 2.4718
     },
     {
       "team": "NE",
-      "rating": -0.3588,
+      "rating": -0.344,
       "sd": 2.4928
     },
     {
       "team": "NO",
-      "rating": -3.8235,
+      "rating": -3.8207,
       "sd": 2.4809
     },
     {
       "team": "NYG",
-      "rating": -1.4413,
+      "rating": -1.5329,
       "sd": 2.4597
     },
     {
       "team": "NYJ",
-      "rating": -2.5226,
+      "rating": -2.5106,
       "sd": 2.546
     },
     {
       "team": "PHI",
-      "rating": -4.5533,
+      "rating": -4.5718,
       "sd": 2.4937
     },
     {
       "team": "PIT",
-      "rating": -0.7027,
+      "rating": -0.709,
       "sd": 2.4853
     },
     {
       "team": "SEA",
-      "rating": 6.7849,
+      "rating": 6.7717,
       "sd": 2.4985
     },
     {
       "team": "SF",
-      "rating": 6.9091,
+      "rating": 6.9084,
       "sd": 2.4703
     },
     {
       "team": "TB",
-      "rating": -0.1951,
+      "rating": -0.1872,
       "sd": 2.5004
     },
     {
       "team": "TEN",
-      "rating": -5.9839,
+      "rating": -6.0651,
       "sd": 2.4827
     },
     {
       "team": "WAS",
-      "rating": -1.5787,
+      "rating": -1.5916,
       "sd": 2.4566
     }
   ],
   "source": "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv",
-  "generatedAt": "2026-12-23T10:29:18.017731+00:00"
+  "generatedAt": "2026-12-23T19:09:44.300746+00:00"
 }
