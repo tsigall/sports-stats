@@ -21,7 +21,7 @@ export function calculateParkFactor(abbreviation: string): number {
 
 // A team plays roughly half its games at home, so the season-long park effect on
 // its run totals is the average of its home park and a neutral road environment.
-// e.g. Coors raw 1.15 → effective 1.075; Petco raw 0.95 → effective 0.975.
+// e.g. Coors raw 1.25 → effective 1.125; Petco raw 0.94 → effective 0.97.
 export function effectiveParkFactor(abbreviation: string): number {
   return (1 + calculateParkFactor(abbreviation)) / 2
 }

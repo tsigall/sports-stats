@@ -8,8 +8,6 @@ Each item includes: **Priority** (High/Medium/Low) · **Lift** (effort) · **Imp
 
 ## Metrics & Algorithm
 
-- **Park factors stale (values only — weighting fixed)**: The half-game weighting fix shipped (effective PF = `(1 + rawPF)/2`), but the raw values in `constants.ts` are still 2024 FanGraphs figures while the site runs the 2026 season. Refresh to current-season values (and do so each April). **Priority: High · Lift: Low · Impact: High** *(2026-05-29)*
-
 - **Season year hardcoded**: `'2026'` is hardcoded in `mlb-api.ts` and "2026 MLB Rankings" is hardcoded in `app/page.tsx`. Will silently break at the next season boundary. Should derive from current date. **Priority: Medium · Lift: Low · Impact: Medium** *(2026-05-29)*
 
 - **Matchup prediction formula seems miscalibrated**: The single-game projection on the matchup page (`projRd = homeCurrentState + HOME_FIELD_ADVANTAGE_RUNS_PER_GAME − awayCurrentState`, run through a win-probability logistic) produces margins that feel off — e.g. a clearly stronger team shown as "favored by 0.24 runs." Audit the home-field constant, the recent-form blend weight, and the logistic slope `k` against actual game outcomes. **Priority: Medium · Lift: High · Impact: High** *(2026-05-30)*

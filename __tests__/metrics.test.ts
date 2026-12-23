@@ -71,16 +71,15 @@ describe('calculateParkFactor', () => {
     expect(calculateParkFactor('SDP')).toBeLessThan(1.0)
   })
 
-  it('has a value for every team code the MLB feeds use, except the Athletics', () => {
+  it('has a value for every team code the MLB feeds use', () => {
     const missing = Object.keys(TEAM_IDS).filter(code => !(code in PARK_FACTORS))
-    expect(missing).toEqual(['ATH'])
+    expect(missing).toEqual([])
   })
 
   it('gives both spellings of a team the same factor', () => {
-    for (const [a, b] of [['ARI', 'AZ'], ['KC', 'KCR'], ['TB', 'TBR'], ['WSH', 'WAS'], ['CWS', 'CHA']]) {
+    for (const [a, b] of [['ARI', 'AZ'], ['KC', 'KCR'], ['TB', 'TBR'], ['WSH', 'WAS'], ['CWS', 'CHA'], ['OAK', 'ATH']]) {
       expect(calculateParkFactor(a)).toBe(calculateParkFactor(b))
     }
-    expect(calculateParkFactor('AZ')).toBe(1.03)
   })
 })
 
@@ -228,13 +227,13 @@ describe('calculateOffensiveWarForPlayer', () => {
   it('returns ~6.4 oWAR for a .400 wOBA hitter with 600 PA in a neutral park', () => {
     // wRAA ≈ 46.7 runs above average + 14.4 replacement = 61.1 runs above replacement
     // divided by ~9.5 runs/win ~= 6.4 oWAR
-    const oWar = calculateOffensiveWarForPlayer(0.400, 600, 'LAA') // LAA park factor = 1.00
+    const oWar = calculateOffensiveWarForPlayer(0.400, 600, 'ATL') // ATL park factor = 1.00
     expect(oWar).toBeGreaterThan(5)
     expect(oWar).toBeLessThan(8)
   })
 
   it('shrinks oWAR in a hitter-friendly park (Coors) vs. a neutral one', () => {
-    const neutral = calculateOffensiveWarForPlayer(0.400, 600, 'LAA')
+    const neutral = calculateOffensiveWarForPlayer(0.400, 600, 'ATL')
     const coors = calculateOffensiveWarForPlayer(0.400, 600, 'COL')
     expect(coors).toBeLessThan(neutral)
   })
@@ -245,13 +244,13 @@ describe('calculateOffensiveWarForPlayer', () => {
 })
 
 describe('effectiveParkFactor', () => {
-  it('returns 1.0 for a neutral park (LAA)', () => {
-    expect(effectiveParkFactor('LAA')).toBeCloseTo(1.0, 5)
+  it('returns 1.0 for a neutral park (ATL)', () => {
+    expect(effectiveParkFactor('ATL')).toBeCloseTo(1.0, 5)
   })
 
   it('is the half-weighted average of home and neutral road for Coors', () => {
-    // COL raw = 1.15 → (1 + 1.15) / 2 = 1.075
-    expect(effectiveParkFactor('COL')).toBeCloseTo(1.075, 5)
+    // COL raw = 1.25 → (1 + 1.25) / 2 = 1.125
+    expect(effectiveParkFactor('COL')).toBeCloseTo(1.125, 5)
   })
 
   it('is between 1.0 and the raw factor for a hitter park', () => {
@@ -266,7 +265,7 @@ describe('effectiveParkFactor', () => {
 
 describe('calculateAdjustedRunRates', () => {
   it('leaves rates unchanged at a neutral park', () => {
-    const { adjRS, adjRA } = calculateAdjustedRunRates(4.5, 4.0, 'LAA')
+    const { adjRS, adjRA } = calculateAdjustedRunRates(4.5, 4.0, 'ATL')
     expect(adjRS).toBeCloseTo(4.5, 5)
     expect(adjRA).toBeCloseTo(4.0, 5)
   })
@@ -316,10 +315,10 @@ function mockGame(partial: Partial<ScheduleGame>): ScheduleGame {
     status: 'Final',
     homeTeamId: 0,
     homeTeamName: '',
-    homeTeamAbbreviation: 'LAA', // neutral park (PF 100) so scores aren't park-shifted
+    homeTeamAbbreviation: 'ATL', // neutral park (PF 100) so scores aren't park-shifted
     awayTeamId: 0,
     awayTeamName: '',
-    awayTeamAbbreviation: 'LAA',
+    awayTeamAbbreviation: 'ATL',
     ...partial,
   }
 }

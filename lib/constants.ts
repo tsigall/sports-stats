@@ -1,39 +1,39 @@
-// 2024 MLB park factors (runs, 100 = neutral, >100 = hitter-friendly)
-// Source: FanGraphs Park Factors. Update each April with new-season values.
+// MLB park factors, 2024–2026 (runs, 100 = neutral, >100 = hitter-friendly)
+// Source: Baseball Savant Statcast Park Factors, "R" column, 3-year rolling. Refresh each April.
+// These are full home-park values; effectiveParkFactor applies the half-home-games weighting.
+// The Athletics use the 2-year value (2025–2026), which covers their Sacramento park only.
 // The MLB feeds spell some teams two ways, so both codes are listed (as in TEAM_IDS).
-// ATH is left out on purpose: OAK is the old Oakland Coliseum, and the Athletics now play in
-// Sacramento, a much more hitter-friendly park. They stay neutral until the values are refreshed.
 export const PARK_FACTORS: Record<string, number> = {
-  COL: 115,
-  CIN: 109,
-  TEX: 107,
+  COL: 125,
+  OAK: 123, ATH: 123,
+  ARI: 106, AZ: 106,
   BOS: 106,
-  PHI: 105,
-  BAL: 105,
-  ATL: 104,
-  MIL: 104,
-  NYY: 103,
-  ARI: 103, AZ: 103,
-  MIA: 103,
-  SEA: 103,
-  MIN: 102,
-  HOU: 101,
-  KC:  101, KCR: 101,
-  LAA: 100,
-  NYM: 100,
-  CHC: 100,
-  TOR: 100,
-  CLE:  99,
-  DET:  99,
-  OAK:  99,
-  PIT:  99,
-  STL:  98,
-  TB:   98, TBR: 98,
-  WSH:  97, WAS: 97,
-  CWS:  97, CHA: 97,
-  SF:   96,
-  LAD:  96,
-  SDP:  95,
+  MIN: 106,
+  BAL: 104,
+  KC:  104, KCR: 104,
+  PHI: 104,
+  WSH: 104, WAS: 104,
+  CIN: 102,
+  LAD: 102,
+  NYY: 102,
+  PIT: 102,
+  TOR: 102,
+  ATL: 100,
+  DET: 100,
+  HOU: 100,
+  MIA: 100,
+  CWS:  98, CHA: 98,
+  LAA:  98,
+  NYM:  98,
+  CHC:  96,
+  CLE:  96,
+  MIL:  96,
+  SDP:  94,
+  SF:   94,
+  STL:  94,
+  TB:   94, TBR: 94,
+  TEX:  88,
+  SEA:  85,
 }
 
 // 2024 linear weights for wOBA calculation

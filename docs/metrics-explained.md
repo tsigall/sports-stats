@@ -119,7 +119,7 @@ pitcher evaluation* still uses FIP/WAR.
 
 Some ballparks inflate scoring (Coors Field in Denver — thin air), others suppress
 it (Petco Park in San Diego). We use published park factors (where 100 = neutral,
-115 = Coors inflates runs ~15%).
+125 = Coors inflates runs ~25%).
 
 The subtlety: a team plays only **about half its games at home**, so we don't apply
 the full park factor — we use the **half-weighted average** of its home park and a
@@ -129,16 +129,16 @@ neutral road environment:
 effective park factor = (1 + rawFactor) ÷ 2
 ```
 
-So Coors' 1.15 becomes an effective **1.075**, and Petco's 0.95 becomes **0.975**.
+So Coors' 1.25 becomes an effective **1.125**, and Petco's 0.94 becomes **0.97**.
 We then divide both the team's runs scored and runs allowed by this number, since a
 hitter's park inflates *both* sides. The practical effect: a Rockies run margin gets
 deflated a bit (their raw numbers are inflated by Coors), and a Padres margin gets
 nudged up (surviving a pitcher's park means their raw numbers slightly understate
 them).
 
-> Note: the park-factor *values* in the code are still 2024 figures and are on our
-> list to refresh for the current season. The half-game weighting math is the
-> part described above.
+> Note: the park-factor *values* are Statcast's three-year run factors for 2024–2026.
+> The Athletics use a two-year value because they moved to Sacramento in 2025.
+> Refresh the values each April.
 
 ---
 

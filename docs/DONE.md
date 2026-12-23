@@ -4,6 +4,10 @@ Items moved here from `IMPROVEMENTS.md` after shipping. Most recent at top.
 
 ---
 
+## 2026-12-23 Park factors refreshed
+
+- **Current values for all 30 parks**: `PARK_FACTORS` now holds Statcast three-year run factors (2024–2026) in place of the 2024 FanGraphs figures. The Athletics use the two-year Sacramento value. Every MLB feed code (AZ, ATH, KCR, TBR, WAS, CHA) now has an entry. Refresh each April.
+
 ## 2026-06-11 Sub-page redesign — Games, Matchup, Divisions
 
 Three parallel implementation passes from the plans in `docs/plans/2026-06-09-*.md`, merged as one release.
