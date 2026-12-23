@@ -542,8 +542,8 @@
       "intRate": 0.017094017094017096,
       "tds": 24,
       "ints": 8,
-      "rushEpa": 10.103682757699067,
-      "totalEpa": 71.2823165417373,
+      "rushEpa": 9.710408728800147,
+      "totalEpa": 70.88904251283839,
       "dropbacks": 511,
       "games": 14
     },
@@ -1536,5 +1536,5 @@
     }
   ],
   "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz",
-  "generatedAt": "2026-12-22T10:30:53.642385+00:00"
+  "generatedAt": "2026-12-23T10:29:17.723032+00:00"
 }
