@@ -236,6 +236,8 @@ describe('calculateOffensiveWarForPlayer', () => {
     const neutral = calculateOffensiveWarForPlayer(0.400, 600, 'ATL')
     const coors = calculateOffensiveWarForPlayer(0.400, 600, 'COL')
     expect(coors).toBeLessThan(neutral)
+    // Only half the games are at home, so the half-weighted factor applies, not the raw one
+    expect(coors).toBeCloseTo(neutral / effectiveParkFactor('COL'), 5)
   })
 
   it('returns negative oWAR for a sub-replacement hitter', () => {

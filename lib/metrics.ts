@@ -456,13 +456,14 @@ export function calculateBattingRunsPerGame(
 // Per-player offensive WAR — season total (not per-game).
 // Matches FanGraphs convention so users read "oWAR: 2.3" as a full-season figure.
 // Same core formula as the team function, but no /gamesPlayed division.
+// Uses the half-weighted park factor: a batter plays about half his games at home.
 export function calculateOffensiveWarForPlayer(
   woba: number,
   plateAppearances: number,
   homeAbbreviation: string,
 ): number {
   const { lgwOBA, wOBAScale } = LINEAR_WEIGHTS
-  const parkFactor = calculateParkFactor(homeAbbreviation)
+  const parkFactor = effectiveParkFactor(homeAbbreviation)
   const wraa = calculateWraa(woba, plateAppearances, lgwOBA, wOBAScale)
   const replacementRuns = (plateAppearances / 600) * BATTING_REPLACEMENT_RUNS_PER_600_PA
   const parkAdjustedRAR = (wraa + replacementRuns) / parkFactor
